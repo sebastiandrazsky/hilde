@@ -49,6 +49,8 @@ add("sandbox", "sandbox", ["idle", "screening_claim", "verifying", "blocked"], {
 add("sandbox-phone", "sandbox", ["idle", "verifying", "blocked"], phone, 1200);
 add("owner", "owner", ["login", "login_error", "console", "console_invite"], { width: 1440, height: 900 });
 add("owner-phone", "owner", ["login", "console_invite"], phone);
+shots.push({ group: "evidence", name: "evidence", path: "/evidence", width: 1440, height: 900, settle: 900 });
+shots.push({ group: "evidence", name: "evidence-phone", path: "/evidence", ...phone, settle: 900 });
 shots.push({ group: "live", name: "home-live", path: "/", width: 1440, height: 900, settle: 1500 });
 shots.push({ group: "live", name: "home-live-phone", path: "/", ...phone, settle: 1500 });
 

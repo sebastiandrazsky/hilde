@@ -20,11 +20,20 @@
 }
 .hom-nav {
   display: flex;
-  gap: var(--s-5);
+  gap: var(--s-2);
   font: var(--t-sub);
+}
+.hom-nav a {
+  min-inline-size: 44px;
+  justify-content: center;
+  padding-inline: var(--s-2);
 }
 .hom-nav a,
 .hom-fact a {
+  /* 44 px tall to the finger, however small the text */
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
   color: var(--ink-2);
   text-decoration: none;
   border-radius: 6px;
@@ -155,7 +164,7 @@
   text-wrap: balance;
 }
 .hom-fact p {
-  margin: var(--s-2) 0 var(--s-3);
+  margin: var(--s-2) 0 0;
   font: var(--t-sub);
   line-height: 1.45;
   color: var(--ink-2);
@@ -185,6 +194,6 @@
     inline-size: 100%;
   }
   .hom-nav {
-    gap: var(--s-4);
+    gap: 0;
   }
 }

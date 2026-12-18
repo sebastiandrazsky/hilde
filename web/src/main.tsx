@@ -28,6 +28,7 @@ import { createRoot } from "react-dom/client";
  *   /oma              Protected person's phone
  *   /sandbox          Practice household
  *   /owner            Owner console of the stage household
+ *   /evidence         What was tested, read from the result files
  *   /preview/<name>   Design previews with fixture data (no server needed)
  *
  * Pages and previews are discovered with import.meta.glob, so a page that does not exist yet
@@ -52,6 +53,7 @@ function pick(): (() => Promise<{ default: ComponentType }>) | undefined {
     oma: "Oma",
     sandbox: "Sandbox",
     owner: "Owner",
+    evidence: "Evidence",
   };
   const name = table[first];
   return name ? pages[`./pages/${name}.tsx`] : undefined;

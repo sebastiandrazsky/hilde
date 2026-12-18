@@ -255,6 +255,16 @@
   justify-items: start;
   text-align: start;
 }
+/* a long word under a station wraps instead of running into its neighbour */
+.scn--tall .scn-st--caller .scn-st__label,
+.scn--tall .scn-st--oma .scn-st__label {
+  inline-size: 30cqi;
+  white-space: normal;
+}
+.scn--tall .scn-st--hilde .scn-st__label {
+  inline-size: 30cqi;
+  white-space: normal;
+}
 .scn--tall .scn-st--oma .scn-st__label {
   inset-inline-start: auto;
   inset-inline-end: 0;
