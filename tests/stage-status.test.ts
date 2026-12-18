@@ -152,11 +152,12 @@ describe("currentVerification", () => {
     expect(currentVerification(call)?.id).toBe("req_keep");
   });
 
-  test("all superseded: last verification", () => {
+  // Changed by the lead after Grok Build's doubt: a request that was replaced is never the current one.
+  test("all superseded: null", () => {
     const a = verification({ id: "req_a", status: "superseded" });
     const b = verification({ id: "req_b", status: "superseded" });
     const call: CallView = { ...baseCall(), verifications: [a, b] };
-    expect(currentVerification(call)?.id).toBe("req_b");
+    expect(currentVerification(call)).toBeNull();
   });
 
   test("empty list: null", () => {

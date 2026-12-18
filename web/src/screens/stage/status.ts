@@ -42,13 +42,13 @@ export function shownCall(view: StageView): CallView | null {
   return view.activeCall ?? view.lastCall;
 }
 
-/** The verification that matters now: the newest one that was not superseded. */
+/** The verification that matters now: the newest one that was not superseded. None if every one was replaced. */
 export function currentVerification(call: CallView): VerificationView | null {
   for (let i = call.verifications.length - 1; i >= 0; i--) {
     const v = call.verifications[i];
     if (v && v.status !== "superseded") return v;
   }
-  return call.verifications[call.verifications.length - 1] ?? null;
+  return null;
 }
 
 /** "Oma Erika" -> "Oma". The short name used in the second half of a sentence. */
