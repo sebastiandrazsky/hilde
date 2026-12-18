@@ -36,9 +36,9 @@ Read this first after any break. Part 1 is the kickoff brief and Sebastian's lat
 - 13:55, design overhaul: the first look was not good enough. One coherent direction, native-feeling phones, a stage legible across a room, the moment from suspicious call to family check to protection as the defining visual. Before calling it done: screenshots at phone, desktop and projector sizes; every critical state reviewed; apple-ui checkers, accessibility and reduced motion; an independent critique with fixes; the deployed golden path verified; before and after screenshots. Concept, invariants and architecture unchanged.
 - 15:00: keep this document current. After the rebuild, one optimisation pass in three areas: conversion and persuasion for judges who do not know the project; visual quality (no generic AI patterns, no needless labels); editorial quality of every user-facing text. Use the installed copywriting and anti-slop skills and cold reviewers where they help. Protect functionality and demo reliability; no diminishing-return rework.
 
-## 2. State at 16:17
+## 2. State at 16:52
 
-**Live:** https://hilde-production.up.railway.app. Commit `3ac2d0b` is live (web pages and documents only since `ac8f235`, whose server code is unchanged). One commit on `main` is not deployed yet: `288d14c`, a fixed board headline for a caller who only gives orders; it goes out with the video link. **Repo:** github.com/sebastiandrazsky/hilde, `main`. **Known-good tags:** `known-good-1615` (commit `3ac2d0b`, what is live), `known-good-1607` (`cb9ccbe`), `known-good-1355` (the old look).
+**Live:** https://hilde-production.up.railway.app. Commit `72aa751` is live: the pages of `3ac2d0b` plus the phone line in the server (`8c205b3`). The board-headline change `288d14c` is reverted on `main` and kept on the branch `headline-orders`; Sebastian said to hold that decision. **Repo:** github.com/sebastiandrazsky/hilde, `main`. **Known-good tags:** `known-good-1615` (commit `3ac2d0b`, what is live), `known-good-1607` (`cb9ccbe`), `known-good-1355` (the old look).
 
 **Measured** (files in `evals/results`, table in the README, same numbers on `/evidence` and the home page):
 
@@ -46,7 +46,8 @@ Read this first after any break. Part 1 is the kickoff brief and Sebastian's lat
 - Two deployed runs before it missed one case each: `5811e90` (14:57) and `1bb87f2` (15:46), both INV4, both a check on the record, nobody connected. After each the server was changed (`453c8d1`, `c25d343`), never the case. All runs are in the README table.
 - Held-out locally with the live model: 89 of 95, 92 of 95, 111 of 111, 111 of 111 (runs 1 to 4).
 - Visitor's path in a browser against the deployed app: 5 of 5 on `cb9ccbe` and again 5 of 5 on `3ac2d0b` (`golden-path-deployed.json`).
-- Unit tests 147. Claims check 12 checked, 0 wrong. Link check 0 wrong.
+- Unit tests 157 (18 of them for the phone line).
+- On the deployed `72aa751`: phone-line entry 5 of 5 (`phone-line-deployed.json`: forged, unsigned and stale webhooks answered 401), browser voice call 14 of 14, visitor's path 5 of 5. The server code changed in `8c205b3`, so the 111-case run on `ac8f235` is one commit behind for the voice session and the call controller; the scripted held-out set passed 77 of 77 on the new code. Claims check 12 checked, 0 wrong. Link check 0 wrong.
 - Red team round 1: 38 findings; 20 fixed, 14 partly fixed, 4 stated as limits (`evals/redteam/round1-fixes.json`).
 
 | Workstream | State | Next action | Depends on |
@@ -63,6 +64,13 @@ Read this first after any break. Part 1 is the kickoff brief and Sebastian's lat
 **Deadlines.** Video recorded by 17:00. Everything frozen and submitted by 17:45. Form closes 18:00, judging starts 18:00, demos 20:00.
 
 **Waiting on Sebastian.** Record the narrated 2-minute video (the recorded run is the fallback if there is no time). Five runs on real phones: ringing, the silent switch and enrolment were never tried on a device, and phones enrolled before a redeploy must be checked again. Read the Interior Ministry source before quoting it on stage. Submit the form with the answers in `vault/Submission.md`. Optional: redeem the Grok Build event credit; choose a longer stage admin code (the server warns that the current one is shorter than 16 characters). Know: Grok Build ran on the project's xAI API key; the owner console is opened by typing `/owner`, the home page no longer links it.
+
+**Phone line (built 16:35 to 16:50, state at 16:52).** Sebastian bought a US number at the carrier Callcentric; the number itself is not written in the repo until Sebastian decides to publish it. Path: Callcentric call treatment forwards the number to `<number>@sip.voice.x.ai` (xAI's SIP entry, no credentials on the carrier side) → xAI accepts it from Callcentric's address ranges (199.87.144.0/21, 204.11.192.0/22, 66.193.176.0/23) → xAI posts a signed webhook to `/api/phone/incoming` → the server joins the call's realtime session (`server/phone.ts`, `server/agent/grok-realtime.ts` with a call id). Calls go to the stage household, one at a time. The number is registered at xAI (`bun scripts/phone-line.ts list` shows it; `remove <id>` takes it away). Railway holds `XAI_SIP_WEBHOOK_SECRET`.
+- Verified: the deployed entry refuses unsigned and wrongly signed webhooks; unit tests for the signature, the replay guard, number masking, and the controller on a phone call.
+- **Not verified: a real telephone call.** Sebastian places the first one. Until one has worked, every document keeps saying that calls arrive through the browser.
+- Known limits, stated on the call record: a relative's yes ends the call with a spoken explanation (no transfer to a handset is built); language is German for +43/+49/+41 callers, English otherwise (`HILDE_PHONE_LANG` overrides).
+- If the first call fails: no log line at all means the carrier and xAI did not connect (try `+<number>@sip.voice.x.ai:5060;transport=tcp` in Callcentric, then a gateway); "webhook refused" in the Railway log means the signing secret; "could not be joined" means the session configuration.
+- After a call that worked: update README lines 175 and 250, `vault/Submission.md` lines 31 and 45, `vault/Rehearsal.md` line 70, `Home.tsx` and `Evidence.tsx` ("not the phone network"), and save the call's record (masked) under `evals/results/`.
 
 **Open and stated, not fixed.** A displaced phone keeps an open socket. Login closes server-wide after 60 wrong codes a minute. A typed call with an open socket and no caller input ends after 120 s. The phone network is not involved: calls arrive through the browser.
 
