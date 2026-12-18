@@ -36,29 +36,29 @@ Read this first after any break. Part 1 is the kickoff brief and Sebastian's lat
 - 13:55, design overhaul: the first look was not good enough. One coherent direction, native-feeling phones, a stage legible across a room, the moment from suspicious call to family check to protection as the defining visual. Before calling it done: screenshots at phone, desktop and projector sizes; every critical state reviewed; apple-ui checkers, accessibility and reduced motion; an independent critique with fixes; the deployed golden path verified; before and after screenshots. Concept, invariants and architecture unchanged.
 - 15:00: keep this document current. After the rebuild, one optimisation pass in three areas: conversion and persuasion for judges who do not know the project; visual quality (no generic AI patterns, no needless labels); editorial quality of every user-facing text. Use the installed copywriting and anti-slop skills and cold reviewers where they help. Protect functionality and demo reliability; no diminishing-return rework.
 
-## 2. State at 16:14
+## 2. State at 16:17
 
-**Live:** https://hilde-production.up.railway.app. Commit `3ac2d0b` is being deployed (web pages and documents only; the server code is unchanged since `ac8f235`). **Repo:** github.com/sebastiandrazsky/hilde, `main`. **Known-good tags:** `known-good-1607` (commit `cb9ccbe`, the new look, fully checked), `known-good-1355` (the old look).
+**Live:** https://hilde-production.up.railway.app. Commit `3ac2d0b` is live (web pages and documents only since `ac8f235`, whose server code is unchanged). One commit on `main` is not deployed yet: `288d14c`, a fixed board headline for a caller who only gives orders; it goes out with the video link. **Repo:** github.com/sebastiandrazsky/hilde, `main`. **Known-good tags:** `known-good-1615` (commit `3ac2d0b`, what is live), `known-good-1607` (`cb9ccbe`), `known-good-1355` (the old look).
 
 **Measured** (files in `evals/results`, table in the README, same numbers on `/evidence` and the home page):
 
 - Full check of the deployed app on `ac8f235`, 15:57 to 16:04: 6 of 6 steps. Held-out with the live Grok text model 111 of 111, scripted 77 of 77, developer flows 11 of 11, voice call with a synthetic caller 14 of 14.
 - Two deployed runs before it missed one case each: `5811e90` (14:57) and `1bb87f2` (15:46), both INV4, both a check on the record, nobody connected. After each the server was changed (`453c8d1`, `c25d343`), never the case. All runs are in the README table.
 - Held-out locally with the live model: 89 of 95, 92 of 95, 111 of 111, 111 of 111 (runs 1 to 4).
-- Visitor's path in a browser against the deployed app: 5 of 5 on `cb9ccbe` (`golden-path-deployed.json`).
-- Unit tests 143. Claims check 12 checked, 0 wrong. Link check 0 wrong.
+- Visitor's path in a browser against the deployed app: 5 of 5 on `cb9ccbe` and again 5 of 5 on `3ac2d0b` (`golden-path-deployed.json`).
+- Unit tests 147. Claims check 12 checked, 0 wrong. Link check 0 wrong.
 - Red team round 1: 38 findings; 20 fixed, 14 partly fixed, 4 stated as limits (`evals/redteam/round1-fixes.json`).
 
 | Workstream | State | Next action | Depends on |
 |---|---|---|---|
 | Redesign (13:55 update) | done. Static checkers 0 errors; layout, button, feedback and material probes pass on home, practice household, stage, Evidence; before and after sheets in `vault/design/before` and `vault/design/after` | none. Known: on the practice household at 375 wide with text at 200 percent the number field and the tab bar overlap | nothing |
 | Optimisation pass (15:00 update) | done. Five cold reviews and the advocate's ranking applied (`a46319a` to `3d32a6b`); what was kept against a reviewer is in `vault/Decisions.md` | none | nothing |
-| Final deployed check | done on `ac8f235`, numbers regenerated, tag `known-good-1607` pushed | after the deploy of `3ac2d0b`: health, `/demo.mp4` served, golden path five times, then a new tag | deploy running |
+| Final deployed check | done on `ac8f235`; after the web-only deploy of `3ac2d0b`: health, `/demo.mp4` served as video with byte ranges, golden path 5 of 5, link check 0 wrong; tag `known-good-1615` pushed | after the next deploy (video link): health, golden path five times, link check, new tag | the video link |
 | Recorded run | `web/public/demo.mp4`, 99 seconds, made by `scripts/record-demo.ts` against the deployed site (typed calls, live model, no sound). The home page links it as "Watch a 99-Second Run" until `VIDEO_URL` is set | none | nothing |
 | Narrated video | not recorded | Sebastian records from `vault/Rehearsal.md`; the link goes into `VIDEO_URL` in `web/src/lib/links.ts`, the README and `vault/Submission.md`, then one web-only deploy and the golden path | Sebastian |
 | Grok Build | tasks 04, 05, 06, 08, 09, 10 committed with trailer, prompt and full log; 01, 02, 07 kept as failed attempts. README table and submission facts are current | none | nothing |
 | Submission answers | `vault/Submission.md`: name 45 of 60, pitch 130 of 140, what 989 of 1000, notes 989 of 1000 characters; claims check passes | paste into the form; add the video link if there is one | Sebastian (GitHub sign-in) |
-| Final release | `known-good-1607` | tag the last deployed commit after its checks; secret scan before every push | last deploy |
+| Final release | `known-good-1615` | tag the last deployed commit after its checks; secret scan before every push | last deploy |
 
 **Deadlines.** Video recorded by 17:00. Everything frozen and submitted by 17:45. Form closes 18:00, judging starts 18:00, demos 20:00.
 

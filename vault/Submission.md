@@ -34,7 +34,7 @@ Calls arrive through the browser, not the phone network.
 
 https://hilde-production.up.railway.app
 
-The home page carries the 2-minute video link once it exists. If the judges are known to prefer video, put the video URL here and the live URL in the notes.
+The home page links a 99-second recorded run of the live site (typed calls, no sound) and, once it exists, the narrated 2-minute video instead. If the form wants a video address and there is no narrated one, use https://hilde-production.up.railway.app/demo.mp4 and keep the live URL in the notes.
 
 ## 6. notes (1000 characters)
 
