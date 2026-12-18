@@ -1,0 +1,35 @@
+{
+  "base": "https://hilde-production.up.railway.app",
+  "commit": "72aa751",
+  "at": "2026-12-18T15:49:52.149Z",
+  "passed": 5,
+  "total": 5,
+  "checks": [
+    {
+      "name": "health reports the phone line as configured",
+      "pass": true,
+      "detail": "phoneLine: true"
+    },
+    {
+      "name": "a webhook without a signature is refused",
+      "pass": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "a webhook signed with another secret is refused",
+      "pass": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "a webhook with an hour-old timestamp is refused",
+      "pass": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "a webhook with a made-up signature is refused",
+      "pass": true,
+      "detail": "HTTP 401"
+    }
+  ],
+  "note": "No telephone call is placed by this script."
+}
