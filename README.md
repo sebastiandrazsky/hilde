@@ -199,12 +199,33 @@ Two facts about how it ran. The first two runs used the CLI login on the free pl
 
 ## Limits
 
+What it is not:
+
 - No connection to the telephone network. This is the piece between a demo and a product: a SIP trunk or a carrier's call-forwarding feature in front of the same server.
 - One server process, state in memory. A restart ends running calls and clears practice households.
 - The family's phone has to have the page open to be asked. A product needs push notifications or an app.
 - German and English only.
-- The deterministic rules are word lists. They miss dialect and clever phrasing. That costs a warning sign on the screen, not safety: without a signed confirmation nobody is connected.
-- A relative who taps "That is me" for a caller who is not them defeats the system. Hilde shows the relative what the caller is asking for before they decide.
+- Nothing here was tried on a real iPhone or Android phone by the people who wrote the fixes; the phone screens were checked in desktop Chromium at phone sizes. Sebastian's rehearsal on real phones is the test.
+
+Where a determined person still gets somewhere:
+
+- A relative who taps "It Is Me" for a caller who is not them defeats the system. Hilde shows the relative what the caller is asking for before they decide.
+- A stolen, unlocked family phone can confirm, as with any second factor. The owner can replace the phone, and the old key stops working.
+- A caller can learn that a first name belongs to an enrolled relative, because naming one puts the call on hold. Knowing the name gains nothing without that relative's phone.
+- Names are matched with one letter of tolerance for names of five letters or more, so a caller who says Marta can cause Maria to be asked.
+- The word rules are lists. They miss dialect and clever phrasing, and they can refuse to pass on a message from an honest caller who uses a warning word. That costs a warning sign or a message, not safety: without a signed confirmation nobody is connected.
+- The instruction to the model makes it much less likely that Hilde repeats a sentence a caller dictates, but there is no server filter on what the model says.
+- The stage line code is public. Someone who keeps re-dialling can occupy the stage line; the answer is the owner's reset or a fresh practice household.
+- Request limits are counted per network address, so many people behind one address share them.
+- One server secret seals practice tokens, stage sessions and device certificates.
+- After a server restart, a stage phone that was replaced earlier and still holds its old key is accepted again until the newest phone reconnects, unless `HILDE_STAGE_MIN_IAT` is set.
+
+On the phones:
+
+- The screen is kept awake only after the "Turn On Ringing" tap, and only where the browser allows it. A phone in Low Power Mode can refuse.
+- An iPhone cannot vibrate from a web page, and its ringer through the silent switch is untested on a device. Keep the ring switch on and the volume up.
+- A connection that dies without closing is noticed after 10 to 15 seconds.
+- On the caller's phone the screen shows the call as ended while Hilde is still speaking her closing sentence.
 
 ## Repository map
 
