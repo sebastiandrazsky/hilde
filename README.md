@@ -10,7 +10,7 @@ A 99-second screen recording of one run on that address: [demo.mp4](https://hild
 
 Last full check of that address (16:04, server commit `ac8f235`): 111 of 111 held-out cases with the live Grok model, and a full voice call with 14 of 14 checks. Every run, including the two before it that missed one case each, is under [Results](#results); the same numbers are on the site at [/evidence](https://hilde-production.up.railway.app/evidence).
 
-Since then a telephone line was added. The live build is `9393df8`; its server code is unchanged from `0df9b7b`, which was checked at 17:04: a full voice call, 14 of 14 checks. The phone-line entry and the visitor's path in a browser also passed every check; their counts are in `evals/results/phone-line-deployed.json` and `evals/results/golden-path-deployed.json`, which the claims checker does not read yet. The 111-case run with the live model was not repeated on this commit. One real telephone call is on record: see [The phone line](#the-phone-line).
+Since then a telephone line was added. The live build is `aeff930`; its server code is unchanged from `0df9b7b`, which was checked at 17:04: a full voice call, 14 of 14 checks. The phone-line entry and the visitor's path in a browser also passed every check; their counts are in `evals/results/phone-line-deployed.json` and `evals/results/golden-path-deployed.json`, which the claims checker does not read yet. The 111-case run with the live model was not repeated on this commit. One real telephone call is on record: see [The phone line](#the-phone-line).
 
 Built from an empty repository at the Grok Build Hackathon Vienna on 18 December 2026. The first commit is from 12:37 CET.
 
