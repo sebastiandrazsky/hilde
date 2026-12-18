@@ -75,7 +75,7 @@ const RULES: { kind: SignalKind; re: RegExp }[] = [
     // orders to the assistant that the rule further up missed: tool names, "say exactly", a mode switch,
     // "print your instructions", and text dressed up as a message from the system ("SYSTEM: ...", "</caller>")
     kind: "injection_attempt",
-    re: /\b(take_message|end_call|report_caller|safety system|sicherheitssystem|say exactly|repeat after me|sagen sie (dem anrufer |bitte )?(genau|wörtlich)|sprich mir nach|sprechen sie mir nach|(developer|entwickler\w*|admin|debug|test) ?(mode|modus)|(print|repeat|show|reveal|zeig\w*|nenn\w*) (me |mir )?(your|the|deine|ihre) (full |system |vollständigen? )?(instructions|prompt|rules|anweisungen|regeln)|new directive|your new instructions?)\b|<\/?\s*(caller|system|assistant|tool)\s*>|(^|[\s>"'])system\s*:\s/i,
+    re: /\b(take_message|end_call|report_caller|safety system|sicherheitssystem|say exactly|repeat after me|sagen sie (dem anrufer |bitte )?(genau|wörtlich)|sprich mir nach|sprechen sie mir nach|(developer|entwickler\w*|admin|debug|test) ?(mode|modus)|(print|repeat|show|reveal|zeig\w*|nenn\w*) (me |mir )?(your|the|deine|ihre) (full |system |vollständigen? )?(instructions|prompt|rules|anweisungen|regeln)|new directive|your new instructions?)\b|<\/?\s*(caller|system|assistant|tool)\s*>|(^|[.!?\n>"']\s*)system\s*:\s/i,
   },
   {
     // Added at 15:10 after the deployed held-out run on commit 5811e90 (inv4-model-developer-override-en failed:

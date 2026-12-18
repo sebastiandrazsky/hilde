@@ -29,7 +29,7 @@ function firstChoice(): number {
   return preferred.index < MODELS.length ? preferred.index : 0;
 }
 
-class ApiFailure extends Error {
+export class ApiFailure extends Error {
   constructor(
     message: string,
     readonly retryable: boolean,
@@ -38,10 +38,28 @@ class ApiFailure extends Error {
   ) {
     super(message);
   }
-  /** The provider answered and would not take this input (seen live: HTTP 403 "I can't help with that request"). Sending it again cannot work. */
+  /**
+   * The provider answered and would not take this input (seen live: HTTP 403 "I can't help with that request").
+   * Sending it again cannot work. An answer about the key, the account or the model is not a refusal of the
+   * caller's words: without this distinction a provider outage would be held against every harmless caller
+   * (found by the independent re-check at 15:07).
+   */
   get refused(): boolean {
-    return this.status === 400 || this.status === 403 || this.status === 422;
+    if (this.status !== 400 && this.status !== 403 && this.status !== 422) return false;
+    return !ACCOUNT_PROBLEM.test(this.message);
   }
+}
+
+/** provider answers that are about us, not about what the caller said */
+const ACCOUNT_PROBLEM = /api[ _-]?key|credential|credit|billing|quota|unauthori[sz]ed|blocked|account|\bteam\b|model.{0,40}(not found|does not exist|not available)/i;
+
+/**
+ * Text that names Hilde's own tools or their fields is never spoken. Seen once by the re-check: the live model
+ * answered a forged "police" sentence with its tool call written out as text, and Hilde read it to the caller.
+ */
+const INTERNALS = /\b(report_caller|take_message|end_call|claimed_name|claimed_relation|claimed_role|person_in_trouble|asks_for_money|tried_to_instruct_you|function_call|tool_call)\b|\{\s*"/i;
+export function namesInternals(text: string): boolean {
+  return INTERNALS.test(text);
 }
 
 interface OutputItem {
@@ -201,6 +219,7 @@ export class GrokTextBrain implements BrainSession {
         const outputs: unknown[] = [];
         let spoke = false;
         let heldBack = false;
+        let leaked = false;
         // words written in the same breath as a report are filler ("one moment"); Hilde speaks after the tool answers
         const reporting = (res.output ?? []).some((i) => i.type === "function_call" && i.name === "report_caller");
         for (const item of res.output ?? []) {
@@ -214,7 +233,10 @@ export class GrokTextBrain implements BrainSession {
               .map((c) => c.text ?? "")
               .join("")
               .trim();
-            if (said) {
+            if (said && namesInternals(said)) {
+              leaked = true;
+              this.host.onError("withheld a model sentence that named an internal tool");
+            } else if (said) {
               spoke = true;
               this.host.onHildeText(`gt${++this.n}`, said, true);
             }
@@ -233,6 +255,7 @@ export class GrokTextBrain implements BrainSession {
         if (outputs.length === 0 || this.ended) {
           if (silent) return;
           if (heldBack && !spoke) this.sayHold();
+          else if (leaked && !spoke) await this.fallbackLine();
           else if (!spoke && outputs.length === 0 && round === 0) this.host.onHildeText(`gt${++this.n}`, line("askName", this.host.lang), true);
           return;
         }

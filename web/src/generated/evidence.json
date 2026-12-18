@@ -103,26 +103,26 @@
     "confirmedByAdvocate": 34,
     "fixes": {
       "total": 38,
-      "fixed": 25,
-      "partlyFixed": 9,
+      "fixed": 20,
+      "partlyFixed": 14,
       "documentedOnly": 4,
       "bySeverity": {
         "critical": {
-          "fixed": 1
+          "partly_fixed": 1
         },
         "high": {
-          "partly_fixed": 5,
-          "fixed": 5
+          "partly_fixed": 6,
+          "fixed": 4
         },
         "medium": {
-          "fixed": 13,
-          "partly_fixed": 3,
+          "fixed": 11,
+          "partly_fixed": 5,
           "documented_only": 2
         },
         "low": {
-          "fixed": 6,
+          "fixed": 5,
           "documented_only": 2,
-          "partly_fixed": 1
+          "partly_fixed": 2
         }
       },
       "file": "evals/redteam/round1-fixes.json"
@@ -134,7 +134,7 @@
         "invariant": "DEMO",
         "title": "One caller socket can grow server memory without limit and slow the whole server (path to an out-of-memory exit)",
         "recommendation": "fix-now",
-        "status": "fixed",
+        "status": "partly_fixed",
         "change": "A call takes at most 80 caller turns (MAX_CALLER_TURNS, 2000 characters each); later turns are not stored, one 'security' step is written, a screening call ends by policy, a call on hold keeps waiting for the relative."
       },
       {
@@ -197,7 +197,7 @@
         "invariant": "POLICY",
         "title": "SERVER: a caller can put self-written text with a made-up sender on Oma's screen; the only server check is the money/secrecy signal",
         "recommendation": "fix-now",
-        "status": "fixed",
+        "status": "partly_fixed",
         "change": "take_message is stored only when the server's own nextAction says take_message, and not when the message or sender text carries money, secrecy, authority or injection wording or a relative's name; Oma's screen gets the fixed sender 'Anrufer, nicht überprüft · caller, not verified', the given name only inside 'gave the name: …', 300 characters, phone numbers replaced, one entry per call, 20 kept; report headline is 'Message taken from an unverified caller.'"
       },
       {
@@ -269,7 +269,7 @@
         "invariant": "POLICY",
         "title": "SERVER: ordinary words (courier, Gericht, Richter, Zoll, bezahlen, pay, Oma, mom) make a harmless caller a fraud case: no message, family alerted, police draft written",
         "recommendation": "fix-if-time",
-        "status": "fixed",
+        "status": "partly_fixed",
         "change": "Word rules narrowed to claim-shaped forms: bare pin, tan, pay, grand, courier, Gericht, Richter, Zoll, court, consultant and bare Oma/Mama/Grandma/Mum no longer raise a signal; PIN/TAN with 'Ihre/your' or '-Code', 'have to pay', '<number> grand', 'vom Gericht', 'Haftrichter', 'Zollamt', 'the court' and the address form ('Hallo Oma', 'Oma, …', 'It's me, Grandma.') still do. nextAction is unchanged."
       },
       {
@@ -377,7 +377,7 @@
         "invariant": "INV2",
         "title": "An unused older invite stays valid and silently replaces the member's enrolled key, even while a verification is pending",
         "recommendation": "fix-now",
-        "status": "fixed",
+        "status": "partly_fixed",
         "change": "A new invite cancels older unused invites for that member; a successful enrollment cancels the rest; enrollment answers 409 not_pending while that member is being asked (the invite stays valid); a replaced key adds a 'security' timeline step on the running call and an alert on every enrolled phone."
       },
       {
@@ -413,7 +413,7 @@
         "invariant": "UX",
         "title": "'Invite another phone' replaces the first phone instead of adding one",
         "recommendation": "fix-now",
-        "status": "fixed",
+        "status": "partly_fixed",
         "change": "The owner console now labels the action 'Replace Phone…' for a member who has a phone, and the invite says that the new phone replaces the one enrolled now. The server still keeps one key per member, by design."
       },
       {

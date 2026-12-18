@@ -221,16 +221,18 @@ describe("buildEvidence", () => {
         return null;
       }
     });
+    // Lead, 15:20: the data file changed, not the expectation's meaning. After the independent re-check, five
+    // findings recorded as fixed were set to partly fixed in evals/redteam/round1-fixes.json (25/9/4 became 20/14/4).
     expect(e.redteam?.fixes).toMatchObject({
       file: FILES.redteamFixes,
       total: 38,
-      fixed: 25,
-      partlyFixed: 9,
+      fixed: 20,
+      partlyFixed: 14,
       documentedOnly: 4,
     });
     expect(e.redteam?.list).toHaveLength(38);
-    expect(e.redteam?.list.filter((f) => f.status === "fixed")).toHaveLength(25);
-    expect(e.redteam?.list.filter((f) => f.status === "partly_fixed")).toHaveLength(9);
+    expect(e.redteam?.list.filter((f) => f.status === "fixed")).toHaveLength(20);
+    expect(e.redteam?.list.filter((f) => f.status === "partly_fixed")).toHaveLength(14);
     expect(e.redteam?.list.filter((f) => f.status === "documented_only")).toHaveLength(4);
     expect(e.redteam?.list.every((f) => f.status !== "open")).toBe(true);
     expect(e.redteam?.list.find((f) => f.id === "name-oracle")?.change).toBeTruthy();
