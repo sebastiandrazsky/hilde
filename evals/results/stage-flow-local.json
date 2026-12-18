@@ -2,7 +2,7 @@
   "what": "Stage household: owner sign-in, one-time invites, two enrolled phones, a confirmed call that rings and connects",
   "target": "local server",
   "engine": "scripted (SIMULATED)",
-  "at": "2026-12-18T13:49:43.728Z",
+  "at": "2026-12-18T14:07:16.674Z",
   "passed": 19,
   "total": 19,
   "checks": [

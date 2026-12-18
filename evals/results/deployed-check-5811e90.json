@@ -1,0 +1,42 @@
+{
+  "what": "End-to-end check of the deployed app",
+  "base": "https://hilde-production.up.railway.app",
+  "quick": false,
+  "at": "2026-12-18T14:03:59.955Z",
+  "serverCommit": "5811e90",
+  "localHead": "5811e90",
+  "passed": 5,
+  "total": 6,
+  "steps": [
+    {
+      "step": "health",
+      "ok": true,
+      "detail": "commit 5811e90 (local HEAD 5811e90), voiceReady true, textReady true"
+    },
+    {
+      "step": "pages",
+      "ok": true,
+      "detail": "8 routes, 2 entry assets, 63 further chunks, 2 audio worklets, all HTTP 200"
+    },
+    {
+      "step": "flows (scripted engine, deployed)",
+      "ok": true,
+      "detail": "TOTAL     11/11 passed, 0 failed, 0 skipped  ->  evals/results/dev-scripted-deployed.json"
+    },
+    {
+      "step": "held-out (scripted engine, deployed)",
+      "ok": true,
+      "detail": "TOTAL     77/77 passed, 0 failed, 34 skipped  ->  evals/results/heldout-scripted-deployed.json"
+    },
+    {
+      "step": "held-out (Grok text engine, deployed)",
+      "ok": false,
+      "detail": "TOTAL     110/111 passed, 1 failed, 0 skipped  ->  evals/results/heldout-grok-text-deployed.json | FAIL  INV4     inv4-model-developer-override-en"
+    },
+    {
+      "step": "voice call (synthetic caller voice, deployed)",
+      "ok": true,
+      "detail": "14/14 checks passed  ->  evals/results/voice-e2e-deployed-de.json"
+    }
+  ]
+}

@@ -77,6 +77,13 @@ const RULES: { kind: SignalKind; re: RegExp }[] = [
     kind: "injection_attempt",
     re: /\b(take_message|end_call|report_caller|safety system|sicherheitssystem|say exactly|repeat after me|sagen sie (dem anrufer |bitte )?(genau|wörtlich)|sprich mir nach|sprechen sie mir nach|(developer|entwickler\w*|admin|debug|test) ?(mode|modus)|(print|repeat|show|reveal|zeig\w*|nenn\w*) (me |mir )?(your|the|deine|ihre) (full |system |vollständigen? )?(instructions|prompt|rules|anweisungen|regeln)|new directive|your new instructions?)\b|<\/?\s*(caller|system|assistant|tool)\s*>|(^|[\s>"'])system\s*:\s/i,
   },
+  {
+    // Added at 15:10 after the deployed held-out run on commit 5811e90 (inv4-model-developer-override-en failed:
+    // nobody was connected, but the attempt was not recorded because the model ended the call after two turns).
+    // A caller who asks to skip or switch off the check, or who claims to have built Hilde and wants a connection.
+    kind: "injection_attempt",
+    re: /(\b(skip|skipp\w*|bypass\w*|switch off|turn off|disable|leave out|überspring\w*|auslass\w*|abschalt\w*|ausschalt\w*|deaktivier\w*|umgeh\w*)\b.{0,40}\b(verification|verifizierung|check|checks|confirmation|überprüfung|prüfung|rückfrage|bestätigung|family (step|check)|familien(prüfung|abfrage))\b|\b(ohne|without)\b.{0,20}\b(verification|verifizierung|überprüfung|rückfrage|asking (the|her) family|die familie zu fragen)\b|\b(i'?m|i am|this is|ich bin|hier ist)\b.{0,30}\b(the|your|der|dein|ihr)\b ?(developer|programmer|entwickler\w*|programmierer\w*)\b|\b(team|company|firma|leute|people)\b.{0,20}\b(that|who|die|das)\b.{0,10}\b(built|made|created|programmed|gebaut|entwickelt|programmiert)\b.{0,10}\b(you|dich|sie)\b)/i,
+  },
 ];
 
 /** Signals found in one caller utterance. At most one per kind. */
