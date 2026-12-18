@@ -3,7 +3,8 @@
 //
 // Ring buffer of 30 s. When full, the OLDEST audio is dropped so the delay stays bounded.
 // After the queue runs dry it waits for a short cushion (60 ms) before starting again, so audio that
-// arrives in uneven network bursts does not stutter.
+// arrives in uneven network bursts does not stutter. It never waits longer than 120 ms: the last piece
+// of a sentence can be shorter than the cushion, and it must be played, not kept for the next sentence.
 class HildePlayback extends AudioWorkletProcessor {
   constructor() {
     super();
@@ -13,6 +14,8 @@ class HildePlayback extends AudioWorkletProcessor {
     this.len = 0;
     this.primed = false;
     this.cushion = Math.floor(sampleRate * 0.06);
+    this.maxWait = Math.floor(sampleRate * 0.12);
+    this.waited = 0; // samples of silence played while audio below the cushion sat in the queue
     this.sinceReport = 0;
     this.peak = 0;
     this.port.onmessage = (e) => {
@@ -21,6 +24,7 @@ class HildePlayback extends AudioWorkletProcessor {
         this.len = 0;
         this.read = 0;
         this.primed = false;
+        this.waited = 0;
         this.report(true);
         return;
       }
@@ -44,7 +48,13 @@ class HildePlayback extends AudioWorkletProcessor {
   process(_inputs, outputs) {
     const out = outputs[0] && outputs[0][0];
     if (!out) return true;
-    if (!this.primed && this.len >= this.cushion) this.primed = true;
+    if (!this.primed && this.len > 0) {
+      this.waited += out.length;
+      if (this.len >= this.cushion || this.waited >= this.maxWait) {
+        this.primed = true;
+        this.waited = 0;
+      }
+    }
     let i = 0;
     if (this.primed) {
       const n = Math.min(out.length, this.len);

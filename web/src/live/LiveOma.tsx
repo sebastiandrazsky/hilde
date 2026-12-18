@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { OmaView } from "../../../shared/protocol";
 import { type AudioEngine, createAudioEngine } from "../audio/engine";
 import { useLiveView } from "../lib/socket";
+import { type KeepAwake, keepAwake } from "../lib/wake";
 import OmaScreen from "../screens/Oma";
 import { createRinger } from "../screens/phone/ring";
 
@@ -14,6 +15,8 @@ export function LiveOma({ token, audio = true }: { token: string; audio?: boolea
   const { view, connection, socket } = useLiveView<OmaView>(token, "oma", (d) => engine.current?.play(d));
   const [armed, setArmed] = useState(false);
   const ringer = useRef(createRinger());
+  /** keeps the screen on once the phone is armed: a locked phone cannot ring */
+  const awake = useRef<KeepAwake | null>(null);
 
   const status = view?.status ?? "quiet";
   useEffect(() => {
@@ -29,6 +32,8 @@ export function LiveOma({ token, audio = true }: { token: string; audio?: boolea
     () => () => {
       ringer.current.stop();
       engine.current?.stop();
+      awake.current?.release();
+      awake.current = null;
     },
     [],
   );
@@ -41,6 +46,8 @@ export function LiveOma({ token, audio = true }: { token: string; audio?: boolea
       actions={{
         arm: () => {
           void ringer.current.arm();
+          if (awake.current) awake.current.request();
+          else awake.current = keepAwake();
           setArmed(true);
         },
         answer: (callId) => {

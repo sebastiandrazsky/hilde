@@ -10,7 +10,12 @@
  *
  * start() before arm() is safe: there is no sound, but the phone still vibrates where the browser allows it.
  * If start() ran before arm(), arm() picks the ringing up as soon as the audio is unlocked.
+ *
+ * arm() answers with a short two-note tone, so the person holding the phone hears that the ringer works.
+ * iPhone: the ring/silent switch mutes plain Web Audio. arm() and start() ask for the "playback" audio session
+ * (Safari 16.4 and later), which the switch does not mute. An iPhone has no web vibration at all.
  */
+import { ringerWantsSound } from "../../audio/session";
 
 export type RingKind = "verify" | "call";
 
@@ -189,6 +194,8 @@ export function createRinger(): Ringer {
 
   return {
     async arm() {
+      // first thing inside the tap, before any sound is made
+      ringerWantsSound();
       const c = ensureGraph();
       if (!c) return;
       try {
@@ -204,14 +211,23 @@ export function createRinger(): Ringer {
       } catch {
         // stays locked; the next tap can try again
       }
+      if (c.state !== "running") return;
       // ringing that started before the audio was unlocked becomes audible now
-      if (current && c.state === "running") restart();
+      if (current) restart();
+      // otherwise two short rising notes: the ringer is on and this is how loud it is
+      else if (master) {
+        const t = c.currentTime + 0.05;
+        tone(c, master, "sine", 880, t, 0.12, 0.3);
+        tone(c, master, "sine", 1318.5, t + 0.15, 0.16, 0.3);
+      }
     },
 
     start(kind) {
       if (typeof window === "undefined") return;
       if (current === kind && timer !== null) return;
       current = kind;
+      // armed: a call on this page may have put the audio session back to "auto" since then
+      if (ctx) ringerWantsSound();
       // an armed context can fall back to "suspended" (screen lock, incoming call): try to wake it
       if (ctx && ctx.state !== "running") {
         void ctx.resume().then(

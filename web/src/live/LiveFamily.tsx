@@ -7,6 +7,7 @@ import { type DecisionResponse, type FamilyView, type InviteResponse, approvalMe
 import { ApiError, api } from "../lib/api";
 import { type StoredDevice, cryptoAvailable, enrollDevice, forgetDevice, loadDevice, signWith } from "../lib/device";
 import { type LiveSocket, openSocket } from "../lib/socket";
+import { type KeepAwake, keepAwake } from "../lib/wake";
 import FamilyScreen from "../screens/Family";
 import type { Connection, FamilyScreenProps } from "../screens/contracts";
 import { createRinger } from "../screens/phone/ring";
@@ -33,6 +34,8 @@ export function LiveFamily({ scope, invite, autoEnroll }: Props) {
   const device = useRef<StoredDevice | null>(null);
   const socket = useRef<LiveSocket | null>(null);
   const ringer = useRef(createRinger());
+  /** keeps the screen on once the phone is armed: a locked phone cannot show a request or ring */
+  const awake = useRef<KeepAwake | null>(null);
   const viewRef = useRef<FamilyView | null>(null);
   viewRef.current = view;
 
@@ -109,6 +112,8 @@ export function LiveFamily({ scope, invite, autoEnroll }: Props) {
       cancelled = true;
       socket.current?.close();
       ringer.current.stop();
+      awake.current?.release();
+      awake.current = null;
     };
     // run once per mount: the props identify the phone and do not change
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -127,6 +132,8 @@ export function LiveFamily({ scope, invite, autoEnroll }: Props) {
     const d = device.current;
     const pending = viewRef.current?.pending;
     if (!d || !pending || pending.id !== requestId || !pending.challenge) return;
+    // read now: once the server has the decision, its next view may have no active call any more
+    const callShortId = viewRef.current?.activeCall?.shortId ?? "";
     setDeciding(decision);
     setDecisionError(undefined);
     ringer.current.stop();
@@ -134,7 +141,7 @@ export function LiveFamily({ scope, invite, autoEnroll }: Props) {
       // the signature covers this household, this call, this request, this member, a server nonce, an expiry, and the decision
       const signature = await signWith(d, approvalMessage(pending.challenge, decision));
       await api<DecisionResponse>("POST", `/api/verify/${encodeURIComponent(requestId)}/decision`, { cert: d.cert, decision, signature });
-      setLastDecision({ requestId, decision, callShortId: viewRef.current?.activeCall?.shortId ?? "", signaturePrefix: signature.slice(0, 16), at: Date.now() });
+      setLastDecision({ requestId, decision, callShortId, signaturePrefix: signature.slice(0, 16), at: Date.now() });
     } catch (e) {
       setDecisionError(e instanceof ApiError ? e.message : "The answer could not be sent. Try again.");
     } finally {
@@ -156,6 +163,8 @@ export function LiveFamily({ scope, invite, autoEnroll }: Props) {
         enroll: (code) => void enroll(code),
         arm: () => {
           void ringer.current.arm();
+          if (awake.current) awake.current.request();
+          else awake.current = keepAwake();
           setArmed(true);
         },
         decide: (requestId, decision) => void decide(requestId, decision),

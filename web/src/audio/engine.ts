@@ -3,6 +3,7 @@
  * No audio is ever stored: no recorder, no blobs, no downloads. Samples pass through and are gone.
  */
 import { Chunker, TARGET_RATE, createResampler, floatToPcm16, levelFromRms, pcm16ToFloat, rms } from "./pcm";
+import { microphoneInUse } from "./session";
 
 export interface AudioEngineState {
   mic: "unknown" | "prompting" | "granted" | "denied" | "unavailable";
@@ -31,7 +32,7 @@ export interface AudioEngine {
   /** Call from a tap. Playback only, no microphone. */
   startPlaybackOnly(): Promise<AudioEngineState>;
   retryMic(): Promise<AudioEngineState>;
-  /** stop the microphone and release it, keep playback */
+  /** stop the microphone and release it, keep playback. A permission prompt that is still open is given up: answering it later opens nothing. */
   stopMic(): void;
   /** queue PCM16 LE mono 24 kHz for playback */
   play(pcm: ArrayBuffer): void;
@@ -60,6 +61,8 @@ export function createAudioEngine(options: AudioEngineOptions): AudioEngine {
   let stream: MediaStream | null = null;
   let stopped = false;
   let starting: Promise<void> | null = null;
+  let micAsk = 0; // counts requests for the microphone; stopping the microphone makes an open request stale
+  let holdsSession = false; // this engine has told the audio session that a microphone is in use
 
   let upsample = createResampler(TARGET_RATE, TARGET_RATE); // wire rate -> context rate
   let downsample = createResampler(TARGET_RATE, TARGET_RATE); // context rate -> wire rate
@@ -81,6 +84,12 @@ export function createAudioEngine(options: AudioEngineOptions): AudioEngine {
     const pcm = floatToPcm16(chunk);
     options.onChunk(pcm.buffer as ArrayBuffer);
   });
+
+  const holdSession = (on: boolean) => {
+    if (holdsSession === on) return;
+    holdsSession = on;
+    microphoneInUse(on);
+  };
 
   function onVisible() {
     // phones suspend audio when the page is hidden or a call comes in; pick it up again when the page is back
@@ -162,16 +171,22 @@ export function createAudioEngine(options: AudioEngineOptions): AudioEngine {
       set({ mic: "unavailable" });
       return;
     }
+    const ask = ++micAsk;
+    holdSession(true);
     set({ mic: "prompting" });
     let s: MediaStream;
     try {
       s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false });
     } catch (e) {
+      if (ask !== micAsk) return; // given up while the prompt was open: nothing to report
+      holdSession(false);
       const name = e instanceof DOMException ? e.name : "";
       set({ mic: name === "NotAllowedError" || name === "SecurityError" ? "denied" : "unavailable" });
       return;
     }
-    if (stopped || !ctx) {
+    // The engine was stopped, or stopMic() ran while the prompt was open (the caller chose to type):
+    // a late "Allow" must not open the microphone.
+    if (stopped || !ctx || ask !== micAsk) {
       for (const t of s.getTracks()) t.stop();
       return;
     }
@@ -198,11 +213,13 @@ export function createAudioEngine(options: AudioEngineOptions): AudioEngine {
     } catch {
       for (const t of s.getTracks()) t.stop();
       stream = null;
+      holdSession(false);
       set({ mic: "unavailable", capturing: false });
     }
   }
 
   function stopMicInternal(next?: AudioEngineState["mic"]) {
+    micAsk++; // a prompt that is still open is given up: its answer is ignored
     for (const t of stream?.getTracks() ?? []) t.stop();
     stream = null;
     try {
@@ -218,7 +235,10 @@ export function createAudioEngine(options: AudioEngineOptions): AudioEngine {
     sink = null;
     chunker.flush();
     micLevel = 0;
-    if (state.capturing || next) set({ capturing: false, ...(next ? { mic: next } : {}) });
+    holdSession(false);
+    // a prompt nobody waits for any more is not "prompting"
+    const mic = next ?? (state.mic === "prompting" ? "unknown" : undefined);
+    if (state.capturing || mic) set({ capturing: false, ...(mic ? { mic } : {}) });
   }
 
   return {

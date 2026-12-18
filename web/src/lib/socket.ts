@@ -34,7 +34,9 @@ export function openSocket(pathAndQuery: string, handlers: SocketHandlers): Live
   let attempt = 0;
   let retry: ReturnType<typeof setTimeout> | null = null;
   let beat: ReturnType<typeof setInterval> | null = null;
-  let lastHeard = Date.now();
+  let probe: ReturnType<typeof setTimeout> | null = null;
+  let heard = 0; // frames received so far, of any kind
+  let unanswered = 0; // pings sent since the last frame came in
 
   const api: LiveSocket = {
     send(msg) {
@@ -48,11 +50,7 @@ export function openSocket(pathAndQuery: string, handlers: SocketHandlers): Live
       return !!ws && ws.readyState === WebSocket.OPEN;
     },
     close() {
-      stopped = true;
-      if (retry) clearTimeout(retry);
-      if (beat) clearInterval(beat);
-      window.removeEventListener("online", wake);
-      document.removeEventListener("visibilitychange", wake);
+      shutDown();
       try {
         ws?.close(1000, "bye");
       } catch {
@@ -60,6 +58,16 @@ export function openSocket(pathAndQuery: string, handlers: SocketHandlers): Live
       }
     },
   };
+
+  /** no more reconnects, timers or events */
+  function shutDown() {
+    stopped = true;
+    if (retry) clearTimeout(retry);
+    if (beat) clearInterval(beat);
+    if (probe) clearTimeout(probe);
+    window.removeEventListener("online", wake);
+    document.removeEventListener("visibilitychange", wake);
+  }
 
   function schedule() {
     if (stopped || retry) return;
@@ -72,19 +80,45 @@ export function openSocket(pathAndQuery: string, handlers: SocketHandlers): Live
     }, delay);
   }
 
+  /**
+   * The path is dead although the browser still calls the socket open. A proper close could take a minute
+   * to time out on a dead path, so let go of the socket at once and connect again. Its late events are ignored.
+   */
+  function abandon(sock: WebSocket) {
+    if (stopped || ws !== sock) return;
+    ws = null;
+    try {
+      sock.close(4000, "silent");
+    } catch {
+      /* already closed */
+    }
+    schedule();
+  }
+
   function wake() {
-    // back online or back in the foreground: do not wait for the backoff
+    // back online or back in the foreground: do not wait for the backoff or for the next heartbeat
     if (stopped || document.visibilityState === "hidden") return;
     if (!ws || ws.readyState === WebSocket.CLOSED) {
       if (retry) clearTimeout(retry);
       retry = null;
       attempt = 0;
       connect();
+    } else if (ws.readyState === WebSocket.OPEN && !probe) {
+      // The socket may have died while the phone slept or changed networks. Ask the server now:
+      // if no frame at all comes back within 3 s, the socket is dead.
+      const sock = ws;
+      const before = heard;
+      api.send({ type: "ping" });
+      probe = setTimeout(() => {
+        probe = null;
+        if (heard === before) abandon(sock);
+      }, 3000);
     }
   }
 
   function connect() {
-    if (stopped) return;
+    // one socket at a time: never open a second while one is open or opening
+    if (stopped || (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN))) return;
     let sock: WebSocket;
     try {
       sock = new WebSocket(wsUrl(pathAndQuery));
@@ -95,13 +129,17 @@ export function openSocket(pathAndQuery: string, handlers: SocketHandlers): Live
     ws = sock;
     sock.binaryType = "arraybuffer";
     sock.onopen = () => {
+      if (ws !== sock || stopped) return;
       attempt = 0;
-      lastHeard = Date.now();
+      unanswered = 0;
       handlers.onStatus?.("online");
       handlers.onOpen?.(api);
     };
     sock.onmessage = (ev) => {
-      lastHeard = Date.now();
+      // nothing from a socket that was closed here or replaced
+      if (ws !== sock || stopped) return;
+      heard++;
+      unanswered = 0;
       if (typeof ev.data !== "string") {
         handlers.onBinary?.(ev.data as ArrayBuffer);
         return;
@@ -119,7 +157,7 @@ export function openSocket(pathAndQuery: string, handlers: SocketHandlers): Live
       ws = null;
       if (stopped) return;
       if (ev.code === 1000 && (ev.reason === "call ended" || ev.reason === "replaced")) {
-        stopped = true;
+        shutDown();
         handlers.onEnded?.();
         return;
       }
@@ -130,19 +168,18 @@ export function openSocket(pathAndQuery: string, handlers: SocketHandlers): Live
     };
   }
 
+  // A ping goes out every 5 s and the server answers each one. Two pings in a row with no frame coming back
+  // (10 to 15 s of silence) mean the path is dead, even if the browser has not noticed.
+  // Pings are counted, not seconds: a background tab whose timers run late must not drop a healthy socket.
   beat = setInterval(() => {
     if (stopped || !ws || ws.readyState !== WebSocket.OPEN) return;
-    // a connection that says nothing for 45 s is dead, even if the browser has not noticed
-    if (Date.now() - lastHeard > 45_000) {
-      try {
-        ws.close(4000, "silent");
-      } catch {
-        /* onclose follows */
-      }
+    if (unanswered >= 2) {
+      abandon(ws);
       return;
     }
+    unanswered++;
     api.send({ type: "ping" });
-  }, 15_000);
+  }, 5000);
   window.addEventListener("online", wake);
   document.addEventListener("visibilitychange", wake);
 
@@ -166,9 +203,12 @@ export function useLiveView<V extends AnyView>(token: string | null, role: V["ro
     const s = openSocket(`/ws?token=${encodeURIComponent(token)}`, {
       onStatus: (c) => {
         setConnection(c);
-        // the socket never opening at all usually means the token is no longer valid
-        if (c === "online") fails = 0;
-        else if (++fails >= 6) setDenied(true);
+        // The socket not opening six times in a row usually means the token is no longer valid.
+        // It also happens without a network, so this is a hint, taken back as soon as the socket opens.
+        if (c === "online") {
+          fails = 0;
+          setDenied(false);
+        } else if (++fails >= 6) setDenied(true);
       },
       onMessage: (msg) => {
         if (msg.type === "view" && msg.view.role === role) setView(msg.view as V);
