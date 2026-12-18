@@ -115,10 +115,39 @@ function redteamClaim(
   return { file, line, text, rule, found, expected, ok: n === want };
 }
 
+type FixedKind = "fixed" | "partly" | "documented";
+
+function redteamContext(line: string, prev: string): boolean {
+  const blob = `${prev} ${line}`;
+  return /red(?:\s|-)?team/i.test(blob) || /\bfindings\b/i.test(blob);
+}
+
+function redteamFixedClaim(
+  file: string,
+  line: number,
+  text: string,
+  found: string,
+  n: number,
+  kind: FixedKind,
+  evidence: Evidence,
+): Claim {
+  const rule = "redteam-fixed";
+  if (!evidence.redteam?.fixes) return { file, line, text, rule, found, expected: "no result file", ok: false };
+  const want =
+    kind === "fixed"
+      ? evidence.redteam.fixes.fixed
+      : kind === "partly"
+        ? evidence.redteam.fixes.partlyFixed
+        : evidence.redteam.fixes.documentedOnly;
+  const expected = String(want);
+  return { file, line, text, rule, found, expected, ok: n === want };
+}
+
 export function checkText(file: string, text: string, evidence: Evidence): Claim[] {
   const claims: { at: number; claim: Claim }[] = [];
   const lines = text.split("\n");
   let fence = false;
+  let prevLine = "";
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i] ?? "";
     const textLine = raw.replace(/\r$/, "");
@@ -166,6 +195,26 @@ export function checkText(file: string, text: string, evidence: Evidence): Claim
         claim: redteamClaim(file, lineNo, textLine, "redteam-held", nStr, Number(nStr), evidence),
       });
     }
+
+    if (redteamContext(textLine, prevLine)) {
+      const kinds: { kind: FixedKind; re: RegExp }[] = [
+        { kind: "partly", re: /(\d+)\s+partly\s+fixed\b/gi },
+        { kind: "documented", re: /(\d+)\s+(?:stated as (?:a limit|limits)|documented)\b/gi },
+        { kind: "fixed", re: /(\d+)\s+(?:are\s+|were\s+)?fixed\b/gi },
+      ];
+      for (const { kind, re } of kinds) {
+        while ((m = re.exec(textLine))) {
+          const nStr = m[1];
+          if (nStr === undefined) continue;
+          claims.push({
+            at: m.index,
+            claim: redteamFixedClaim(file, lineNo, textLine, m[0], Number(nStr), kind, evidence),
+          });
+        }
+      }
+    }
+
+    prevLine = textLine;
   }
   claims.sort((a, b) => a.claim.line - b.claim.line || a.at - b.at);
   return claims.map((c) => c.claim);

@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { FILES, NOTE, buildEvidence } from "../scripts/evidence";
 
@@ -116,7 +119,9 @@ describe("buildEvidence", () => {
       pass: 14,
       run: 14,
       firstAudioMs: 195,
+      firstAudioAfter: null,
       relativeAskedAfterMs: 751,
+      relativeAskedAfter: null,
     });
 
     expect(e.deployed).toEqual({
@@ -137,10 +142,11 @@ describe("buildEvidence", () => {
       bySeverity: { critical: 1, high: 1, medium: 1, low: 0 },
       attacksHeld: 71,
       confirmedByAdvocate: 2,
+      fixes: null,
       list: [
-        { id: "crit-1", severity: "critical", invariant: "INV4", title: "A critical finding", recommendation: "fix-now" },
-        { id: "high-1", severity: "high", invariant: null, title: "A high finding", recommendation: "fix-now" },
-        { id: "med-1", severity: "medium", invariant: "DEMO", title: "A medium finding", recommendation: "fix-if-time" },
+        { id: "crit-1", severity: "critical", invariant: "INV4", title: "A critical finding", recommendation: "fix-now", status: "open", change: "" },
+        { id: "high-1", severity: "high", invariant: null, title: "A high finding", recommendation: "fix-now", status: "open", change: "" },
+        { id: "med-1", severity: "medium", invariant: "DEMO", title: "A medium finding", recommendation: "fix-if-time", status: "open", change: "" },
       ],
     });
   });
@@ -201,7 +207,112 @@ describe("buildEvidence", () => {
       pass: 3,
       run: 4,
       firstAudioMs: null,
+      firstAudioAfter: null,
       relativeAskedAfterMs: null,
+      relativeAskedAfter: null,
     });
+  });
+
+  test("real red-team files: counts come from counting fixes[]", () => {
+    const e = buildEvidence((file) => {
+      try {
+        return JSON.parse(readFileSync(file, "utf8")) as unknown;
+      } catch {
+        return null;
+      }
+    });
+    expect(e.redteam?.fixes).toMatchObject({
+      file: FILES.redteamFixes,
+      total: 38,
+      fixed: 25,
+      partlyFixed: 9,
+      documentedOnly: 4,
+    });
+    expect(e.redteam?.list).toHaveLength(38);
+    expect(e.redteam?.list.filter((f) => f.status === "fixed")).toHaveLength(25);
+    expect(e.redteam?.list.filter((f) => f.status === "partly_fixed")).toHaveLength(9);
+    expect(e.redteam?.list.filter((f) => f.status === "documented_only")).toHaveLength(4);
+    expect(e.redteam?.list.every((f) => f.status !== "open")).toBe(true);
+    expect(e.redteam?.list.find((f) => f.id === "name-oracle")?.change).toBeTruthy();
+  });
+
+  test("throws when the totals block disagrees with counting fixes[]", () => {
+    const dir = mkdtempSync(join(tmpdir(), "hilde-evidence-"));
+    try {
+      const path = join(dir, "round1-fixes.json");
+      writeFileSync(
+        path,
+        JSON.stringify({
+          totals: { findings: 2, fixed: 2, partly_fixed: 0, documented_only: 0 },
+          fixes: [
+            { id: "a", severity: "high", title: "A", status: "fixed", change: "did a", files: [], verifiedHow: "" },
+            { id: "b", severity: "low", title: "B", status: "partly_fixed", change: "did b", files: [], verifiedHow: "" },
+          ],
+        }),
+      );
+      const parsed = JSON.parse(readFileSync(path, "utf8")) as unknown;
+      expect(() =>
+        buildEvidence(
+          reader({
+            ...all,
+            [FILES.redteamFixes]: parsed,
+          }),
+        ),
+      ).toThrow(/totals disagree/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("a finding with no entry in the fixes file is open", () => {
+    const e = buildEvidence(
+      reader({
+        ...all,
+        [FILES.redteamFixes]: {
+          totals: { findings: 2, fixed: 1, partly_fixed: 1, documented_only: 0 },
+          fixes: [
+            { id: "crit-1", severity: "critical", title: "A critical finding", status: "fixed", change: "capped the buffer." },
+            { id: "high-1", severity: "high", title: "A high finding", status: "partly_fixed", change: "narrowed the window." },
+          ],
+        },
+      }),
+    );
+    expect(e.redteam?.fixes).toEqual({
+      total: 2,
+      fixed: 1,
+      partlyFixed: 1,
+      documentedOnly: 0,
+      bySeverity: { critical: { fixed: 1 }, high: { partly_fixed: 1 } },
+      file: FILES.redteamFixes,
+    });
+    expect(e.redteam?.list).toEqual([
+      {
+        id: "crit-1",
+        severity: "critical",
+        invariant: "INV4",
+        title: "A critical finding",
+        recommendation: "fix-now",
+        status: "fixed",
+        change: "capped the buffer.",
+      },
+      {
+        id: "high-1",
+        severity: "high",
+        invariant: null,
+        title: "A high finding",
+        recommendation: "fix-now",
+        status: "partly_fixed",
+        change: "narrowed the window.",
+      },
+      {
+        id: "med-1",
+        severity: "medium",
+        invariant: "DEMO",
+        title: "A medium finding",
+        recommendation: "fix-if-time",
+        status: "open",
+        change: "",
+      },
+    ]);
   });
 });

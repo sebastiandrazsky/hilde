@@ -1,0 +1,23 @@
+grok version: grok 2.0.21 (87734434fd21, public 1.0.112) [unified]
+started: 2026-12-18 15:07:59 CET
+auth: env (project API key from .env, empty CLI profile; billed to the project's xAI API credits)
+ended: 2026-12-18 15:12:38 CET
+grok exit code: 1
+success result line present: no
+reasoning effort: medium; time limit: 900s
+model: grok-4.6; apiKeySource: env
+new or changed files during the run (git status before vs after; lines outside this task's files belong to other workers writing at the same time):
+   M evals/results/heldout-scripted-local.json
+   M evals/results/stage-flow-local.json
+   M scripts/check-claims.ts
+   M scripts/evidence.ts
+   M tests/check-claims.test.ts
+   M tests/evidence.test.ts
+   M web/src/design/ui.css
+   M web/src/generated/evidence.json
+   M web/src/screens/Evidence.css
+   M web/src/screens/Evidence.tsx
+  ?? grok-build/09-fix-status/run.jsonl
+  ?? grok-build/09-fix-status/run.stderr
+
+note by the lead (15:13): the run ended with exit code 1. The provider answered "resource-exhausted: Too many tokens consumed" while Grok Build was running its final four check commands (five reviewer agents were using the same API key through the local server at that time). All seven files were already written. The lead then ran the four commands: evidence generator ok, 21 tests pass, tsc clean, claims check runs (it reports one true mismatch in vault/Submission.md, see the commit message). run.stderr: the key suffix and key id in the provider message were replaced by the lead; nothing else was changed.

@@ -26,7 +26,9 @@ const evidence: Evidence = {
     pass: 14,
     run: 14,
     firstAudioMs: null,
+    firstAudioAfter: null,
     relativeAskedAfterMs: null,
+    relativeAskedAfter: null,
   },
   deployed: {
     file: "deployed.json",
@@ -42,8 +44,26 @@ const evidence: Evidence = {
     bySeverity: {},
     attacksHeld: 71,
     confirmedByAdvocate: 0,
+    fixes: null,
     list: [],
   },
+};
+
+const withFixes: Evidence = {
+  ...evidence,
+  redteam: evidence.redteam
+    ? {
+        ...evidence.redteam,
+        fixes: {
+          total: 38,
+          fixed: 25,
+          partlyFixed: 9,
+          documentedOnly: 4,
+          bySeverity: {},
+          file: "fixes.json",
+        },
+      }
+    : null,
 };
 
 describe("checkText", () => {
@@ -140,6 +160,44 @@ describe("checkText", () => {
     const claims = checkText("a.md", text, evidence);
     expect(claims).toHaveLength(1);
     expect(claims[0]).toMatchObject({ rule: "heldout", line: 6, found: "111 of 111", ok: true });
+  });
+
+  test("redteam-fixed matching sentence", () => {
+    const claims = checkText(
+      "a.md",
+      "A red-team round found 38 issues. 25 were fixed, 9 partly fixed, 4 stated as limits.\n",
+      withFixes,
+    );
+    const fixed = claims.filter((c) => c.rule === "redteam-fixed");
+    expect(fixed).toEqual([
+      expect.objectContaining({ rule: "redteam-fixed", found: "25 were fixed", expected: "25", ok: true }),
+      expect.objectContaining({ rule: "redteam-fixed", found: "9 partly fixed", expected: "9", ok: true }),
+      expect.objectContaining({ rule: "redteam-fixed", found: "4 stated as limits", expected: "4", ok: true }),
+    ]);
+    const are = checkText("a.md", "The findings: 25 are fixed and 4 documented.\n", withFixes);
+    expect(are.filter((c) => c.rule === "redteam-fixed")).toEqual([
+      expect.objectContaining({ found: "25 are fixed", expected: "25", ok: true }),
+      expect.objectContaining({ found: "4 documented", expected: "4", ok: true }),
+    ]);
+  });
+
+  test("redteam-fixed wrong count", () => {
+    const claims = checkText("a.md", "After the red-team findings, 20 fixed.\n", withFixes);
+    expect(claims.filter((c) => c.rule === "redteam-fixed")).toEqual([
+      expect.objectContaining({ rule: "redteam-fixed", found: "20 fixed", expected: "25", ok: false }),
+    ]);
+  });
+
+  test("redteam-fixed with no fixes file is unverifiable", () => {
+    const claims = checkText("a.md", "Red-team findings: 25 were fixed.\n", evidence);
+    expect(claims.filter((c) => c.rule === "redteam-fixed")).toEqual([
+      expect.objectContaining({
+        rule: "redteam-fixed",
+        found: "25 were fixed",
+        expected: "no result file",
+        ok: false,
+      }),
+    ]);
   });
 
   test("null evidence part", () => {

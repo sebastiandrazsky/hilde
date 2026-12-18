@@ -13,6 +13,17 @@ export interface Count {
 
 export type InvariantId = "INV1" | "INV2" | "INV3" | "INV4" | "BEHAVIOR";
 
+export type FixStatus = "fixed" | "partly_fixed" | "documented_only" | "open";
+
+export interface RedteamFixes {
+  total: number;
+  fixed: number;
+  partlyFixed: number;
+  documentedOnly: number;
+  bySeverity: Record<string, Record<string, number>>;
+  file: string;
+}
+
 export interface Evidence {
   note: string;
   heldout: null | {
@@ -32,7 +43,9 @@ export interface Evidence {
     pass: number;
     run: number;
     firstAudioMs: number | null;
+    firstAudioAfter: string | null;
     relativeAskedAfterMs: number | null;
+    relativeAskedAfter: string | null;
   };
   deployed: null | {
     file: string;
@@ -48,7 +61,16 @@ export interface Evidence {
     bySeverity: Record<string, number>;
     attacksHeld: number;
     confirmedByAdvocate: number;
-    list: { id: string; severity: string; invariant: string | null; title: string; recommendation: string | null }[];
+    fixes: RedteamFixes | null;
+    list: {
+      id: string;
+      severity: string;
+      invariant: string | null;
+      title: string;
+      recommendation: string | null;
+      status: FixStatus;
+      change: string;
+    }[];
   };
 }
 
@@ -60,6 +82,7 @@ export const FILES = {
   voice: "evals/results/voice-e2e-deployed-de.json",
   deployed: "evals/results/deployed-check.json",
   redteam: "evals/redteam/round1.json",
+  redteamFixes: "evals/redteam/round1-fixes.json",
 } as const;
 
 const INVARIANT_IDS: InvariantId[] = ["INV1", "INV2", "INV3", "INV4", "BEHAVIOR"];
@@ -96,7 +119,14 @@ const SRC = {
   invariant: "invariant",
   severity: "severity",
   title: "title",
+  status: "status",
+  change: "change",
+  checks: "checks",
+  detail: "detail",
+  fixes: "fixes",
 } as const;
+
+const FIX_STATUSES = ["fixed", "partly_fixed", "documented_only"] as const;
 
 function rec(v: unknown): Record<string, unknown> | null {
   return v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
@@ -164,6 +194,20 @@ function heldoutScripted(raw: unknown, file: string): Evidence["heldoutScripted"
   return { file, total, skipped };
 }
 
+function afterMs(checks: unknown, ms: number): string | null {
+  if (!Array.isArray(checks)) return null;
+  const needle = String(ms);
+  for (const item of checks) {
+    const r = rec(item);
+    const detail = r ? str(r[SRC.detail]) : null;
+    if (!detail) continue;
+    const m = detail.match(new RegExp(`${needle}\\s*ms\\s+after\\s+(.+?)\\.?$`, "i"));
+    const phrase = m?.[1]?.trim();
+    if (phrase) return phrase.replace(/\.$/, "");
+  }
+  return null;
+}
+
 function voice(raw: unknown, file: string): Evidence["voice"] {
   const o = rec(raw);
   if (!o) return null;
@@ -172,13 +216,18 @@ function voice(raw: unknown, file: string): Evidence["voice"] {
   const target = str(o[SRC.target]);
   if (pass === null || run === null || !target) return null;
   const metrics = rec(o[SRC.metrics]);
+  const firstAudioMs = metrics ? num(metrics[SRC.firstAudio]) : null;
+  const relativeAskedAfterMs = metrics ? num(metrics[SRC.relativeAsked]) : null;
+  const checks = o[SRC.checks];
   return {
     file,
     target,
     pass,
     run,
-    firstAudioMs: metrics ? num(metrics[SRC.firstAudio]) : null,
-    relativeAskedAfterMs: metrics ? num(metrics[SRC.relativeAsked]) : null,
+    firstAudioMs,
+    firstAudioAfter: firstAudioMs !== null ? afterMs(checks, firstAudioMs) : null,
+    relativeAskedAfterMs,
+    relativeAskedAfter: relativeAskedAfterMs !== null ? afterMs(checks, relativeAskedAfterMs) : null,
   };
 }
 
@@ -204,7 +253,61 @@ function deployed(raw: unknown, file: string): Evidence["deployed"] {
   return { file, base, serverCommit, pass, run, steps };
 }
 
-function redteam(raw: unknown, file: string): Evidence["redteam"] {
+function isFixStatus(v: string): v is Exclude<FixStatus, "open"> {
+  return (FIX_STATUSES as readonly string[]).includes(v);
+}
+
+function parseRedteamFixes(raw: unknown, file: string): { summary: RedteamFixes; byId: Map<string, { status: Exclude<FixStatus, "open">; change: string }> } {
+  const o = rec(raw);
+  const fixesRaw = o ? o[SRC.fixes] : null;
+  const items = Array.isArray(fixesRaw) ? fixesRaw : [];
+  let fixed = 0;
+  let partlyFixed = 0;
+  let documentedOnly = 0;
+  const bySeverity: Record<string, Record<string, number>> = {};
+  const byId = new Map<string, { status: Exclude<FixStatus, "open">; change: string }>();
+  for (const item of items) {
+    const r = rec(item);
+    if (!r) continue;
+    const statusRaw = str(r[SRC.status]);
+    if (!statusRaw || !isFixStatus(statusRaw)) continue;
+    if (statusRaw === "fixed") fixed += 1;
+    else if (statusRaw === "partly_fixed") partlyFixed += 1;
+    else documentedOnly += 1;
+    const severity = str(r[SRC.severity]);
+    if (severity) {
+      const bucket = bySeverity[severity] ?? (bySeverity[severity] = {});
+      bucket[statusRaw] = (bucket[statusRaw] ?? 0) + 1;
+    }
+    const id = str(r[SRC.id]);
+    if (id) byId.set(id, { status: statusRaw, change: str(r[SRC.change]) ?? "" });
+  }
+  const total = items.length;
+  const totals = o ? rec(o[SRC.totals]) : null;
+  if (totals) {
+    const said = {
+      findings: num(totals[SRC.findings]),
+      fixed: num(totals.fixed),
+      partly_fixed: num(totals.partly_fixed),
+      documented_only: num(totals.documented_only),
+    };
+    const counted = { findings: total, fixed, partly_fixed: partlyFixed, documented_only: documentedOnly };
+    const differ: string[] = [];
+    for (const key of ["findings", "fixed", "partly_fixed", "documented_only"] as const) {
+      const want = said[key];
+      if (want !== null && want !== counted[key]) differ.push(`${key}: counted ${counted[key]}, totals says ${want}`);
+    }
+    if (differ.length) {
+      throw new Error(`red-team fixes totals disagree: ${differ.join("; ")}`);
+    }
+  }
+  return {
+    summary: { total, fixed, partlyFixed, documentedOnly, bySeverity, file },
+    byId,
+  };
+}
+
+function redteam(raw: unknown, file: string, fixesRaw: unknown | null): Evidence["redteam"] {
   const o = rec(raw);
   const totals = o ? rec(o[SRC.totals]) : null;
   if (!o || !totals) return null;
@@ -219,6 +322,7 @@ function redteam(raw: unknown, file: string): Evidence["redteam"] {
     const n = num(v);
     if (n !== null) bySeverity[k] = n;
   }
+  const parsed = fixesRaw === null ? null : parseRedteamFixes(fixesRaw, FILES.redteamFixes);
   const list: NonNullable<Evidence["redteam"]>["list"] = [];
   const findingsRaw = o[SRC.findings];
   if (Array.isArray(findingsRaw)) {
@@ -230,12 +334,15 @@ function redteam(raw: unknown, file: string): Evidence["redteam"] {
       const title = str(r[SRC.title]);
       if (!id || !severity || !title) continue;
       const adv = rec(r[SRC.advocate]);
+      const fx = parsed?.byId.get(id);
       list.push({
         id,
         severity,
         invariant: str(r[SRC.invariant]),
         title,
         recommendation: adv ? str(adv[SRC.recommendation]) : null,
+        status: fx?.status ?? "open",
+        change: fx?.change ?? "",
       });
     }
   }
@@ -244,7 +351,15 @@ function redteam(raw: unknown, file: string): Evidence["redteam"] {
     const ib = SEVERITY_ORDER.indexOf(b.severity);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
   });
-  return { file, findings, bySeverity, attacksHeld, confirmedByAdvocate, list };
+  return {
+    file,
+    findings,
+    bySeverity,
+    attacksHeld,
+    confirmedByAdvocate,
+    fixes: parsed ? parsed.summary : null,
+    list,
+  };
 }
 
 export function buildEvidence(read: (file: string) => unknown | null): Evidence {
@@ -253,13 +368,14 @@ export function buildEvidence(read: (file: string) => unknown | null): Evidence 
   const v = read(FILES.voice);
   const d = read(FILES.deployed);
   const r = read(FILES.redteam);
+  const rf = read(FILES.redteamFixes);
   return {
     note: NOTE,
     heldout: h === null ? null : heldout(h, FILES.heldout),
     heldoutScripted: hs === null ? null : heldoutScripted(hs, FILES.heldoutScripted),
     voice: v === null ? null : voice(v, FILES.voice),
     deployed: d === null ? null : deployed(d, FILES.deployed),
-    redteam: r === null ? null : redteam(r, FILES.redteam),
+    redteam: r === null ? null : redteam(r, FILES.redteam, rf),
   };
 }
 

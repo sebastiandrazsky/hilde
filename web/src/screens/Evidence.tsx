@@ -1,8 +1,9 @@
+import { useEffect } from "react";
 import { usePageTheme } from "../design/theme";
 import { Status, Wordmark, type Tone } from "../design/ui";
 import evidenceJson from "../generated/evidence.json";
 import { REPO_URL } from "../lib/links";
-import type { Evidence as EvidenceData, InvariantId } from "../../../scripts/evidence";
+import type { Evidence as EvidenceData, FixStatus, InvariantId, RedteamFixes } from "../../../scripts/evidence";
 import "./Evidence.css";
 
 const evidence = evidenceJson as EvidenceData;
@@ -42,22 +43,59 @@ function blob(file: string): string {
   return `${REPO_URL}/blob/main/${file}`;
 }
 
+function statusWord(status: FixStatus): string {
+  if (status === "fixed") return "fixed";
+  if (status === "partly_fixed") return "partly fixed";
+  if (status === "documented_only") return "stated as a limit";
+  return "open";
+}
+
+function afterFixesParts(fixes: RedteamFixes): { n: number; label: string; carry: boolean }[] {
+  const parts: { n: number; label: string; carry: boolean }[] = [];
+  if (fixes.fixed) parts.push({ n: fixes.fixed, label: "fixed", carry: true });
+  if (fixes.partlyFixed) parts.push({ n: fixes.partlyFixed, label: "partly fixed", carry: false });
+  if (fixes.documentedOnly) {
+    parts.push({
+      n: fixes.documentedOnly,
+      label: fixes.documentedOnly === 1 ? "stated as a limit" : "stated as limits",
+      carry: false,
+    });
+  }
+  return parts;
+}
+
 export default function Evidence() {
   usePageTheme("dark");
 
+  useEffect(() => {
+    const previous = document.title;
+    document.title = "Evidence · Hilde";
+    return () => {
+      document.title = previous;
+    };
+  }, []);
+
   const { heldout, voice, redteam, heldoutScripted, deployed } = evidence;
-  const files = [heldout?.file, heldoutScripted?.file, voice?.file, deployed?.file, redteam?.file].filter(
-    (f): f is string => Boolean(f),
-  );
+  const files = [
+    heldout?.file,
+    heldoutScripted?.file,
+    voice?.file,
+    deployed?.file,
+    redteam?.file,
+    redteam?.fixes?.file,
+  ].filter((f): f is string => Boolean(f));
 
   const loud = redteam?.list.filter((f) => f.severity === "critical" || f.severity === "high") ?? [];
   const quiet = redteam?.list.filter((f) => f.severity === "medium" || f.severity === "low") ?? [];
+  const showFixes = Boolean(redteam?.fixes);
+  const fixParts = redteam?.fixes ? afterFixesParts(redteam.fixes) : [];
 
   return (
     <main className="ev">
       <header className="ev-bar">
         <Wordmark href="/" />
         <nav className="ev-nav" aria-label="More">
+          <a href="/">Try It Yourself</a>
           <a href={REPO_URL}>Source</a>
         </nav>
       </header>
@@ -85,7 +123,7 @@ export default function Evidence() {
                   <div className="hl-row__main">
                     <p className="hl-row__title">All cases</p>
                   </div>
-                  <p className="hl-row__trail hl-num">{of(heldout.total.pass, heldout.total.run)}</p>
+                  <p className="hl-row__trail hl-title-2 hl-num">{of(heldout.total.pass, heldout.total.run)}</p>
                 </div>
               </div>
               <p className="hl-foot hl-dim ev-meta">
@@ -120,12 +158,29 @@ export default function Evidence() {
               <p className="hl-sub hl-dim ev-meta">The caller&apos;s voice in this check is synthetic.</p>
               {voice.firstAudioMs !== null ? (
                 <p className="hl-body ev-line">
-                  First audio after <span className="hl-num">{voice.firstAudioMs}</span> ms.
+                  {voice.firstAudioAfter ? (
+                    <>
+                      First audio <span className="hl-num">{voice.firstAudioMs}</span> ms after {voice.firstAudioAfter}.
+                    </>
+                  ) : (
+                    <>
+                      First audio after <span className="hl-num">{voice.firstAudioMs}</span> ms.
+                    </>
+                  )}
                 </p>
               ) : null}
               {voice.relativeAskedAfterMs !== null ? (
                 <p className="hl-body ev-line">
-                  The relative was asked after <span className="hl-num">{voice.relativeAskedAfterMs}</span> ms.
+                  {voice.relativeAskedAfter ? (
+                    <>
+                      The relative was asked <span className="hl-num">{voice.relativeAskedAfterMs}</span> ms after{" "}
+                      {voice.relativeAskedAfter}.
+                    </>
+                  ) : (
+                    <>
+                      The relative was asked after <span className="hl-num">{voice.relativeAskedAfterMs}</span> ms.
+                    </>
+                  )}
                 </p>
               ) : null}
             </>
@@ -138,17 +193,35 @@ export default function Evidence() {
           <h2 className="hl-title-2">Red team</h2>
           {redteam ? (
             <>
-              <p className="hl-body hl-dim ev-lead">
-                <span className="hl-num">{redteam.findings}</span> findings. The advocate confirmed{" "}
-                <span className="hl-num">{redteam.confirmedByAdvocate}</span>.{" "}
+              <p className="hl-title-2 ev-lead">
                 <span className="hl-num">{redteam.attacksHeld}</span> attacks held.
               </p>
+              <p className="hl-body hl-dim ev-line">
+                <span className="hl-num">{redteam.findings}</span> findings,{" "}
+                <span className="hl-num">{redteam.confirmedByAdvocate}</span> confirmed on review.
+              </p>
+              {fixParts.length ? (
+                <p className="hl-body ev-line">
+                  After the fixes:{" "}
+                  {fixParts.map((part, i) => (
+                    <span key={part.label}>
+                      {i > 0 ? ", " : null}
+                      <span className={part.carry ? "hl-title-2 hl-num" : "hl-num"}>{part.n}</span> {part.label}
+                      {i === fixParts.length - 1 ? "." : null}
+                    </span>
+                  ))}
+                </p>
+              ) : null}
               {loud.length ? (
                 <div className="hl-group">
                   {loud.map((f) => (
                     <div className="hl-row ev-row" key={f.id}>
                       <div className="hl-row__main">
-                        <p className="hl-row__title">{f.title}</p>
+                        <p className="hl-row__title">
+                          {f.title}
+                          {showFixes ? <span className="ev-fix-status"> {statusWord(f.status)}</span> : null}
+                        </p>
+                        {showFixes && f.change ? <p className="ev-fix-change">{f.change}</p> : null}
                       </div>
                       <div className="hl-row__trail">
                         <Status tone={severityTone(f.severity)}>{f.severity}</Status>
@@ -160,13 +233,19 @@ export default function Evidence() {
               {quiet.length ? (
                 <details className="ev-more">
                   <summary>
-                    <span className="hl-num">{quiet.length}</span> medium and low findings
+                    <span>
+                      <span className="hl-num">{quiet.length}</span> medium and low findings
+                    </span>
                   </summary>
                   <div className="hl-group">
                     {quiet.map((f) => (
                       <div className="hl-row ev-row" key={f.id}>
                         <div className="hl-row__main">
-                          <p className="hl-row__title">{f.title}</p>
+                          <p className="hl-row__title">
+                            {f.title}
+                            {showFixes ? <span className="ev-fix-status"> {statusWord(f.status)}</span> : null}
+                          </p>
+                          {showFixes && f.change ? <p className="ev-fix-change">{f.change}</p> : null}
                         </div>
                         <div className="hl-row__trail">
                           <Status tone={severityTone(f.severity)}>{f.severity}</Status>
