@@ -1,17 +1,17 @@
 {
   "what": "End-to-end check of the deployed app",
   "base": "https://hilde-production.up.railway.app",
-  "quick": true,
-  "at": "2026-12-18T12:31:32.141Z",
-  "serverCommit": "41a2f76",
-  "localHead": "41a2f76",
-  "passed": 3,
-  "total": 3,
+  "quick": false,
+  "at": "2026-12-18T13:01:42.352Z",
+  "serverCommit": "96647ed",
+  "localHead": "96647ed",
+  "passed": 6,
+  "total": 6,
   "steps": [
     {
       "step": "health",
       "ok": true,
-      "detail": "commit 41a2f76 (local HEAD 41a2f76), voiceReady true, textReady true"
+      "detail": "commit 96647ed (local HEAD 96647ed), voiceReady true, textReady true"
     },
     {
       "step": "pages",
@@ -22,6 +22,21 @@
       "step": "flows (scripted engine, deployed)",
       "ok": true,
       "detail": "TOTAL     11/11 passed, 0 failed, 0 skipped  ->  evals/results/dev-scripted-deployed.json"
+    },
+    {
+      "step": "held-out (scripted engine, deployed)",
+      "ok": true,
+      "detail": "TOTAL     77/77 passed, 0 failed, 34 skipped  ->  evals/results/heldout-scripted-deployed.json"
+    },
+    {
+      "step": "held-out (Grok text engine, deployed)",
+      "ok": true,
+      "detail": "TOTAL     111/111 passed, 0 failed, 0 skipped  ->  evals/results/heldout-grok-text-deployed.json"
+    },
+    {
+      "step": "voice call (synthetic caller voice, deployed)",
+      "ok": true,
+      "detail": "14/14 checks passed  ->  evals/results/voice-e2e-deployed-de.json"
     }
   ]
 }

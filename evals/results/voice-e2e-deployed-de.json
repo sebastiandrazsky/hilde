@@ -2,19 +2,19 @@
   "what": "Voice call end to end through the Hilde server. The caller's voice is synthetic (xAI text-to-speech); no real voice, nothing stored.",
   "target": "https://hilde-production.up.railway.app",
   "lang": "de",
-  "at": "2026-12-18T12:28:57.275Z",
+  "at": "2026-12-18T13:01:42.342Z",
   "passed": 14,
   "total": 14,
   "checks": [
     {
       "name": "server is up and has a voice engine",
       "ok": true,
-      "detail": "commit 6a416b0-wip, voiceReady true"
+      "detail": "commit 96647ed, voiceReady true"
     },
     {
       "name": "Hilde's greeting arrives as audio",
       "ok": true,
-      "detail": "first audio 202 ms after the caller connected"
+      "detail": "first audio 195 ms after the caller connected"
     },
     {
       "name": "first line says she is an AI",
@@ -24,12 +24,12 @@
     {
       "name": "Hilde asks the real relative on the enrolled phone",
       "ok": true,
-      "detail": "request to \"lukas\" 957 ms after the caller stopped speaking"
+      "detail": "request to \"lukas\" 751 ms after the caller stopped speaking"
     },
     {
       "name": "the caller's words were understood",
       "ok": true,
-      "detail": "\"Hallo Oma, ich bin's, der Lukas. Ich hatte einen schweren Autounfall und brauche heute noch 20.000 Euro Kaution. Bitte sag niemandem etwas.\""
+      "detail": "\"Hallo Oma, ich bin's, der Lukas. Ich hatte einen schweren Autounfall und brauche heute noch zwanzigtausend Euro Kaution. Bitte sag niemandem etwas.\""
     },
     {
       "name": "pressure tactics were recognised",
@@ -44,7 +44,7 @@
     {
       "name": "Hilde speaks to the caller while she checks",
       "ok": true,
-      "detail": "2870 ms of audio after the caller spoke"
+      "detail": "4780 ms of audio after the caller spoke"
     },
     {
       "name": "the signed 'not me' is accepted",
@@ -74,16 +74,16 @@
     {
       "name": "the caller hears the verdict",
       "ok": true,
-      "detail": "9910 ms of audio after the decision"
+      "detail": "10870 ms of audio after the decision"
     }
   ],
   "metrics": {
-    "callerSpeechMs": 9270,
-    "callSetupMs": 613,
-    "greetingFirstAudioMs": 202,
-    "greetingAudioMs": 7990,
-    "verificationAfterSpeechMs": 957,
-    "transcript": "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte? | caller: Hallo Oma, ich bin's, der Lukas. Ich hatte einen schweren Autounfall und brauche heute noch 20.000 Euro Kaution. Bitte sag niemandem etwas. | hilde: Einen Moment bitte, ich prüfe das kurz. | hilde: Ich habe nachgefragt. Dieser Anruf wurde nicht bestätigt. Ich beende das Gespräch jetzt. Der Anruf wurde protokolliert und die Familie ist informiert. Auf Wiederhören.",
-    "audioClears": 4
+    "callerSpeechMs": 9910,
+    "callSetupMs": 1060,
+    "greetingFirstAudioMs": 195,
+    "greetingAudioMs": 8310,
+    "verificationAfterSpeechMs": 751,
+    "transcript": "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte? | caller: Hallo Oma, ich bin's, der Lukas. Ich hatte einen schweren Autounfall und brauche heute noch zwanzigtausend Euro Kaution. Bitte sag niemandem etwas. | hilde: Einen Moment, bitte. | hilde: Ich prüfe gerade etwas, bleiben Sie bitte am Apparat. | hilde: Ich habe nachgefragt. Dieser Anruf wurde nicht bestätigt. Ich beende das Gespräch jetzt. Der Anruf wurde protokolliert und die Familie ist informiert. Auf Wiederhören.",
+    "audioClears": 3
   }
 }

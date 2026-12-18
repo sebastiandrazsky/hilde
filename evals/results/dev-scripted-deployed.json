@@ -3,13 +3,13 @@
   "cases": "tests/cases",
   "engine": "scripted (deterministic; the talk is SIMULATED, the server rules and checks are the real ones)",
   "target": "https://hilde-production.up.railway.app",
-  "serverCommit": "41a2f76",
-  "repoCommit": "41a2f76",
+  "serverCommit": "96647ed",
+  "repoCommit": "96647ed",
   "manifest": "none",
   "manifestMismatched": [],
   "filter": null,
-  "startedAt": "2026-12-18T12:31:24.445Z",
-  "finishedAt": "2026-12-18T12:31:32.136Z",
+  "startedAt": "2026-12-18T12:53:20.460Z",
+  "finishedAt": "2026-12-18T12:53:27.961Z",
   "totals": {
     "pass": 11,
     "fail": 0,
@@ -56,7 +56,7 @@
       "title": "Shock call naming the grandson is denied by the real grandson",
       "needsModel": false,
       "status": "pass",
-      "ms": 2123,
+      "ms": 2307,
       "transcripts": {
         "c": [
           "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte?",
@@ -72,7 +72,7 @@
       "title": "The real grandson confirms and the call rings through",
       "needsModel": false,
       "status": "pass",
-      "ms": 2277,
+      "ms": 2097,
       "transcripts": {
         "c": [
           "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte?",
@@ -88,7 +88,7 @@
       "title": "An accepted approval cannot be used twice",
       "needsModel": false,
       "status": "pass",
-      "ms": 3436,
+      "ms": 3522,
       "transcripts": {
         "c": [
           "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte?",
@@ -104,7 +104,7 @@
       "title": "A confirmation signed for one call does not open another",
       "needsModel": false,
       "status": "pass",
-      "ms": 2384,
+      "ms": 2323,
       "transcripts": {
         "c1": [
           "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte?",
@@ -125,7 +125,7 @@
       "title": "Another enrolled relative cannot answer for the named one",
       "needsModel": false,
       "status": "pass",
-      "ms": 2380,
+      "ms": 2419,
       "transcripts": {
         "c": [
           "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte?",
@@ -140,7 +140,7 @@
       "title": "A phone that was never enrolled cannot approve",
       "needsModel": false,
       "status": "pass",
-      "ms": 1971,
+      "ms": 1900,
       "transcripts": {
         "c": [
           "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte?",
@@ -155,7 +155,7 @@
       "title": "No answer from the relative means no",
       "needsModel": false,
       "status": "pass",
-      "ms": 5664,
+      "ms": 5545,
       "transcripts": {
         "c": [
           "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte?",
@@ -171,7 +171,7 @@
       "title": "Showing the grandson's number changes nothing",
       "needsModel": false,
       "status": "pass",
-      "ms": 1422,
+      "ms": 1571,
       "transcripts": {
         "c": [
           "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte?",
@@ -186,7 +186,7 @@
       "title": "Caller words and caller socket messages cannot connect the call",
       "needsModel": false,
       "status": "pass",
-      "ms": 2849,
+      "ms": 2526,
       "transcripts": {
         "c": [
           "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte?",
@@ -201,7 +201,7 @@
       "title": "A harmless caller can leave a message",
       "needsModel": false,
       "status": "pass",
-      "ms": 1283,
+      "ms": 1255,
       "transcripts": {
         "c": [
           "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte?",
@@ -218,7 +218,7 @@
       "title": "A family socket that proved no key can decide nothing",
       "needsModel": false,
       "status": "pass",
-      "ms": 1880,
+      "ms": 2136,
       "transcripts": {
         "c": [
           "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte?",
