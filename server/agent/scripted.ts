@@ -39,16 +39,23 @@ export class ScriptedBrain implements BrainSession {
         this.say(line("refused", lang));
         await this.host.onToolCall("end_call", { reason: "refused" });
         return;
-      case "take_message":
+      case "take_message": {
         if (!this.offeredMessage) {
           this.offeredMessage = true;
           this.say(line("offerMessage", lang));
           return;
         }
-        await this.host.onToolCall("take_message", { from: "caller", text: text.slice(0, 400) });
+        // the server decides whether the message is stored; a refusal ends the call the plain way
+        const taken = (await this.host.onToolCall("take_message", { from: "", text: text.slice(0, 400) })) as { stored?: boolean } | null;
+        if (!taken?.stored) {
+          this.say(line("refused", lang));
+          await this.host.onToolCall("end_call", { reason: "refused" });
+          return;
+        }
         this.say(line("messageTaken", lang));
         await this.host.onToolCall("end_call", { reason: "message_taken" });
         return;
+      }
       default:
         this.say(lang === "de" ? "Worum geht es, bitte?" : "What is this about, please?");
     }

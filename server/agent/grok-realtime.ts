@@ -3,7 +3,7 @@
  * The caller's browser only ever sends microphone audio to us and receives audio from us.
  * It never sees the API key, the prompt, the tools, or the session.
  */
-import { hildeInstructions } from "./prompt";
+import { hildeInstructions, wrapCaller } from "./prompt";
 import { TOOLS } from "./tools";
 import type { BrainHost, BrainSession } from "./brain";
 
@@ -48,13 +48,17 @@ export class GrokRealtimeBrain implements BrainSession {
 
   start(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("voice engine did not answer in time")), 10_000);
+      const timer = setTimeout(() => done(new Error("voice engine did not answer in time")), 10_000);
       let settled = false;
       const done = (err?: Error) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        err ? reject(err) : resolve();
+        if (err) {
+          // a start that failed or timed out must not leave the session open at the provider
+          this.close();
+          reject(err);
+        } else resolve();
       };
       // Bun's WebSocket client accepts request headers.
       const ws = new WebSocket(`${URL_BASE}?model=${MODEL}`, { headers: { Authorization: `Bearer ${this.apiKey}` } } as any);
@@ -162,7 +166,7 @@ export class GrokRealtimeBrain implements BrainSession {
   /** a typed caller turn inside a voice session */
   callerText(text: string): Promise<void> {
     if (this.closed || this.ended) return Promise.resolve();
-    this.send({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text }] } });
+    this.send({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text: wrapCaller(text) }] } });
     this.send({ type: "response.create" });
     return new Promise<void>((resolve) => {
       this.textWaiters.push(resolve);

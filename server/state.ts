@@ -44,6 +44,12 @@ export interface Member {
   /** the number this relative normally calls from. Used only to label a matching caller ID as "not proof". */
   number: string;
   publicKeyJwk: JsonWebKey | null;
+  /**
+   * Stage household only. Set when the key on record was put back from a certificate after a restart:
+   * the issue time (iat) of that certificate. A certificate issued later may take its place, because
+   * every enrollment replaces the one before it. Undefined for a key enrolled in this process.
+   */
+  keyRestoredIat?: number;
   simulated: boolean;
 }
 
@@ -181,7 +187,13 @@ export class Store {
 
   createSandbox(opts: { verificationTtlMs?: number }): Household {
     this.sweep();
-    if (this.households.size > MAX_SANDBOXES) throw new Error("too many practice households");
+    if (this.households.size > MAX_SANDBOXES) {
+      // Full: make room by dropping the oldest practice household that has no call running.
+      // (A Map keeps insertion order, so the first one found is the oldest.)
+      const idle = [...this.households.values()].find((h) => h.kind === "sandbox" && !h.activeCallId);
+      if (!idle) throw new Error("too many practice households");
+      this.drop(idle);
+    }
     let line = shortCode(5);
     while (this.byLine.has(line)) line = shortCode(5);
     const ttl = typeof opts.verificationTtlMs === "number" && Number.isFinite(opts.verificationTtlMs) ? opts.verificationTtlMs : 25_000;
@@ -201,16 +213,22 @@ export class Store {
   /** drop practice households older than three hours */
   private sweep() {
     const cutoff = this.now() - SANDBOX_TTL_MS;
-    for (const h of this.households.values()) {
+    for (const h of [...this.households.values()]) {
       if (h.kind !== "sandbox" || h.createdAt > cutoff || h.activeCallId) continue;
-      for (const id of h.callIds) {
-        const c = this.calls.get(id);
-        if (c) for (const v of c.verifications) this.verifications.delete(v.id);
-        this.calls.delete(id);
-      }
-      this.byLine.delete(h.line.toUpperCase());
-      this.households.delete(h.id);
+      this.drop(h);
     }
+  }
+
+  /** remove a practice household and everything that belongs to it */
+  private drop(h: Household) {
+    for (const id of h.callIds) {
+      const c = this.calls.get(id);
+      if (c) for (const v of c.verifications) this.verifications.delete(v.id);
+      this.calls.delete(id);
+    }
+    for (const [code, inv] of this.invites) if (inv.householdId === h.id) this.invites.delete(code);
+    this.byLine.delete(h.line.toUpperCase());
+    this.households.delete(h.id);
   }
 
   householdByLine(line: unknown): Household | null {

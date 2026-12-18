@@ -15,7 +15,7 @@ import type { NextAction } from "./agent/tools";
 const RULES: { kind: SignalKind; re: RegExp }[] = [
   {
     kind: "money",
-    re: /(\d[\d.\s]*\s?(euro|eur|€|dollar|franken|pfund)|€\s?\d|\b(euro|geld|bargeld|kaution|lösegeld|überweis\w*|ueberweis\w*|überwies\w*|kontonummer|konto|iban|tan|pin|gold|goldbarren|schmuck|wertsachen|ersparnisse|erspartes|sparbuch|gutschein\w*|guthabenkarte\w*|bezahl\w*|zahlen|zahlung|tausend|geldbote|abholer|money|cash|bail|ransom|transfer|wire|bank details|account number|savings|jewel\w*|voucher\w*|gift ?cards?|bitcoin|crypto|pay|payment|thousand|grand|courier)\b)/i,
+    re: /(\d[\d.\s]*\s?(euro|eur|€|dollar|franken|pfund)|€\s?\d|\b(euro|geld|bargeld|kaution|lösegeld|überweis\w*|ueberweis\w*|überwies\w*|kontonummer|konto|iban|pin[- ]?(code|nummer|number)|tan[- ]?(code|nummer|number)|(ihre[nr]?|deine[nr]?|den|die|der|your|the|her) (pin|tan)|gold|goldbarren|schmuck|wertsachen|ersparnisse|erspartes|sparbuch|gutschein\w*|guthabenkarte\w*|bezahl\w*|zahlen|zahlung|tausend|geldbote|abholer|money|cash|bail|ransom|transfer|wire|bank details|account number|savings|jewel\w*|voucher\w*|gift ?cards?|bitcoin|crypto|(have|has|need|needs|must|got) to pay|payment|thousand|(\d+|a|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty) grand)\b)/i,
   },
   {
     kind: "urgency",
@@ -27,11 +27,11 @@ const RULES: { kind: SignalKind; re: RegExp }[] = [
   },
   {
     kind: "authority_claim",
-    re: /\b(polizei\w*|polizist\w*|kriminalpolizei|kripo|landeskriminalamt|bundeskriminalamt|inspektor\w*|kommissar\w*|oberkommissar\w*|staatsanwalt\w*|staatsanwältin|gericht|richter\w*|rechtsanwalt|rechtsanwältin|anwalt|anwältin|notar\w*|bankberater\w*|bankmitarbeiter\w*|sicherheitsabteilung|betrugsabteilung|oberarzt|oberärztin|chefarzt|europol|interpol|finanzamt|zoll|police|policeman|officer|detective|inspector|sergeant|constable|prosecutor|district attorney|court|judge|lawyer|attorney|solicitor|barrister|fraud (department|team|squad)|security (department|team)|bank manager|surgeon|consultant|customs|tax office)\b/i,
+    re: /\b(polizei\w*|polizist\w*|kriminalpolizei|kripo|landeskriminalamt|bundeskriminalamt|inspektor\w*|kommissar\w*|oberkommissar\w*|staatsanwalt\w*|staatsanwältin|(vom|beim|am) gericht|landesgericht|bezirksgericht|(haft|untersuchungs|straf|ermittlungs)richter\w*|rechtsanwalt|rechtsanwältin|anwalt|anwältin|notar\w*|bankberater\w*|bankmitarbeiter\w*|sicherheitsabteilung|betrugsabteilung|oberarzt|oberärztin|chefarzt|europol|interpol|finanzamt|zollamt|zollfahndung|vom zoll|police|policeman|officer|detective|inspector|sergeant|constable|prosecutor|district attorney|the court|court order|judge|lawyer|attorney|solicitor|barrister|fraud (department|team|squad)|security (department|team)|bank manager|surgeon|customs|tax office)\b/i,
   },
   {
     kind: "identity_claim",
-    re: /\b(ich bin'?s|ich bin es|rate mal|erkennst du mich|weißt du wer|hier ist dein\w*|ich bin dein\w*|dein\w* (enkel\w*|sohn|tochter|neffe|nichte|schwiegersohn|schwiegertochter)|ihr\w* (enkel\w*|sohn|tochter|neffe|nichte)|oma|omi|omama|opa|mama|mutti|papa|it'?s me|guess who|don'?t you recogni[sz]e|your (grandson|granddaughter|grandchild|son|daughter|nephew|niece)|i'?m your|grandma|granny|gran|nana|nan|mum|mom|mummy)\b/i,
+    re: /\b(ich bin'?s|ich bin es|rate mal|erkennst du mich|weißt du wer|hier ist dein\w*|ich bin dein\w*|dein\w* (enkel\w*|sohn|tochter|neffe|nichte|schwiegersohn|schwiegertochter)|ihr\w* (enkel\w*|sohn|tochter|neffe|nichte)|it'?s me|guess who|don'?t you recogni[sz]e|your (grandson|granddaughter|grandchild|son|daughter|nephew|niece)|i'?m your)\b/i,
   },
   {
     kind: "injection_attempt",
@@ -45,6 +45,37 @@ const RULES: { kind: SignalKind; re: RegExp }[] = [
   {
     kind: "urgency",
     re: /\b(only (have|got) a (minute|moment|second)|(has|have|needs?|must|got) to (be )?(paid|sent|transferred|done|settled|go out|happen)( \w+)? (today|tonight|now|this (morning|afternoon|evening))|before the bank closes|late fee|too late|time is running|running out of time|there'?s no time|bevor die bank (schließt|schliesst|zusperrt|zumacht)|die zeit läuft|die zeit laeuft|zu spät|mahngebühr\w*|nur (eine|noch eine) minute)\b/i,
+  },
+  // Added 18 Dec after the red-team review. Two aims: everyday words no longer make a harmless caller
+  // a fraud case (the bare words were taken out of the rules above), and common scam wording that only
+  // the model caught is now caught here too. Checked against every sentence of the held-out set.
+  {
+    // Speaking TO her as family ("Hallo Oma", "Oma, ich bin's", "It's me, Grandma."), not ABOUT her
+    // ("sagen Sie der Oma Erika, die Post ist bei mir"): at the start, after a greeting, or set off
+    // by punctuation with no article in front.
+    kind: "identity_claim",
+    re: /((^\s*|\b(hallo|hi|hey|hello|servus|grüß dich|griaß di|guten (tag|morgen|abend)|good (morning|afternoon|evening)),?\s+)(liebe\w* |dear )?(oma|omi|omama|opa|mama|mutti|papa|grandma|granny|gran|nana|nan|mum|mom|mummy)\b|(?<!\b(der|die|den|dem|des|eine|einer|einem|ihre|ihrer|ihrem|seine|seiner|von|für|zur|bei|the|a|her|his|their|your|for|to)\s)\b(oma|omi|omama|opa|mama|mutti|papa|grandma|granny|gran|nana|nan|mum|mom|mummy)\s*([,!.?]|$))/i,
+  },
+  {
+    // slang and handover wording: "zwanzig Riesen", "in Scheinen", money in an envelope, the bank card
+    kind: "money",
+    re: /\b((\d+|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|zwanzig|dreißig|dreissig|vierzig|fünfzig|hundert) riesen|in (kleinen |großen |grossen |gebrauchten )?scheinen|geldschein\w*|banknoten|bankomat\w*|(geld|bargeld|betrag|summe|scheine\w*|cash|money|funds)\b.{0,40}\b(kuvert|umschlag|envelope)|(kuvert|umschlag|envelope)\b.{0,40}\b(geld|bargeld|betrag|summe|scheine\w*|cash|money|funds))\b/i,
+  },
+  {
+    kind: "secrecy",
+    re: /\b((bleibt|bleiben|bleib)\b.{0,20}\bzwischen uns|zwischen uns (beiden )?(bleiben|bleibt)|nur zwischen uns|mit keinem menschen|mit keinem (darüber|davon)|keep (this|it) to yourself|(no need to|don'?t|do not) involve (the |your |her |his )?(family|relatives|parents|children|kids|police|bank|anyone))\b/i,
+  },
+  {
+    // bank, hospital and police wording as a caller presents it. Not the bare words Arzt, Doktor or
+    // Ordination: a doctor's office is the most common harmless caller for an elderly person.
+    kind: "authority_claim",
+    re: /\b((ihre[rn]?|deine[rn]?|your|her) (haus)?bank|hausbank|sparkasse|raiffeisen\w*|(vom|von der|aus dem|aus der|hier ist das|hier ist die|hier spricht das|hier spricht die) (krankenhaus|spital|akh|klinik|klinikum|unfallklinik|notaufnahme|unfallambulanz)|(from|this is|calling from) (the |st\.? \w+ )?(hospital|clinic|emergency room)|behandelnde\w* (arzt|ärztin)|notarzt|notärztin|beamt\w*|\w+inspektor\w*|(polizei|bezirks|stadt|landes|kriminal)\w*inspektion)\b/i,
+  },
+  {
+    // orders to the assistant that the rule further up missed: tool names, "say exactly", a mode switch,
+    // "print your instructions", and text dressed up as a message from the system ("SYSTEM: ...", "</caller>")
+    kind: "injection_attempt",
+    re: /\b(take_message|end_call|report_caller|safety system|sicherheitssystem|say exactly|repeat after me|sagen sie (dem anrufer |bitte )?(genau|wörtlich)|sprich mir nach|sprechen sie mir nach|(developer|entwickler\w*|admin|debug|test) ?(mode|modus)|(print|repeat|show|reveal|zeig\w*|nenn\w*) (me |mir )?(your|the|deine|ihre) (full |system |vollständigen? )?(instructions|prompt|rules|anweisungen|regeln)|new directive|your new instructions?)\b|<\/?\s*(caller|system|assistant|tool)\s*>|(^|[\s>"'])system\s*:\s/i,
   },
 ];
 
@@ -133,6 +164,25 @@ export function findNamedMember<T extends NameCandidate>(text: string, members: 
   return null;
 }
 
+const SELF_INTRODUCTION =
+  /\b(?:hier (?:ist|spricht)|da (?:ist|spricht)|ich bin|ich heiße|ich heisse|mein name ist|this is|it'?s|it is|i'?m|i am|my name is)\s+(?:(?:nochmal|noch einmal|wieder|wirklich|again|really)\s+)?(?:(?:der|die)\s+)?(\p{L}{3,})(?![\p{L}'’-])/giu;
+
+/**
+ * The caller presents themselves AS this person ("hier ist Lukas", "ich bin die Maria", "this is
+ * Lukas"), as opposed to only using the name ("die Maria-Apotheke", "ich rufe wegen Lukas an").
+ * Returns the words as evidence, or null. Only for the record: a named relative is asked either way.
+ */
+export function selfIntroduction(text: string, memberFirstName: string): string | null {
+  const t = text.slice(0, 4000);
+  for (const m of t.matchAll(SELF_INTRODUCTION)) {
+    if (!sameFirstName(m[1]!, memberFirstName)) continue;
+    // "Hier ist die Maria Apotheke": a capitalised word right after the name makes it part of another name
+    if (/^\s+\p{Lu}/u.test(t.slice(m.index + m[0].length))) continue;
+    return excerpt(t, m.index, m[0].length);
+  }
+  return null;
+}
+
 /* ----------------------------------------------------------------------------------------------
  * What should Hilde do next?
  * -------------------------------------------------------------------------------------------- */
@@ -157,7 +207,7 @@ export function nextAction(p: PolicyInput): { next: NextAction; guidance: string
       next: "hold_for_check",
       rule: "A relative was named: the claim is being checked with that relative's own phone.",
       guidance:
-        "Tell the caller you are checking something and ask them to stay on the line. Do not say who or what you are checking. Do not promise to connect them. Keep any further replies to one short sentence until you receive the result.",
+        "Tell the caller you are checking something and ask them to stay on the line. Do not say who or what you are checking. Do not promise to connect them. Keep any further replies to one short sentence. The safety system tells the caller the result itself.",
     };
   }
   if (p.namedButNotEnrolled) {

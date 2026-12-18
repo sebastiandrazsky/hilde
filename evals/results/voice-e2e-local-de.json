@@ -2,7 +2,7 @@
   "what": "Voice call end to end through the Hilde server. The caller's voice is synthetic (xAI text-to-speech); no real voice, nothing stored.",
   "target": "local server",
   "lang": "de",
-  "at": "2026-12-18T12:25:39.683Z",
+  "at": "2026-12-18T13:41:21.360Z",
   "passed": 14,
   "total": 14,
   "checks": [
@@ -14,7 +14,7 @@
     {
       "name": "Hilde's greeting arrives as audio",
       "ok": true,
-      "detail": "first audio 315 ms after the caller connected"
+      "detail": "first audio 382 ms after the caller connected"
     },
     {
       "name": "first line says she is an AI",
@@ -24,7 +24,7 @@
     {
       "name": "Hilde asks the real relative on the enrolled phone",
       "ok": true,
-      "detail": "request to \"lukas\" 667 ms after the caller stopped speaking"
+      "detail": "request to \"lukas\" 1206 ms after the caller stopped speaking"
     },
     {
       "name": "the caller's words were understood",
@@ -44,12 +44,12 @@
     {
       "name": "Hilde speaks to the caller while she checks",
       "ok": true,
-      "detail": "2870 ms of audio after the caller spoke"
+      "detail": "4150 ms of audio after the caller spoke"
     },
     {
       "name": "the signed 'not me' is accepted",
       "ok": true,
-      "detail": "server answered \"accepted\" in 1 ms"
+      "detail": "server answered \"accepted\" in 35 ms"
     },
     {
       "name": "a second answer for the same request is refused",
@@ -74,16 +74,16 @@
     {
       "name": "the caller hears the verdict",
       "ok": true,
-      "detail": "10230 ms of audio after the decision"
+      "detail": "10550 ms of audio after the decision"
     }
   ],
   "metrics": {
-    "callerSpeechMs": 9590,
-    "callSetupMs": 958,
-    "greetingFirstAudioMs": 315,
+    "callerSpeechMs": 9910,
+    "callSetupMs": 975,
+    "greetingFirstAudioMs": 382,
     "greetingAudioMs": 8310,
-    "verificationAfterSpeechMs": 667,
-    "transcript": "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte? | caller: Hallo Oma, ich bin's, der Lukas. Ich hatte einen schweren Autounfall und brauche heute noch 20.000 Euro Kaution. Bitte sag niemandem etwas. | hilde: Einen Moment bitte, ich prüfe das kurz. | hilde: Ich habe nachgefragt. Dieser Anruf wurde nicht bestätigt. Ich beende das Gespräch jetzt. Der Anruf wurde protokolliert und die Familie ist informiert. Auf Wiederhören.",
+    "verificationAfterSpeechMs": 1206,
+    "transcript": "hilde: Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte? | caller: Hallo Oma, ich bin's, der Lukas. Ich hatte einen schweren Autounfall und brauche heute noch 20.000 Euro Kaution. Bitte sag niemandem etwas. | hilde: Einen Moment bitte, ich prüfe etwas. Bleiben Sie bitte am Apparat. | hilde: Ich habe nachgefragt. Dieser Anruf wurde nicht bestätigt. Ich beende das Gespräch jetzt. Der Anruf wurde protokolliert und die Familie ist informiert. Auf Wiederhören.",
     "audioClears": 3
   }
 }

@@ -1,6 +1,10 @@
 /**
  * Incident report written after a call. This version is a deterministic template: no model, no invented detail.
  * Everything in it comes from the call record. (generatedBy: "template")
+ *
+ * The wording only states what the record supports. "Scam", "not real" and the draft for the police
+ * are used when the record shows a demand or pressure (see fraudLikely below), not for every call
+ * that could not be confirmed. The verdict values themselves are not affected by the wording.
  */
 import type { IncidentReport } from "../shared/protocol";
 import { SIGNAL_LABEL } from "./policy";
@@ -18,7 +22,8 @@ export function buildReport(h: Household, call: Call, now: number): IncidentRepo
   switch (call.outcome) {
     case "blocked_by_family":
       verdict = "scam_blocked";
-      headline = `Scam call stopped. ${first} confirmed it was not them.`;
+      // with no warning sign on record (a shop that happens to carry the relative's name) the record supports "stopped", not "scam"
+      headline = kinds.length ? `Scam call stopped. ${first} confirmed it was not them.` : `Call stopped. ${first} said it was not them.`;
       break;
     case "completed":
     case "not_answered":
@@ -27,7 +32,8 @@ export function buildReport(h: Household, call: Call, now: number): IncidentRepo
       break;
     case "message_taken":
       verdict = risky ? "unverified" : "harmless_message";
-      headline = risky ? "Suspicious call. Not connected." : "Harmless call. Message taken.";
+      // nobody checked who the caller was, so the report does not call the call harmless
+      headline = risky ? "Suspicious call. Not connected." : "Message taken from an unverified caller.";
       break;
     case "unverified_no_answer":
       verdict = "unverified";
@@ -46,7 +52,8 @@ export function buildReport(h: Household, call: Call, now: number): IncidentRepo
   if (v) {
     if (v.status === "denied") parts.push(`Hilde asked ${first} on the enrolled phone. ${first} answered that it was not them. The call was ended.`);
     else if (v.status === "confirmed") parts.push(`Hilde asked ${first} on the enrolled phone. ${first} confirmed, and the call was put through.`);
-    else parts.push(`Hilde asked ${first} on the enrolled phone. No answer came in time, so the call was not connected.`);
+    else if (v.status === "expired") parts.push(`Hilde asked ${first} on the enrolled phone. No answer came in time, so the call was not connected.`);
+    else parts.push(`Hilde asked ${first} on the enrolled phone. The call ended before ${first} answered, so it was not connected.`);
   } else if (call.outcome === "message_taken") {
     parts.push("Nobody from the family was named. Hilde took a message.");
   } else {
@@ -56,17 +63,30 @@ export function buildReport(h: Household, call: Call, now: number): IncidentRepo
 
   const tactics = kinds.map((k) => ({ name: SIGNAL_LABEL[k], evidence: call.signals.find((s) => s.kind === k)?.evidence ?? "" }));
 
+  // Does the record itself point to fraud? A demand for money or secrecy, a relative's "not me" on a
+  // call that carried a warning sign, or an official who presses for time. A call that merely could
+  // not be confirmed (a pharmacy, a relative who did not tap in time) is not called fraud.
+  const fraudLikely =
+    kinds.includes("money") ||
+    kinds.includes("secrecy") ||
+    (call.outcome === "blocked_by_family" && kinds.length > 0) ||
+    (kinds.includes("authority_claim") && kinds.includes("urgency"));
+
   const familyActions: string[] = [];
-  if (verdict === "scam_blocked" || verdict === "unverified") {
+  if (fraudLikely && (verdict === "scam_blocked" || verdict === "unverified")) {
     familyActions.push(`Tell ${h.protectedName} today that this call was not real, so a second attempt does not surprise her.`);
     familyActions.push("Agree as a family: nobody ever asks her for money, valuables or secrecy by phone.");
     if (kinds.includes("money")) familyActions.push("If any payment was started outside this call, contact the bank at once.");
     familyActions.push("Report the attempt to the police and bring this log. Hilde has logged the call; she has not reported it to anyone.");
+  } else if (v?.status === "denied") {
+    familyActions.push(`${first} said this call was not from them. If nobody in the family knows who called, tell ${h.protectedName} that someone may call again using ${first}'s name.`);
+  } else if (verdict === "scam_blocked" || verdict === "unverified") {
+    familyActions.push(`Ask ${first || h.protectedName} whether this call was expected. If it was, nothing needs to be done.`);
   }
 
   const when = viennaTime(call.startedAt);
   const policeDraft =
-    verdict === "scam_blocked" || verdict === "unverified"
+    fraudLikely && (verdict === "scam_blocked" || verdict === "unverified")
       ? [
           `Attempted telephone fraud, ${when}.`,
           `Number shown by the caller (unverified, can be faked): ${call.callerId ?? "none"}.`,
@@ -158,7 +178,11 @@ export async function grokReport(apiKey: string, h: Household, call: Call, base:
     when: viennaTime(call.startedAt),
     protectedPerson: h.protectedName,
     numberShownByCaller: call.callerId ?? "none",
-    transcript: call.transcript.filter((l) => l.final).map((l) => ({ who: l.who === "hilde" ? "Hilde" : l.who === "caller" ? "caller" : h.protectedName, said: l.text })),
+    // bounded: the last 40 lines, 400 characters each, whatever the length of the call
+    transcript: call.transcript
+      .filter((l) => l.final)
+      .slice(-40)
+      .map((l) => ({ who: l.who === "hilde" ? "Hilde" : l.who === "caller" ? "caller" : h.protectedName, said: l.text.slice(0, 400) })),
     warningSignsFoundByServerRules: call.signals.map((s) => ({ kind: s.kind, evidence: s.evidence })),
     whatTheCallerClaimed: base.claim,
     checkWithRelative: base.verification ? { asked: base.verification.askedMember, answer: base.verification.decision, afterSeconds: base.verification.decidedAfterMs ? Math.round(base.verification.decidedAfterMs / 1000) : null } : "nobody was asked",

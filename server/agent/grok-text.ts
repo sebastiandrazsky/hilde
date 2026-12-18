@@ -1,7 +1,7 @@
 /**
  * Text brain: xAI Responses API with tool calling. Used for typed calls and for the model-in-the-loop evaluation.
  */
-import { hildeInstructions, line } from "./prompt";
+import { hildeInstructions, line, wrapCaller } from "./prompt";
 import { TOOLS } from "./tools";
 import type { BrainHost, BrainSession } from "./brain";
 
@@ -33,8 +33,14 @@ class ApiFailure extends Error {
   constructor(
     message: string,
     readonly retryable: boolean,
+    /** HTTP status, 0 when there was no answer at all */
+    readonly status = 0,
   ) {
     super(message);
+  }
+  /** The provider answered and would not take this input (seen live: HTTP 403 "I can't help with that request"). Sending it again cannot work. */
+  get refused(): boolean {
+    return this.status === 400 || this.status === 403 || this.status === 422;
   }
 }
 
@@ -57,7 +63,11 @@ export class GrokTextBrain implements BrainSession {
   private modelIndex = firstChoice();
   private holds = 0;
   private offeredWithoutModel = false;
-  /** caller turns the model never saw because every request failed; handed over with the next turn */
+  /**
+   * Caller turns the model never saw because it could not be reached (timeout, at capacity); handed
+   * over with the next turn. A turn the provider refused is NOT kept here: it would be refused again
+   * with every later turn and the model would be gone for the rest of the call.
+   */
   private missed: string[] = [];
   /** the model that answered last, for the record */
   model = MODELS[0] ?? "";
@@ -109,7 +119,7 @@ export class GrokTextBrain implements BrainSession {
     }
     if (!res.ok) {
       const detail = (await res.text().catch(() => "")).slice(0, 200);
-      throw new ApiFailure(`${model}: HTTP ${res.status} ${detail}`, res.status === 429 || res.status >= 500 || res.status === 408);
+      throw new ApiFailure(`${model}: HTTP ${res.status} ${detail}`, res.status === 429 || res.status >= 500 || res.status === 408, res.status);
     }
     return (await res.json()) as { id: string; output: OutputItem[] };
   }
@@ -170,7 +180,8 @@ export class GrokTextBrain implements BrainSession {
   /** silent: the reply was already given as a fixed line; the model only records what it learns */
   private async turn(text: string, silent: boolean) {
     if (this.closed || this.ended) return;
-    const said = this.missed.length ? `${this.missed.join(" ")} ${text}` : text;
+    // caller text always travels inside the caller wrapper, never as bare text next to the instructions
+    const said = wrapCaller(this.missed.length ? `${this.missed.join(" ")} ${text}` : text);
     let input: unknown[] = this.previousResponseId
       ? [{ role: "user", content: said }]
       : [
@@ -233,7 +244,13 @@ export class GrokTextBrain implements BrainSession {
         input = outputs;
       }
     } catch (e) {
-      this.missed.push(text);
+      if (e instanceof ApiFailure && e.refused) {
+        // Dropped for good, together with anything waiting to be re-sent with it, and put on the record.
+        this.missed = [];
+        this.host.onRefusedTurn(e.message.slice(0, 120));
+      } else {
+        this.missed.push(text);
+      }
       if (silent) return;
       this.host.onError(e instanceof Error ? e.message : String(e));
       if (!this.closed && !this.ended) await this.fallbackLine();

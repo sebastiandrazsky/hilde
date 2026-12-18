@@ -29,10 +29,32 @@ let SECRET = process.env.HILDE_SERVER_SECRET || "";
 if (!SECRET) {
   SECRET = randomId(48);
   console.warn("[hilde] HILDE_SERVER_SECRET is not set: using a random secret. Enrolled devices will have to enroll again after a restart.");
+} else if (SECRET.length < 32) {
+  // One key seals every token, the public practice tokens included, so a short one can be guessed offline. Warn, do not stop.
+  console.warn("[hilde] HILDE_SERVER_SECRET is shorter than 32 characters. Use a long random value.");
+}
+if (ADMIN_CODE && ADMIN_CODE.length < 16) {
+  console.warn("[hilde] HILDE_STAGE_ADMIN_CODE is shorter than 16 characters. It is the only gate to the stage household: use a long random value.");
+}
+
+/**
+ * HILDE_STAGE_MIN_IAT (optional): stage certificates issued before this moment are refused after a
+ * restart. Keys live in memory, so this is how a replaced stage phone is kept out across a redeploy
+ * without a database: after the last enrollment you want to cut off, set it to the current time.
+ * Accepts milliseconds since 1970 (Date.now()) or an ISO time such as 2026-12-18T14:30:00Z.
+ * A value that cannot be read refuses every certificate from before the restart (phones enroll again).
+ */
+function readStageMinIat(): number | undefined {
+  const raw = (process.env.HILDE_STAGE_MIN_IAT ?? "").trim();
+  if (!raw) return undefined;
+  const at = /^\d+$/.test(raw) ? Number(raw) : Date.parse(raw);
+  if (Number.isFinite(at)) return at;
+  console.warn("[hilde] HILDE_STAGE_MIN_IAT could not be read as a time: no stage certificate from before this start is accepted.");
+  return Number.POSITIVE_INFINITY;
 }
 
 const store = new Store();
-const approvals = new Approvals(store, SECRET);
+const approvals = new Approvals(store, SECRET, { stageMinIat: readStageMinIat() });
 const controllers = new Map<string, CallController>();
 
 /* ----------------------------------------------------------------------------------------------
@@ -126,6 +148,8 @@ function flush() {
  * -------------------------------------------------------------------------------------------- */
 
 let voiceSessions = 0;
+/** Practice households leave two voice lines free, so the stage household can always get one. */
+const voiceCap = (h: Household) => (h.kind === "stage" ? MAX_VOICE_SESSIONS : Math.max(1, MAX_VOICE_SESSIONS - 2));
 
 function makeBrain(h: Household, call: Call, host: BrainHost): BrainSession {
   if (call.brain === "grok-voice") {
@@ -178,6 +202,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const err = (code: ErrorCode, message: string, status = HTTP_STATUS[code]) => json({ error: code, message }, status);
 
+/** Bodies above MAX_BODY_BYTES never get here: Bun.serve answers 413 before reading them (maxRequestBodySize below). */
+const MAX_BODY_BYTES = 256 * 1024;
 async function readBody(req: Request): Promise<Record<string, unknown>> {
   try {
     const text = await req.text();
@@ -188,6 +214,9 @@ async function readBody(req: Request): Promise<Record<string, unknown>> {
     return {};
   }
 }
+
+/** wrong admin codes in the current minute, from all addresses together */
+let loginFailures = { n: 0, reset: 0 };
 
 interface SessionPayload extends Record<string, unknown> {
   t: "session";
@@ -230,6 +259,16 @@ function limited(ip: string, bucket: string, max: number, windowMs = 60_000): bo
 }
 const LIMIT_SCALE = Number(process.env.HILDE_RATE_SCALE ?? 1);
 
+/**
+ * The address the limits are keyed on. A header is believed only when the platform's proxy is in
+ * front (Railway sets these variables and its edge sets X-Real-IP); on a direct connection the
+ * client could write any address into it. X-Forwarded-For is never used: its first entry is the client's.
+ */
+const BEHIND_RAILWAY = !!(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_GIT_COMMIT_SHA);
+function clientAddress(req: Request, direct: string | undefined): string {
+  return (BEHIND_RAILWAY ? req.headers.get("x-real-ip")?.trim() : "") || direct || "unknown";
+}
+
 function originOf(req: Request, url: URL): string {
   if (PUBLIC_ORIGIN) return PUBLIC_ORIGIN;
   const proto = req.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
@@ -269,8 +308,16 @@ async function api(req: Request, url: URL, ip: string): Promise<Response> {
 
   if (path === "/api/owner/login" && method === "POST") {
     if (limited(ip, "login", 8 * LIMIT_SCALE)) return err("rate_limited", "Too many attempts. Wait a minute.");
+    // Wrong codes are also counted for the whole server, whatever address they come from: at most 60
+    // guesses a minute in total. While that is used up nobody can sign in, the right code included
+    // (answering it would tell a guesser when a guess is right).
+    if (loginFailures.reset > Date.now() && loginFailures.n >= 60 * LIMIT_SCALE) return err("rate_limited", "Too many wrong admin codes. Wait a minute.");
     const body = await readBody(req);
-    if (!ADMIN_CODE || typeof body.adminCode !== "string" || !safeEqual(body.adminCode, ADMIN_CODE)) return err("unauthorized", "Wrong admin code.");
+    if (!ADMIN_CODE || typeof body.adminCode !== "string" || !safeEqual(body.adminCode, ADMIN_CODE)) {
+      if (loginFailures.reset <= Date.now()) loginFailures = { n: 0, reset: Date.now() + 60_000 };
+      loginFailures.n++;
+      return err("unauthorized", "Wrong admin code.");
+    }
     const h = store.households.get(STAGE_HOUSEHOLD_ID)!;
     return json({ ownerToken: sessionToken(h.id, "owner"), household: store.householdPublic(h, onlineMembers(h.id)) });
   }
@@ -317,21 +364,24 @@ async function api(req: Request, url: URL, ip: string): Promise<Response> {
   if (lineMatch && method === "GET") {
     const h = store.householdByLine(lineMatch[1]);
     if (!h) return err("not_found", "This line does not exist.");
-    return json({ line: h.line, protectedName: h.protectedName, busy: !!h.activeCallId, voiceReady: !!XAI_KEY && voiceSessions < MAX_VOICE_SESSIONS });
+    // No name and no "busy": an anonymous caller learns nothing about the household before Hilde speaks.
+    return json({ line: h.line, voiceReady: !!XAI_KEY && voiceSessions < voiceCap(h) });
   }
 
   if (path === "/api/calls" && method === "POST") {
-    if (limited(ip, "calls", 240 * LIMIT_SCALE)) return err("rate_limited", "Too many calls from this address. Wait a minute.");
     const body = await readBody(req);
     const h = store.householdByLine(body.line);
     if (!h) return err("not_found", "This line does not exist.");
+    // One budget per line and address: dialling lines that do not exist, or other lines, does not
+    // use up the budget of this line for everybody behind the same address.
+    if (limited(ip, `calls:${h.id}`, 240 * LIMIT_SCALE)) return err("rate_limited", "Too many calls from this address. Wait a minute.");
     if (h.activeCallId) return err("bad_request", "The line is busy: Hilde is already on a call.", 409);
     const mode = body.mode === "voice" ? "voice" : "text";
     const lang: Lang = body.lang === "en" ? "en" : "de";
     let brain: Call["brain"];
     if (mode === "voice") {
       if (!XAI_KEY) return err("voice_unavailable", "The voice engine is not configured. Use a text call.");
-      if (voiceSessions >= MAX_VOICE_SESSIONS) return err("voice_unavailable", "All voice lines are in use. Try again in a moment, or use a text call.");
+      if (voiceSessions >= voiceCap(h)) return err("voice_unavailable", "All voice lines are in use. Try again in a moment, or use a text call.");
       brain = "grok-voice";
     } else if (!XAI_KEY || FORCE_BRAIN === "scripted" || (body.brain === "scripted" && h.kind === "sandbox")) {
       brain = "scripted";
@@ -404,11 +454,15 @@ const hasWeb = existsSync(join(WEB_DIR, "index.html"));
 
 async function serveStatic(url: URL): Promise<Response> {
   if (!hasWeb) return new Response("Hilde server is running. The web client has not been built (run: bun run build).", { status: 200 });
-  const rel = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
-  const file = Bun.file(join(WEB_DIR, rel));
-  if (rel !== "/" && !rel.endsWith("/") && (await file.exists())) {
-    const immutable = rel.startsWith("/assets/");
-    return new Response(file, { headers: { "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache" } });
+  try {
+    const rel = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
+    const file = Bun.file(join(WEB_DIR, rel));
+    if (rel !== "/" && !rel.endsWith("/") && (await file.exists())) {
+      const immutable = rel.startsWith("/assets/");
+      return new Response(file, { headers: { "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache" } });
+    }
+  } catch {
+    // a path that cannot be decoded (bad percent escape, a zero byte) is no file: fall through to the page
   }
   return new Response(Bun.file(join(WEB_DIR, "index.html")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
 }
@@ -421,10 +475,14 @@ const server = Bun.serve<SocketData, never>({
   port: PORT,
   hostname: "0.0.0.0",
   idleTimeout: 120,
+  // larger bodies are answered 413 before they are read into memory (the largest honest body is a few kilobytes)
+  maxRequestBodySize: MAX_BODY_BYTES,
+  // never answer an error with a page that shows source code, whatever NODE_ENV says
+  development: false,
 
   async fetch(req, srv) {
     const url = new URL(req.url);
-    const ip = req.headers.get("x-real-ip")?.trim() || (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim() || srv.requestIP(req)?.address || "unknown";
+    const ip = clientAddress(req, srv.requestIP(req)?.address);
 
     if (url.pathname === "/health") return new Response("ok");
 
@@ -603,16 +661,24 @@ const server = Bun.serve<SocketData, never>({
 
     close(ws) {
       const d = ws.data;
-      for (const set of socketsByHousehold.values()) set.delete(ws);
+      for (const [key, set] of socketsByHousehold) {
+        set.delete(ws);
+        if (set.size === 0) socketsByHousehold.delete(key);
+      }
       if (d.kind === "caller" && d.callId && callerSockets.get(d.callId) === ws) {
         callerSockets.delete(d.callId);
+        controllers.get(d.callId)?.callerDetached();
         const call = store.calls.get(d.callId);
-        // a voice caller whose line dropped has hung up; a text caller may come back over HTTP
-        if (call && call.mode === "voice" && call.state !== "ended") {
+        // A caller whose socket closed and did not come back has hung up. Voice: after 8 s. Text: after
+        // 20 s without a typed turn either, so a page reload or a short loss of signal does not end the call.
+        if (call && call.state !== "ended") {
           const id = d.callId;
+          const voice = call.mode === "voice";
+          const grace = voice ? 8000 : 20_000;
           setTimeout(() => {
-            if (!callerSockets.has(id)) controllers.get(id)?.callerHangup();
-          }, 8000);
+            const c = controllers.get(id);
+            if (c && !callerSockets.has(id) && (voice || c.callerGoneFor(grace))) c.callerHangup();
+          }, grace);
         }
       }
       if (d.role === "family" && d.householdId) store.changed(d.householdId);
