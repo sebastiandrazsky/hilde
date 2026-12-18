@@ -65,12 +65,11 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
           </button>
           <a className="btn hl-btn hl-btn--text hl-btn--xl" href={VIDEO_URL || RECORDED_RUN_URL}>
             <Play size={18} strokeWidth={2.25} aria-hidden="true" />
-            {VIDEO_URL ? "Watch the 2-Minute Video" : "Watch a 99-Second Run"}
+            {VIDEO_URL ? "Watch the Video" : "Watch a 99-Second Run"}
           </a>
         </div>
         <p className="hom-note">
-          Opens a practice household in this browser, no sign-up. You play the caller, the grandson and Oma. Practice calls
-          arrive through the browser. Hilde also answers a real telephone number.
+          No sign-up. In one browser you play the caller, the grandson and Oma. Hilde also answers a real phone number.
         </p>
         <p className="hom-health" role={error ? "alert" : "status"}>
           <Status tone={state.tone} live={state.live}>
@@ -90,7 +89,8 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
           <h2>Austria, 2025: about 10 million euros lost.</h2>
           <p>
             That is the registered damage from about 700 shock calls. A stranger plays a grandchild in trouble, or a police
-            officer speaking about one, and wants money the same day.
+            officer speaking about one, and wants money the same day. Sebastian, who built Hilde, knows this from home: his
+            grandmother was once scammed by a caller who pretended to be him.
           </p>
           <a href={MINISTRY_SOURCE_URL}>Interior Ministry magazine Öffentliche Sicherheit, 7‑8/2026</a>
         </div>

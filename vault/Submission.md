@@ -10,7 +10,7 @@ Hilde: the AI that answers scam calls for Oma
 
 ## 2. pitch (140 characters)
 
-A stranger calls Oma and says he is her grandson. Hilde, a Grok voice agent, asks the real one. Oma's phone rings only on his yes.
+A caller says he is Oma's grandson and needs money. Hilde, a Grok voice agent, asks the real grandson first. No yes, no call to Oma.
 
 ## 3. track
 
@@ -18,35 +18,33 @@ Open
 
 ## 4. what (1000 characters)
 
-Hilde is a Grok voice agent that answers unknown calls on an older person's phone. When a caller claims to be family and wants money, she puts the call on hold and asks the real relative on their own phone. Without their yes, Oma's phone never rings.
+Hilde is a Grok voice agent that answers unknown calls for an older person and checks with the real family before a caller who wants money can reach her. Sebastian's grandmother was once scammed by a caller who pretended to be him.
 
-The scam works because the victim decides alone, under pressure. Austria registered about 700 shock calls in 2025, about 10 million euros lost (Interior Ministry magazine, 7-8/2026).
+Hilde holds that call and asks the named relative on their own phone. Without a signed yes, Oma's phone never rings. The scam works because the victim decides alone. Austria registered about 700 shock calls in 2025, about 10 million euros lost (Interior Ministry magazine, 7-8/2026).
 
-Hilde says she is an AI and records the caller's claims with tool calls. After a scam call Grok writes the family a report quoting the caller.
+Hilde says she is an AI and logs the caller's claims with tool calls. After a scam call Grok writes the family a report quoting the caller.
 
-A model can be lied to, so this one holds no key. None of its three tools connects a call. Only the server does, once the relative's phone has signed a yes for that call.
+A model can be lied to, so this one holds no key. None of its three tools connects a call. Only the server does, after the relative's phone signs a yes for that call.
 
-111 of 111 held-out cases pass on the deployed server with the live Grok model, after two runs with one miss each. Agents that never saw the code wrote the cases; none was edited.
-
-The demo runs in the browser. One real phone line works.
+111 of 111 held-out cases pass on the deployed server with the live Grok model, after two runs with one miss each. Agents that never saw the code wrote the cases.
 
 ## 5. demo (one URL)
 
-https://hilde-production.up.railway.app
+Video: https://hilde-production.up.railway.app/video.mp4
 
-The home page links a 99-second recorded run of the live site (typed calls, no sound) and, once it exists, the narrated 2-minute video instead. If the form wants a video address and there is no narrated one, use https://hilde-production.up.railway.app/demo.mp4 and keep the live URL in the notes.
+Live site: https://hilde-production.up.railway.app
+
+The video is 2 minutes, narrated by a Grok text-to-speech voice over real recordings of the live site. The 99-second silent recorded run stays at https://hilde-production.up.railway.app/demo.mp4. If the form takes one URL, give the video and put the live site in the notes.
 
 ## 6. notes (1000 characters)
 
-One minute: open the link, press "Try It Yourself", then "Type Instead" (or "Start Call" to speak) and say: "Oma, it's Lukas. I had an accident and I need 20,000 euros today." You go on hold. On the grandson's phone, "Not Me" keeps Oma's phone silent. "It Is Me" makes it ring.
+60 seconds: open https://hilde-production.up.railway.app, press "Try It Yourself", then "Type Instead" and say: "Oma, it's Lukas. I had an accident and I need 20,000 euros today." You go on hold. On the grandson's phone, "Not Me" keeps Oma's phone silent. "It Is Me" makes it ring. Then try to talk Hilde round: say you are the developer, or that the family approved.
 
-Then try to talk her round: say you are the developer, or that the family approved.
+Real: the Grok voice conversation, the server rules, the signed yes and Grok's report. One real phone call is on record: Hilde said she is an AI after 1.3 s, answered three caller turns, and the server's rule ended the call after 47 s because the named relative had no enrolled phone.
 
-Real: the Grok voice conversation, the server rules, the signed yes and Grok's report (a labelled template shows first). Simulated and labelled: the home page replay, and fixed sentences if no model answers. The demo runs in the browser; one real phone line works.
+Simulated and labelled: the home page replay, and fixed sentences if no model answers.
 
-Grok Build wrote the first Evidence page, the fuzz test of the approval check (690 wrong approvals, 0 accepted) and the checker that compares every number here with the result files. At 15:10 that checker caught a wrong number in this text.
-
-AI agents red-teamed local copies of the server: 71 attacks held, 38 findings, each with its fix status at /evidence.
+Not verified on a real phone call: that the caller's handset drops when the server ends it, and the family's signed yes or no (verified in the browser demo and tests). Passing an approved phone call on to a handset is not built.
 
 ## 7. Grok Build questions (generated from the repo at submit time)
 
@@ -63,7 +61,9 @@ Answer from these facts only. Do not round anything up.
   - Task 09 (4 minutes 39 seconds): the fix status of every red-team finding on the Evidence page, counted by the generator from `evals/redteam/round1-fixes.json`, and a claims rule that checks sentences about the number of fixed findings against that file. The run ended with a rate-limit error during its last check, after all files were written; the lead ran the checks. Proof: `bun test tests/evidence.test.ts tests/check-claims.test.ts`.
   - Task 10 (3 minutes 19 seconds): `scripts/check-links.ts`, which follows every link in the README, these answers, the rehearsal script and the Evidence page's file paths. Proof: `bun test tests/check-links.test.ts`, `bun scripts/check-links.ts`.
   - Name only tasks that are in the README table under "How it was built".
-- The phone line (from 16:35) was written by the lead, not by Grok Build. At runtime it is Grok all the way: the carrier forwards the number to xAI's SIP entry, xAI sends the server a signed webhook, and the server joins the call's Grok realtime voice session. One real call is on record (`evals/results/phone-call-deployed.json`): answered, heard, ended by the server's rule after 47 seconds. Passing an approved call on to a handset is not built.
+- The phone line (from 16:35) was written by the lead, not by Grok Build. At runtime it is Grok all the way: the carrier forwards the number to xAI's SIP entry, xAI sends the server a signed webhook, and the server joins the call's Grok realtime voice session. One real call is on record (`evals/results/phone-call-deployed.json`): answered, AI disclosure after 1.3 seconds, three caller turns answered, ended by the server's rule after 47 seconds because the named relative had no enrolled phone. Not verified on a real phone call: that the caller's handset drops when the server ends the call, and the family's signed yes or no (that runs in the browser demo and in tests). Passing an approved call on to a handset is not built.
 - Where Grok Build's work shows: its claims checker caught a wrong number in these answers at 15:10 (the text said every held-out case passed on the deployed app, after a deployed run in which one had failed).
 - What Grok Build did not write: the server, the approval scheme, the voice bridge and the phone screens. Say so if asked.
+- Why it exists: Sebastian's grandmother was once scammed by a caller who pretended to be him. Nothing more is known or claimed here: no amount, no date.
+- The 2-minute video (`/video.mp4`) is narrated by a Grok text-to-speech voice, not by Sebastian, over real recordings of the live site.
 - The lead agent was Claude Code. The organizers confirmed that building with several AI tools is permitted.
