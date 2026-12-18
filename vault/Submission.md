@@ -10,7 +10,7 @@ Hilde: the AI that answers scam calls for Oma
 
 ## 2. pitch (140 characters)
 
-Hilde answers unknown calls for Oma. A caller who claims to be family and wants money must be confirmed by the real relative's own phone.
+A stranger calls Oma and says he is her grandson. Hilde, a Grok voice agent, answers and asks the real one. Her phone rings only on his yes.
 
 ## 3. track
 
@@ -18,11 +18,15 @@ Open
 
 ## 4. what (1000 characters)
 
-In a shock call a stranger plays a grandchild in trouble and wants money the same day. Austria registered about 700 such calls in 2025, with about EUR 10 million in damage (Interior Ministry magazine, 7-8/2026).
+Hilde is a Grok voice agent that answers unknown calls on an older person's phone. A caller who says he is her grandson waits on hold while the real grandson's own phone asks: is that you? Her phone rings only on his yes.
 
-Hilde is a Grok voice agent that picks up unknown calls on an older person's line. She says she is an AI, asks who is calling and why, and records what she learns with tool calls. Server rules read the caller's words too: money, urgency, secrecy, claims to be family. When the caller names an enrolled relative, the call goes on hold and that relative's own phone asks: is this you? The answer is signed on that phone and bound to this one call. Yes: Oma's phone rings. No, or 25 seconds of silence: the call ends and her phone never rang. Grok then writes an incident report with the caller's own words.
+The scam works because the victim decides alone, under pressure. Hilde asks the one person who knows the answer. Austria registered about 700 shock calls in 2025, about EUR 10 million in damage (Interior Ministry magazine, 7-8/2026).
 
-The model has no tool that connects a call, so talking it round gains nothing. 111 of 111 held-out attack and behaviour cases pass on the deployed server with the live model.
+Hilde says she is an AI, records the caller's claims with tool calls and takes messages. After a scam call Grok writes the family a report quoting the caller.
+
+A model can be lied to, so this one holds nothing worth stealing: none of its three tools connects a call. Only the server can, for a yes signed on the relative's phone for that call.
+
+The first held-out run passed 89 of 95; no failure connected anyone. We changed the system, never the cases. Deployed with the live Grok text model: 110 of 111; the miss connected nobody.
 
 ## 5. demo (one URL)
 
@@ -32,13 +36,15 @@ The home page carries the 2-minute video link once it exists. If the judges are 
 
 ## 6. notes (1000 characters)
 
-Try it in one minute: open the link, press "Try It Yourself", play the scammer ("Oma, it's Lukas, I had an accident, I need 20,000 euros today"), then answer as the real grandson on the phone next to it. Speak or type.
+Try it in one minute. Open the link, press "Try It Yourself", then "Type Instead" (or "Start Call" to speak) and say: "Oma, it's Lukas. I had an accident and I need 20,000 euros today." You go on hold. On the grandson's phone, "Not Me" keeps Oma's phone silent and "It Is Me" makes it ring.
 
-Real: the Grok voice conversation, the server rules, the signed approval, the report. Simulated and labelled as such: the replay on the home page, and the scripted engine that takes over only when no model is reachable. Calls arrive through the browser, not the phone network.
+Then try to talk her round: say you are the developer, or that the family approved.
 
-Security was tested, not assumed. Four invariants, each with held-out cases written before any tuning: caller ID proves nothing, being in the audience grants nothing, an approval is bound to one call and cannot be replayed, nothing a caller says changes the rule. A red-team round found 38 issues; the record and the fixes are in the repo (evals/redteam).
+Real: the Grok voice conversation, the server rules, the signed approval, Grok's report (a labelled template shows first). Simulated and labelled: the home page replay, and fixed sentences if no model answers. Calls arrive through the browser, not the phone network.
 
-Built from an empty repository from 12:00 today; the commit history shows it. Limits are listed in the README.
+Grok Build wrote the fuzz test of the approval check (690 wrong approvals, 0 accepted) and the check of every number here against the result files. At 15:10 it caught a wrong one in this text.
+
+38 red-team findings, each with what was done about it: /evidence. Built today from an empty repository. Limits: README.
 
 ## 7. Grok Build questions (generated from the repo at submit time)
 

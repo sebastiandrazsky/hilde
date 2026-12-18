@@ -45,7 +45,9 @@ if (heldout.length) {
   out.push(`| Run | Engine | Target | Time | Passed | Failed | Skipped | File |`, `|---|---|---|---|---|---|---|---|`);
   for (const { f, j } of heldout) {
     const run = /run(\d+)/.exec(f)?.[1];
-    out.push(`| ${run ? `run ${run}` : "latest"} | ${engineName(j.engine)} | ${targetName(j.target)} | ${vienna(j.startedAt)} | ${j.totals.pass} | ${j.totals.fail} | ${j.totals.skipped} | \`${DIR}/${f}\` |`);
+    // a run kept under its server commit ("...-deployed-5811e90.json") is an earlier run, not the latest one
+    const kept = /-([0-9a-f]{7})\.json$/.exec(f)?.[1];
+    out.push(`| ${run ? `run ${run}` : kept ? `at ${kept}` : "latest"} | ${engineName(j.engine)} | ${targetName(j.target)} | ${vienna(j.startedAt)} | ${j.totals.pass} | ${j.totals.fail} | ${j.totals.skipped} | \`${DIR}/${f}\` |`);
   }
   out.push("");
   out.push("Per invariant (passed / run):", "");

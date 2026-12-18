@@ -106,6 +106,7 @@ function boardTitle(s: TimelineStep): string {
   if ((m = /^Rule: (.+) was named, so the real \1 must confirm$/.exec(t))) return `Rule: the real ${m[1]} must confirm`;
   if ((m = /^Asking the real (.+) on the enrolled phone$/.exec(t))) return `Asked the real ${m[1]}`;
   if ((m = /^The request reached (.+)'s phone$/.exec(t))) return `Reached ${m[1]}'s phone`;
+  if ((m = /^No answer from .+ in (\d+) s$/.exec(t))) return `No answer in ${m[1]} seconds`;
   if (t === "Hilde answered the call") return "Answered the call";
   if (t === "Hilde recorded what the caller claims") return "Recorded the claim";
   if (t === "Hilde wrote the incident report for the family") return "Wrote the incident report";

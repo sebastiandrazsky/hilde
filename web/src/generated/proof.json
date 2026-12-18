@@ -5,7 +5,7 @@
     "pass": 110,
     "run": 111,
     "target": "https://hilde-production.up.railway.app",
-    "serverCommit": "5811e90"
+    "serverCommit": "1bb87f2"
   },
   "voice": {
     "file": "evals/results/voice-e2e-deployed-de.json",
