@@ -1,305 +1,463 @@
-/* Oma's phone. Class prefix: om-  One sentence, very large. Sizes follow the phone shell (cqi). */
-
 /*
- * Every rule is scoped under .om-shell. That lifts it above the shared rules of phone/phone.css
- * (.ph-btn, .ph-input, .ph-lamp ...) whatever order the bundler loads the two style sheets in.
+ * Oma's phone. One idea: all quiet. Class prefix: om-
+ * This file only arranges the Hilde primitives (design/ui.css). Colour, face, radius and space come from
+ * design/tokens.css.
  */
 
-.om-shell .om-main {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: none;
+.hl-phone.om {
+  /*
+   * She is 82. Every text style sits one step up: the xLarge row of Apple's Dynamic Type table
+   * (body 19, subhead 17, footnote 15, title 24 points). The primitives pick the larger sizes up from here.
+   */
+  --t-title-2: 600 1.5rem/1.2 var(--font);
+  --t-headline: 600 1.1875rem/1.3 var(--font);
+  --t-body: 400 1.1875rem/1.4 var(--font);
+  --t-sub: 400 1.0625rem/1.4 var(--font);
+  --t-foot: 400 0.9375rem/1.4 var(--font);
+
+  /* glyph and label on the two telephone hues: dark on the answer green, light on the end-call red */
+  --om-on-safe: var(--ink);
+  --om-on-danger: var(--cta-ink);
+
+  /* the bottom edge belongs to the action bar, so it can cover the safe area while it sticks */
+  padding-block-end: 0;
+}
+
+@supports (color: light-dark(currentColor, currentColor)) {
+  .hl-phone.om {
+    --om-on-safe: light-dark(var(--cta), var(--cta-ink));
+    --om-on-danger: light-dark(var(--cta-ink), var(--cta));
+  }
+}
+
+/* Increase Contrast deepens both hues in light and lifts them in dark: the label follows. */
+@media (prefers-contrast: more) {
+  .hl-phone.om {
+    --om-on-safe: var(--cta-ink);
+    --om-on-danger: var(--cta-ink);
+  }
+}
+
+/* One column as tall as its content, so the action bar can stick to the bottom of whatever scrolls. */
+.om-page {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-  padding: var(--space-6) var(--space-5) var(--space-5);
+  inline-size: 100%;
+  max-inline-size: var(--col-phone);
+  margin-inline: auto;
 }
 
-.om-shell .om-say {
-  display: grid;
-  gap: var(--space-4);
-  padding-left: 2px;
-}
-
-.om-shell .om-say .ph-lamp {
-  padding-left: 4px;
-}
-
-/* never under 40 px, also inside the 340 px frame */
-.om-shell .om-de {
-  font-family: var(--font-display);
-  font-size: 47px;
-  font-size: clamp(40px, 12.6cqi, 62px);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.06;
-  hyphens: manual;
-  text-wrap: balance;
-}
-
-.om-shell.om-shell--quiet .om-de,
-.om-shell.om-shell--ringing .om-de {
-  font-size: 52px;
-  font-size: clamp(44px, 14cqi, 68px);
-}
-
-.om-shell .om-en {
-  color: var(--ink-soft);
-  font-size: 21px;
-  font-size: clamp(19px, 5.6cqi, 24px);
-  line-height: 1.3;
-  text-wrap: balance;
-}
-
-.om-shell .om-verified {
+.om-body {
+  flex: 1 0 auto;
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 2px solid var(--green-ink);
-  border-radius: var(--radius-m);
-  background: color-mix(in srgb, var(--lamp-green) 16%, var(--paper-raised));
-  color: var(--green-ink);
-  font-size: 21px;
-  font-size: clamp(19px, 5.6cqi, 23px);
-  line-height: 1.25;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding-block: var(--s-8) var(--s-8);
 }
 
-.om-shell .om-verified__mark {
-  flex: none;
+.om-body:last-child {
+  padding-block-end: max(var(--s-8), env(safe-area-inset-bottom, 0px));
+}
+
+/* the bar: the wordmark, and the code of the call while a relative rings or talks */
+.om .hl-bar {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.om-code {
+  white-space: nowrap; /* layout-ok: ten characters ("Anruf A7F3") that are read as one; at 200% the bar wraps and the code moves under the wordmark whole */
+}
+
+/* ---------- what is happening, in one sentence ---------- */
+
+.om-say__in {
   display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--green-ink);
-  color: var(--paper-raised);
+  gap: var(--s-3);
 }
 
-.om-shell .om-verified strong {
+/* The largest type of the product. It follows the phone's width and the reader's text size, and stops
+   where a long word would no longer fit on a line. */
+.hl-phone .om-headline {
+  font-size: min(clamp(2.25rem, 12.6cqi, 3.5rem), 22cqi);
+  overflow-wrap: break-word;
+}
+
+.om-headline > span {
   display: block;
-  font-weight: 600;
 }
 
-.om-shell .om-verified small {
-  display: block;
-  margin-top: 2px;
-  color: var(--ink);
-  font-size: 16px;
+/* Without a connection the sentence is the last thing this phone heard, not the present: it steps back
+   and the status line under it speaks. */
+.om[data-connection="offline"] .om-headline {
+  color: var(--ink-2);
 }
 
-/* ---- the last thing Hilde did ---- */
-
-.om-shell .om-notice {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border-left: 6px solid var(--green-ink);
-  background: var(--paper-raised);
-}
-
-.om-shell .om-notice--warn {
-  border-left-color: var(--amber-ink);
-}
-
-.om-shell .om-notice__head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--green-ink);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.om-shell .om-notice--warn .om-notice__head {
-  color: var(--amber-ink);
-}
-
-.om-shell .om-notice__head time {
-  margin-left: auto;
-  color: var(--ink-soft);
-  letter-spacing: 0.04em;
-  text-transform: none;
-}
-
-.om-shell .om-notice__mark {
-  display: grid;
-  place-items: center;
-}
-
-.om-shell .om-notice__text {
-  font-size: 23px;
-  font-size: clamp(21px, 6.2cqi, 26px);
-  font-weight: 500;
-  line-height: 1.25;
+.om-en {
+  font: var(--t-body);
   text-wrap: pretty;
 }
 
-/* ---- messages Hilde took ---- */
-
-.om-shell .om-messages {
-  display: grid;
-  gap: var(--space-3);
+/* a relative confirmed on their own phone: the one place the safe hue marks a sentence */
+.om-verified {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  margin-block-start: var(--s-3);
 }
 
-.om-shell .om-messages ul {
+.om-verified__text {
   display: grid;
-  gap: 0;
+  gap: var(--s-1);
+  min-inline-size: 0;
+  /* centres the first line on the mark */
+  padding-block-start: calc((1.75rem - 1lh) / 2);
+  text-wrap: pretty;
+}
+
+.om-seal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: var(--r-pill);
+  background: var(--fill-strong);
+  color: var(--ink);
+}
+
+.om-seal[data-tone="safe"] {
+  background: var(--safe);
+  color: var(--om-on-safe);
+}
+
+/* glyphs follow the reader's text size, like the words next to them */
+.om-seal > svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.om-seal[data-tone="idle"] > svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+/* ---------- the line to Hilde ---------- */
+
+.om-status {
+  align-items: baseline;
+  margin-block-start: var(--s-5);
+}
+
+.om-status + .om-status {
+  margin-block-start: var(--s-2);
+}
+
+.om-status > span:last-child {
+  display: grid;
+  gap: var(--s-1);
+  min-inline-size: 0;
+}
+
+.om-status__en {
+  color: var(--ink-3);
+}
+
+/* the dot sits on the baseline; one pixel up centres it on the lowercase letters */
+.om-status .hl-status__dot {
+  position: relative;
+  inset-block-start: -1px;
+}
+
+/* a broken line is the one status she has to read: full size, full tone */
+.om-status[data-tone="danger"] > span:last-child > :first-child {
+  font: var(--t-body);
+  color: var(--ink);
+}
+
+/* ---------- what Hilde did, and the messages she took ---------- */
+
+.om-log {
+  display: grid;
+  gap: var(--s-6);
+  margin-block-start: var(--s-10);
+}
+
+.om-list {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.om-shell .om-messages li {
-  display: grid;
-  gap: 4px;
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--paper-line);
+.om-row {
+  align-items: flex-start;
+  padding-block: var(--s-4);
 }
 
-.om-shell .om-messages__from {
-  display: flex;
+.om-note {
+  display: grid;
+  gap: var(--s-1);
+}
+
+/* who on the left, the time always in the same place on the right; a long name wraps beside it */
+.om-row__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  font-size: 17px;
+  column-gap: var(--s-3);
 }
 
-.om-shell .om-messages__from time {
-  color: var(--ink-soft);
-  font-family: var(--font-mono);
-  font-size: 13px;
+.om-row__who {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
-.om-shell .om-messages__text {
-  font-size: 22px;
-  font-size: clamp(20px, 5.9cqi, 24px);
-  line-height: 1.28;
+.om-row__text {
+  margin-block-start: var(--s-1);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
 }
 
-/* ---- the one big button ---- */
-
-.om-shell .om-actions {
-  flex: none;
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
-}
-
-.om-shell .om-big {
+.om-title {
   display: flex;
-  justify-content: center;
-  gap: var(--space-4);
-  width: 100%;
-  min-height: 112px;
-  margin-bottom: 7px;
-  padding: var(--space-3) var(--space-4);
-  border-width: 2.5px;
-  border-radius: var(--radius-l);
-  box-shadow: 0 7px 0 var(--ink);
-  text-align: left;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--s-2);
 }
 
-.om-shell .om-big--answer {
-  min-height: 148px;
+.om-title__en {
+  font: var(--t-sub);
+  letter-spacing: var(--track-body);
+  color: var(--ink-3);
 }
 
-.om-shell .om-big--arm {
-  min-height: 96px;
-  background: color-mix(in srgb, var(--brass) 45%, var(--paper-raised));
-}
+/* ---------- the one action ---------- */
 
-.om-shell .om-big__text {
+.om-actions {
+  position: sticky;
+  inset-block-end: 0;
   display: grid;
-  gap: 2px;
+  gap: var(--s-2);
+  /* a little wider than the column, so the edge of a group never shows beside it */
+  margin-inline: calc(var(--edge-pad) * -1);
+  padding-inline: var(--edge-pad);
+  padding-block: var(--s-4) max(var(--s-5), env(safe-area-inset-bottom, 0px));
+  background: var(--canvas);
+  /* a soft upper edge in the canvas tone, seen only while a long list scrolls underneath */
+  box-shadow: 0 calc(var(--s-3) * -1) var(--s-5) var(--canvas);
 }
 
-.om-shell .om-big__text strong {
-  font-family: var(--font-display);
-  font-size: 40px;
-  font-size: clamp(34px, 10.6cqi, 46px);
-  font-weight: 700;
-  line-height: 1.02;
+.om-actions--end {
+  justify-items: center;
 }
 
-.om-shell .om-big--arm .om-big__text strong {
-  font-size: 28px;
-  font-size: clamp(25px, 7.4cqi, 30px);
+.om-why {
+  display: grid;
+  gap: var(--s-1);
+  margin-block-end: var(--s-2);
+  text-wrap: pretty;
 }
 
-.om-shell .om-big__text span {
-  font-size: 19px;
+/* answer, turn on ringing: one pill across the phone, German on top */
+.om-big {
+  --om-big: 4.75rem;
+  min-block-size: var(--om-big);
+  padding-block: var(--s-3);
+  gap: var(--s-3);
+  /* a capsule at one line; when large text wraps the label it stays a rounded shape, not an egg */
+  border-radius: calc(var(--om-big) / 2);
+}
+
+.om-big > svg {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+.om-big__label {
+  display: grid;
+  justify-items: start;
+  min-inline-size: 0;
+  text-align: start;
+  font: var(--t-title-2);
+  letter-spacing: -0.02em;
+}
+
+.om-big__en {
+  font: var(--t-sub);
+  letter-spacing: var(--track-body);
+  opacity: 0.82;
+}
+
+@media (prefers-contrast: more) {
+  .om-big__en {
+    opacity: 1;
+  }
+}
+
+/* the green of every phone: answer (dark glyph and label, white on green does not carry) */
+.om-answer {
+  --btn-bg: var(--safe);
+  --btn-bg-hover: var(--safe);
+  --btn-bg-active: var(--safe);
+  --btn-fg: var(--om-on-safe);
+  transition:
+    opacity var(--d-fast),
+    transform var(--d-fast);
+}
+
+/* hover and press answer with tone, like the filled button of the system */
+@media (hover: hover) {
+  .om-answer:hover:not(:disabled),
+  .om-end:hover:not(:disabled) {
+    opacity: 0.88;
+  }
+}
+
+.om-answer:active:not(:disabled),
+.om-end:active:not(:disabled) {
+  opacity: 0.8;
+}
+
+.om-later {
+  flex-wrap: wrap;
+  min-block-size: 3.5rem;
+  padding-block: var(--s-2);
+  gap: 0 var(--s-2);
+  font: var(--t-body);
   font-weight: 500;
 }
 
-.om-shell .om-later {
-  justify-self: center;
-  min-height: 56px;
-  font-size: 19px;
-  gap: var(--space-2);
+.om-later__en {
+  font-weight: 400;
+  color: var(--ink-3);
 }
 
-.om-shell .om-later__en {
-  display: inline-block;
-  color: var(--ink-soft);
-  font-size: 16px;
-}
-
-.om-shell .om-actions__why {
-  display: grid;
-  gap: 2px;
-  color: var(--ink-soft);
-  font-size: 16px;
-  line-height: 1.3;
-  text-align: center;
-}
-
-.om-shell .om-actions__why [lang="de"] {
+/* the red of every phone: end the call. The whole column is the target, the disc is the picture. */
+.om-end {
+  --btn-bg: transparent;
+  --btn-bg-hover: transparent;
+  --btn-bg-active: transparent;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-6);
+  border-radius: var(--r-card);
   color: var(--ink);
+  transition:
+    opacity var(--d-fast),
+    transform var(--d-fast);
 }
 
-/* while it rings, the Answer button breathes */
-.om-shell.om-shell--ringing .om-big--answer {
-  animation: om-ring 1.4s ease-in-out infinite;
+.om-end__disc {
+  display: grid;
+  place-items: center;
+  inline-size: 5.5rem;
+  block-size: 5.5rem;
+  border-radius: var(--r-pill);
+  background: var(--danger);
+  color: var(--om-on-danger);
 }
 
-@keyframes om-ring {
-  0%,
-  100% {
-    box-shadow: 0 7px 0 var(--ink);
+.om-end__disc > svg {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+}
+
+.om-end__label {
+  display: grid;
+  justify-items: center;
+  font: var(--t-headline);
+  letter-spacing: -0.012em;
+}
+
+.om-end__en {
+  font: var(--t-sub);
+  letter-spacing: var(--track-body);
+  color: var(--ink-3);
+}
+
+/* ---------- narrow frames (the phone drawn inside the practice household) ---------- */
+
+@container (max-width: 19rem) {
+  .om-big__label {
+    font: var(--t-headline);
   }
-  50% {
-    box-shadow:
-      0 7px 0 var(--ink),
-      0 0 0 10px color-mix(in srgb, var(--lamp-green) 45%, transparent);
+  /* every row the same: the time under the name, never beside one and under the next */
+  .om-row__head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* long German words break with a hyphen where the column is this narrow */
+  .om-big__label,
+  .om-row__who,
+  .om-row__text,
+  .om-verified__text,
+  .om-why,
+  .om-status {
+    hyphens: auto;
+    hyphenate-limit-chars: 10 4 4;
+    -webkit-hyphenate-limit-before: 4;
+    -webkit-hyphenate-limit-after: 4;
+    overflow-wrap: break-word;
+  }
+  .om-log {
+    margin-block-start: var(--s-8);
   }
 }
 
-/* ---- inside the 340 px frame of the practice household ---- */
+/* ---------- very large text (the page zoomed to 200% on a phone) ---------- */
 
-@container (max-width: 350px) {
-  .om-shell .om-main {
-    gap: var(--space-5);
-    padding: var(--space-5) var(--space-5) var(--space-3);
+@container (max-width: 15rem) {
+  /* the glyph moves above the label, so a word like "einschalten" keeps a whole line */
+  .om-big {
+    flex-direction: column;
+    gap: var(--s-1);
+    padding-inline: var(--s-3);
+  }
+  .om-big__label {
+    justify-items: center;
+    text-align: center;
+  }
+  .om-row {
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+}
+
+/* ---------- a short window (a phone on its side) ---------- */
+
+@media (max-height: 31.25rem) {
+  /* the action scrolls with the page instead of covering it */
+  .om-actions {
+    position: static;
   }
 
-  .om-shell .om-say {
-    gap: var(--space-3);
-  }
-
-  .om-shell .om-actions {
-    padding-bottom: var(--space-4);
-  }
-
-  .om-shell .om-big--answer {
-    min-height: 120px;
-  }
-
-  .om-shell .om-big--arm {
-    min-height: 88px;
+  /* wide enough for two columns: the sentence on the left, the one action beside it, both in view */
+  @container (min-width: 36rem) {
+    .om-page:has(> .om-actions) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+      grid-template-rows: auto 1fr;
+      column-gap: var(--s-8);
+      max-inline-size: 46rem;
+    }
+    .om-page:has(> .om-actions) > .hl-bar {
+      grid-column: 1 / -1;
+    }
+    .om-page:has(> .om-actions) > .om-body {
+      grid-column: 1;
+      padding-block: var(--s-4);
+    }
+    .om-page:has(> .om-actions) > .om-actions {
+      grid-column: 2;
+      align-self: start;
+      position: sticky;
+      inset-block-start: 0;
+      margin-inline: 0;
+      padding-inline: 0;
+      box-shadow: none;
+    }
+    .hl-phone .om-page:has(> .om-actions) .om-headline {
+      font-size: 2.25rem;
+    }
   }
 }

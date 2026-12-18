@@ -1,384 +1,588 @@
 /*
  * Practice household. Class prefix: sbx-
- * Phone: one part at a time, a tab bar at the bottom. Laptop: the small board on top, three phones below.
- * Hidden parts stay mounted (display: none only), so a running call survives a tab switch.
+ * One idea: three phones and the board, and it is obvious which phone needs you now.
+ *
+ * The layout follows the width of the screen itself (container "sbx"), not the device:
+ *   under 700 px     one part at a time, full bleed, a floating tab bar on glass
+ *   700 to 1279 px   the board on top, the phones in a row beneath it (the row scrolls sideways when it must)
+ *   from 1280 px     the board beside the phones, and the phones take the whole height
+ * Hidden parts stay mounted (display only), so a running call survives a switch.
+ * The number 700 is also in Sandbox.tsx (ONE_AT_A_TIME).
  */
 .sbx {
-  height: 100vh;
-  height: 100dvh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  font-family: var(--font-text);
-  color: var(--paper);
-  overflow: hidden;
-}
-
-.sbx-top {
-  grid-row: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 56px;
-  padding: 0 var(--space-4);
-}
-
-.sbx-wordmark {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 600;
-  font-size: 1.6rem;
-  line-height: 1;
-  color: var(--paper);
-  text-decoration: none;
-  border-radius: var(--radius-s);
-  display: inline-flex;
-  align-items: center;
-  min-height: 56px;
-}
-
-.sbx-wordmark:focus-visible,
-.sbx-tab:focus-visible {
-  outline: 3px solid var(--paper);
-  outline-offset: -3px;
-}
-
-.sbx-topline {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.72rem;
-}
-
-.sbx-devices-btn {
-  display: none;
-}
-
-/* the parts share one cell on a phone; only the chosen one is laid out */
-.sbx-stage,
-.sbx-phones,
-.sbx-devices {
-  grid-row: 2;
-  grid-column: 1;
-  min-width: 0;
-  min-height: 0;
-  display: none;
-}
-
-.sbx[data-pane="stage"] .sbx-stage {
-  display: block;
-}
-
-.sbx[data-pane="caller"] .sbx-phones,
-.sbx[data-pane="family"] .sbx-phones,
-.sbx[data-pane="oma"] .sbx-phones {
-  display: grid;
-}
-
-.sbx[data-pane="devices"] .sbx-devices {
-  display: block;
-}
-
-.sbx-stage {
+  /* from the bottom edge to the top of the tab bar */
+  --sbx-dock: calc(60px + max(var(--s-3), env(safe-area-inset-bottom, 0px)));
   position: relative;
+  container: sbx / size;
+  block-size: 100dvh;
   overflow: hidden;
 }
-
-.sbx-phones {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+/* inside a frame the screen fits the frame and scrolls inside it */
+.hl-frame .sbx {
+  min-block-size: 0;
+  block-size: 100%;
 }
 
-.sbx-phone {
-  grid-row: 1;
-  grid-column: 1;
-  min-width: 0;
-  min-height: 0;
-  display: none;
+.sbx-shell {
+  block-size: 100%;
+  display: flex;
   flex-direction: column;
 }
 
-.sbx[data-pane="caller"] .sbx-phone--caller,
-.sbx[data-pane="family"] .sbx-phone--family,
-.sbx[data-pane="oma"] .sbx-phone--oma {
+.sbx-bar {
+  display: none;
+}
+.sbx-bar__lead {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-inline-size: 0;
+}
+.sbx-bar__home {
   display: flex;
 }
-
-.sbx-phone-label {
+/* the way home is a full-size target */
+.sbx-bar__home > * {
+  min-block-size: 44px;
+}
+.sbx-bar__action {
   flex: none;
-  margin: 0;
-  padding: var(--space-2) var(--space-4);
-  font-size: 0.75rem;
+  min-block-size: 2.75rem;
+  padding-inline: var(--s-3);
+  /* the label, not the pill, ends on the edge the phones end on */
+  margin-inline-end: calc(-1 * var(--s-3));
+  font: var(--t-sub);
   font-weight: 500;
 }
 
-.sbx-phone-aside {
-  text-transform: none;
-  color: var(--paper);
+.sbx-view {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
 }
 
-.sbx-phone-frame {
-  flex: 1;
-  min-height: 0;
-  display: flex;
+/* two sentences: when they do not fit on one line, the break falls between them */
+.sbx-intro__title > span {
+  display: inline-block;
+}
+.sbx-intro__text {
+  margin-block-start: var(--s-2);
+  max-inline-size: 34em;
+  text-wrap: pretty;
 }
 
-.sbx-phone-screen {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--paper);
+.sbx-board {
+  min-inline-size: 0;
+}
+
+.sbx-caption__name {
+  color: var(--ink-2);
+}
+.sbx-caption__cue {
   color: var(--ink);
+  font-weight: 600;
+}
+/* a status line with nothing to say yet: in the page, so its first words are announced, but taking no room */
+.sbx-caption__idle,
+.sbx-announce:empty {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
 }
 
-/* separate devices */
-.sbx-devices {
-  overflow-y: auto;
-  padding: var(--space-4);
-}
-
-.sbx-devices-head {
+/* ---------- the tab bar (phone width only) ---------- */
+.sbx-dock {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  inset-block-end: 0;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  justify-content: center;
+  gap: var(--s-2);
+  padding-block: 0 max(var(--s-3), env(safe-area-inset-bottom, 0px));
+  padding-inline: max(var(--s-3), env(safe-area-inset-left, 0px)) max(var(--s-3), env(safe-area-inset-right, 0px));
+  /* taps beside the bar reach the screen under it */
+  pointer-events: none;
 }
-
-.sbx-devices-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 560;
-  font-size: 1.6rem;
-  line-height: 1.1;
-  color: var(--paper);
+.sbx-dock > * {
+  pointer-events: auto;
 }
-
-.sbx-devices-text {
-  margin: 0;
-  font-size: 0.95rem;
-  line-height: 1.45;
-  color: var(--paper-dim);
-  max-width: 44em;
-}
-
-.sbx-devices-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--space-5) var(--space-4);
-}
-
-.sbx-device {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.sbx-device-qr {
-  --qr-radius: var(--radius-s);
-  width: 100%;
-  max-width: 220px;
-}
-
-.sbx-device-title {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  min-height: 56px;
-  font-family: var(--font-display);
-  font-weight: 560;
-  font-size: 1.15rem;
-  line-height: 1.15;
-}
-
-.sbx-device-note {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.4;
-  color: var(--paper-dim);
-}
-
-/* tab bar */
 .sbx-tabs {
-  grid-row: 3;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  background: var(--board-raised);
-  border-top: 1px solid var(--brass-deep);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  padding: var(--s-1);
+  border-radius: var(--r-pill);
+  /* at very large text the bar scrolls sideways instead of cutting a label */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-
+.sbx-tabs::-webkit-scrollbar {
+  display: none;
+}
 .sbx-tab {
-  appearance: none;
-  min-height: 60px;
-  padding: var(--space-2) var(--space-1);
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-inline-size: 44px;
+  min-block-size: 52px;
+  /* four tabs and the links fit a 320 px screen; wider screens give each tab more room */
+  padding: var(--s-1) clamp(var(--s-1), (100cqi - 300px) / 12, var(--s-3));
   border: 0;
-  border-top: 4px solid transparent;
-  background: none;
-  color: var(--paper-dim);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  line-height: 1.2;
+  border-radius: var(--r-pill);
+  /* the label colour of the material on every tab: it stays readable whatever scrolls under the glass */
+  color: var(--on-material-label);
+  font: var(--t-foot);
+  /* like the system tab bar: the labels stop growing where four of them would no longer fit */
+  font-size: min(0.8125rem, 4.1cqi);
+  font-weight: 500;
+  line-height: 1.25;
   cursor: pointer;
-  overflow-wrap: anywhere;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform var(--d-fast) var(--ease-out);
 }
-
-.sbx-tab[aria-current="page"] {
-  border-top-color: var(--brass);
-  color: var(--paper);
-  font-weight: 600;
-  background: var(--board);
+.sbx-tab:active {
+  transform: scale(0.96);
 }
-
-.sbx-tab--alert {
-  color: var(--board);
-  background: var(--lamp-amber);
-  font-weight: 600;
-  animation: sbx-tab-pulse 1.1s ease-in-out infinite;
+/* inside the bar a tab has no ground of its own; the shown part gets a filled capsule */
+.sbx-tabs .sbx-tab {
+  background-color: transparent;
 }
-
-.sbx-tab--alert[aria-current="page"] {
-  color: var(--board);
-  background: var(--lamp-amber);
-  border-top-color: var(--paper);
-}
-
-.sbx-tab__alert {
-  display: block;
-  font-size: 0.6rem;
-  letter-spacing: 0.04em;
-}
-
-@keyframes sbx-tab-pulse {
-  50% {
-    filter: brightness(0.82);
+@media (hover: hover) {
+  .sbx-tabs .sbx-tab:hover {
+    background-color: var(--fill);
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .sbx-tab--alert {
-    animation: none;
-  }
+.sbx-tabs .sbx-tab[aria-current="page"],
+.sbx-tabs .sbx-tab:active {
+  background-color: var(--fill-strong);
+}
+.sbx-tab:focus-visible {
+  outline-offset: -2px;
+}
+.sbx-tab--links {
+  flex: none;
+  min-block-size: 60px;
+  padding-inline: var(--s-3);
 }
 
-/* laptop: everything at once */
-@media (min-width: 900px) {
-  .sbx {
-    position: relative;
-    grid-template-rows: auto auto minmax(0, 1fr);
-    row-gap: var(--space-3);
-    padding: 0 var(--space-4) var(--space-4);
-    min-height: 620px;
-  }
+.sbx-tab__icon {
+  position: relative;
+  display: grid;
+}
+/* the part that needs an answer: a dot in its tone, and the words for screen readers next to the label */
+.sbx-tab__dot {
+  position: absolute;
+  inset-block-start: -3px;
+  inset-inline-end: -7px;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  background: var(--ask);
+  animation: hl-breathe 1.6s ease-in-out infinite;
+}
+.sbx-tab__dot[data-tone="safe"] {
+  background: var(--safe);
+}
 
-  .sbx-top {
-    padding: var(--space-2) 0 0;
-    gap: var(--space-4);
-  }
-
-  .sbx-wordmark {
-    font-size: 1.9rem;
-  }
-
-  .sbx-topline {
-    font-size: 0.8rem;
-  }
-
-  .sbx-devices-btn {
-    display: inline-flex;
-    min-height: 44px;
-    padding-block: var(--space-2);
-    font-size: 0.95rem;
-  }
-
-  .sbx-tabs {
-    display: none;
-  }
-
-  /* a drawer over the board, so the phones keep their height while it is open */
-  .sbx .sbx-devices {
-    position: absolute;
-    z-index: 10;
-    top: 64px;
-    left: var(--space-4);
-    right: var(--space-4);
-    display: none;
-    max-height: calc(100vh - 96px);
-    padding: var(--space-5);
-    border-radius: var(--radius-m);
-    background: var(--board-raised);
-    box-shadow:
-      inset 0 0 0 1px var(--brass-deep),
-      var(--shadow-board);
-  }
-
-  .sbx[data-devices="open"] .sbx-devices {
-    display: block;
-  }
-
-  .sbx-devices-list {
-    grid-template-columns: repeat(auto-fit, minmax(150px, 190px));
-    gap: var(--space-4) var(--space-6);
-  }
-
-  .sbx-device-qr {
-    max-width: 170px;
-  }
-
-  .sbx-device-title {
-    min-height: 44px;
-  }
-
-  .sbx-wordmark {
-    min-height: 44px;
-  }
-
-  .sbx .sbx-stage {
-    grid-row: 2;
-    display: block;
-    height: clamp(176px, 25vh, 300px);
-    border-radius: var(--radius-m);
-    box-shadow: inset 0 0 0 1px var(--board-line);
-  }
-
-  .sbx .sbx-phones {
-    grid-row: 3;
+/* ---------- under 700 px: one part at a time ---------- */
+@container sbx (width < 700px) {
+  .sbx-view {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: var(--space-5);
-    justify-content: center;
-    max-width: 1380px;
-    width: 100%;
-    margin: 0 auto;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .sbx-phones {
+    display: contents;
+  }
+  .sbx-side,
+  .sbx-phone {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+    min-block-size: 0;
+    display: none;
+  }
+  .sbx[data-pane="caller"] .sbx-phone[data-part="caller"],
+  .sbx[data-pane="family"] .sbx-phone[data-part="family"],
+  .sbx[data-pane="oma"] .sbx-phone[data-part="oma"] {
+    display: block;
   }
 
-  .sbx .sbx-phone {
-    grid-column: auto;
+  /* every part says it is the practice household: one quiet line above a phone, a full bar above the board */
+  .sbx-bar {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    min-block-size: 0;
+    padding-block: max(var(--s-2), env(safe-area-inset-top, 0px)) var(--s-1);
+    padding-inline: max(var(--edge-pad), env(safe-area-inset-left, 0px)) max(var(--edge-pad), env(safe-area-inset-right, 0px));
+  }
+  .sbx-bar__home,
+  .sbx-bar__action {
+    display: none;
+  }
+  .sbx-bar__where {
+    font: var(--t-foot);
+    text-align: center;
+  }
+  .sbx[data-pane="stage"] .sbx-bar {
+    justify-content: flex-start;
+    min-block-size: 2.75rem;
+    padding-block: max(var(--s-3), env(safe-area-inset-top, 0px)) 0;
+  }
+  .sbx[data-pane="stage"] .sbx-bar__home {
     display: flex;
   }
-
-  .sbx-phone-label {
-    padding: 0 var(--space-2) var(--space-2);
-    font-size: 0.82rem;
+  .sbx[data-pane="stage"] .sbx-bar__where {
+    text-align: start;
+  }
+  .sbx[data-pane="stage"] .sbx-side {
+    display: flex;
+    flex-direction: column;
+    overflow: clip auto;
+    padding-block: var(--s-6) calc(var(--sbx-dock) + var(--s-5));
+    padding-inline: max(var(--edge-pad), env(safe-area-inset-left, 0px)) max(var(--edge-pad), env(safe-area-inset-right, 0px));
+  }
+  .sbx-intro {
+    order: 1;
+    margin-block-start: var(--s-12);
+  }
+  .sbx-intro__title {
+    font: var(--t-headline);
+    letter-spacing: var(--track-body);
+  }
+  .sbx-intro__text {
+    margin-block-start: var(--s-1);
+    font: var(--t-sub);
   }
 
-  .sbx-phone-frame {
-    padding: var(--space-2);
-    border-radius: var(--radius-l);
-    background: var(--board-raised);
-    box-shadow:
-      inset 0 0 0 1px var(--brass-deep),
-      var(--shadow-board);
+  /* no drawn phone: the phone in the hand is the device */
+  .sbx-phone .hl-device {
+    block-size: 100%;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .sbx-phone .hl-device__screen {
+    border-radius: 0;
+    padding-block: 0 var(--sbx-dock);
+  }
+  /* a phone screen runs under the tab bar and keeps its last line clear of it */
+  .sbx-phone .hl-device__screen:has(.hl-phone) {
+    padding-block-end: 0;
+  }
+  .sbx-phone .hl-device__screen .hl-phone {
+    padding-block-end: calc(var(--sbx-dock) + var(--s-4));
+  }
+  .sbx-caption {
+    display: none;
+  }
+}
+
+/* ---------- from 700 px: everything at once ---------- */
+@container sbx (min-width: 700px) { /* layout-ok: a container query, not a fixed width */
+  .sbx-shell {
+    /* the frame of the layout is measured in px like the widths it answers to: larger text does not inflate it */
+    --sbx-pad: clamp(20px, 3cqi, 40px);
+    --sbx-gap: 24px;
+    /* three phones side by side as soon as they fit at 300 px each */
+    --sbx-device-w: clamp(300px, (100cqi - 2 * var(--sbx-pad) - 2 * var(--sbx-gap)) / 3, 320px);
+    /* a phone screen needs 620 px of height, the bezel takes the rest */
+    --sbx-device-h: 640px;
+    --sbx-max: 1120px;
+    overflow-y: auto;
+    padding-block: env(safe-area-inset-top, 0px) max(var(--s-8), env(safe-area-inset-bottom, 0px));
+    padding-inline: max(var(--sbx-pad), env(safe-area-inset-left, 0px)) max(var(--sbx-pad), env(safe-area-inset-right, 0px));
+  }
+  .sbx-bar,
+  .sbx-view {
+    flex: none;
+    inline-size: min(100%, var(--sbx-max));
+    margin-inline: auto;
+  }
+  .sbx-bar {
+    display: flex;
+    min-block-size: 52px;
+  }
+  .sbx-view {
+    padding-block-start: var(--s-5);
+  }
+  .sbx-intro {
+    margin-block-end: var(--s-8);
+  }
+  .sbx-board {
+    margin-block-end: var(--s-8);
   }
 
-  .sbx-phone-screen {
-    border-radius: calc(var(--radius-l) - var(--space-2));
+  /* the row of phones runs to the edges of the screen, so a phone can peek in from the side */
+  .sbx-phones {
+    display: flex;
+    gap: var(--sbx-gap);
+    margin-inline: calc(-1 * var(--sbx-pad));
+    padding: var(--s-3) var(--sbx-pad) 0;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--sbx-pad);
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .sbx-phones::-webkit-scrollbar {
+    display: none;
+  }
+  .sbx-phone {
+    flex: none;
+    scroll-snap-align: center;
+  }
+  /* centred while the row fits, from the start edge when it scrolls */
+  .sbx-phone:first-child {
+    margin-inline-start: auto;
+    scroll-snap-align: start;
+  }
+  .sbx-phone:last-child {
+    margin-inline-end: auto;
+    scroll-snap-align: end;
+  }
+  .sbx-device {
+    inline-size: var(--sbx-device-w);
+    block-size: var(--sbx-device-h);
+    transition: transform var(--d-base) var(--ease-apple);
+  }
+  /* the phone that needs a tap comes forward a little; its caption says why */
+  .sbx-phone[data-attention] .sbx-device {
+    transform: translateY(-8px);
+  }
+  .sbx-caption {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 1.5rem;
+    margin-block-start: var(--s-3);
+    text-align: center;
+  }
+  .sbx-dock,
+  .sbx-announce {
+    display: none;
+  }
+}
+
+/* ---------- from 1280 px: the board beside the phones ---------- */
+@container sbx (min-width: 1280px) { /* layout-ok: a container query, not a fixed width */
+  .sbx-shell {
+    --sbx-pad: clamp(24px, 5cqi - 40px, 48px);
+    --sbx-gap: clamp(16px, 3cqi - 22px, 32px);
+    --sbx-col: clamp(32px, 7.5cqi - 64px, 64px);
+    /* the text column keeps 280 to 320 px; the phones share the rest */
+    --sbx-side: clamp(280px, 25cqi - 40px, 320px);
+    --sbx-device-w: clamp(296px, (100cqi - 2 * var(--sbx-pad) - var(--sbx-col) - 2 * var(--sbx-gap) - var(--sbx-side)) / 3, 340px);
+    /* bar, caption and margins come to 128 px: the phones take the rest of the height, in a phone's proportion */
+    --sbx-device-h: clamp(640px, min(100cqb - 128px, 2.1 * var(--sbx-device-w)), 720px);
+    --sbx-max: calc(480px + var(--sbx-col) + 3 * var(--sbx-device-w) + 2 * var(--sbx-gap));
+    /* spare height goes two parts above the picture and three below */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 2fr) auto minmax(0, 3fr);
+    padding-block-end: max(var(--s-3), env(safe-area-inset-bottom, 0px));
+  }
+  .sbx-bar {
+    grid-row: 1;
+  }
+  .sbx-view {
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--sbx-col);
+    min-block-size: auto;
+    padding-block-start: 0;
+  }
+  /* the words start on the line the phones start on */
+  .sbx-side {
+    min-inline-size: 0;
+    padding-block-start: var(--s-1);
+  }
+  .sbx-intro {
+    margin-block-end: var(--s-12);
+  }
+  .sbx-intro__title {
+    font-size: clamp(1.75rem, 2.2cqi, 2.5rem);
+  }
+  /* a long label on the board may reach into the gap, never under a phone */
+  .sbx-board {
+    margin-block-end: 0;
+    margin-inline-end: calc(var(--s-2) - var(--sbx-col));
+    padding-inline-end: calc(var(--sbx-col) - var(--s-2));
+    overflow-x: clip;
+  }
+  /* nothing clips here, so the lifted phone needs no headroom */
+  .sbx-phones {
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
+/* ---------- the sheet: open on real phones ---------- */
+.sbx-sheet {
+  --sbx-qr: 7rem;
+  inline-size: min(100% - 2 * var(--s-6), var(--col-form));
+  max-inline-size: none;
+  max-block-size: min(100dvh - 2 * var(--s-8), 56rem);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-float), var(--edge);
+  overflow: hidden;
+  /* arrives and leaves on the same short path */
+  opacity: 0;
+  transform: translateY(1rem);
+  transition:
+    opacity var(--d-base) var(--ease-out),
+    transform var(--d-base) var(--ease-apple),
+    overlay var(--d-base) allow-discrete,
+    display var(--d-base) allow-discrete;
+}
+.sbx-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .sbx-sheet[open] {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+/* the page veil from the materials tokens; a pseudo-element cannot carry the .veil class */
+.sbx-sheet::backdrop {
+  background-color: var(--veil-bg);
+  -webkit-backdrop-filter: var(--veil-filter); /* material-ok: the veil token on ::backdrop, fallback below */
+  backdrop-filter: var(--veil-filter); /* material-ok: the veil token on ::backdrop, fallback below */
+  opacity: 0;
+  transition:
+    opacity var(--d-base) var(--ease-out),
+    overlay var(--d-base) allow-discrete,
+    display var(--d-base) allow-discrete;
+}
+.sbx-sheet[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .sbx-sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sbx-sheet::backdrop {
+    background-color: var(--material-dim);
+    -webkit-backdrop-filter: none; /* material-ok: this is the Reduce Transparency fallback */
+    backdrop-filter: none; /* material-ok: this is the Reduce Transparency fallback */
+  }
+}
+.sbx-sheet__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-3) var(--s-1) var(--s-6);
+}
+.sbx-sheet__done {
+  flex: none;
+  min-block-size: 2.75rem;
+  padding-inline: var(--s-3);
+}
+.sbx-sheet__body {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--s-6) var(--s-3);
+}
+.sbx-sheet__lead {
+  max-inline-size: 30em;
+  text-wrap: pretty;
+}
+.sbx-links {
+  list-style: none;
+  margin: var(--s-2) 0 0;
+  padding: 0;
+}
+.sbx-link {
+  align-items: flex-start;
+  gap: var(--s-4);
+  padding: var(--s-4) 0;
+}
+/* the hairline starts at the text */
+.sbx-link + .sbx-link::before {
+  inset-inline-start: calc(var(--sbx-qr) + var(--s-4));
+}
+.sbx-link__qr {
+  flex: none;
+  inline-size: var(--sbx-qr);
+  /* the code tile is drawn by design/Qr; here it is a plain white tile with no shadow */
+  --qr-radius: var(--r-tile);
+  --paper: var(--surface);
+  --shadow-board: none;
+}
+.sbx-link__url {
+  margin-block-start: var(--s-2);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+  /* one click selects the whole link */
+  -webkit-user-select: all;
+  user-select: all;
+}
+.sbx-link__open {
+  flex: none;
+  align-self: center;
+  font: var(--t-sub);
+  font-weight: 600;
+  cursor: pointer;
+}
+.sbx-link__open:hover {
+  text-decoration: none;
+}
+
+/* a bottom sheet where one part is shown at a time */
+@container sbx (width < 700px) {
+  .sbx-sheet {
+    --sbx-qr: 6rem;
+    inline-size: 100%;
+    max-block-size: calc(100dvh - max(var(--s-10), env(safe-area-inset-top, 0px) + var(--s-3)));
+    margin: auto 0 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    transform: translateY(100%);
+  }
+  @starting-style {
+    .sbx-sheet[open] {
+      transform: translateY(100%);
+    }
+  }
+  .sbx-sheet__head {
+    padding-inline-start: var(--s-5);
+  }
+  .sbx-sheet__body {
+    padding: 0 var(--s-5) max(var(--s-5), env(safe-area-inset-bottom, 0px));
+  }
+  /* the code beside the words, the action under them */
+  .sbx-link {
+    display: grid;
+    grid-template-columns: var(--sbx-qr) minmax(0, 1fr);
+    column-gap: var(--s-4);
+    row-gap: var(--s-3);
+  }
+  .sbx-link__qr {
+    grid-row: 1 / span 2;
+  }
+  .sbx-link__open {
+    justify-self: start;
   }
 }

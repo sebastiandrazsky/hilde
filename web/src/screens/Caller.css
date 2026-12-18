@@ -1,674 +1,494 @@
-/* Caller phone. Class prefix: cl-  Sizes follow the phone shell (cqi), not the window. */
-
 /*
- * Every rule is scoped under .cl-shell. That lifts it above the shared rules of phone/phone.css
- * (.ph-btn, .ph-input, .ph-lamp ...) whatever order the bundler loads the two style sheets in.
+ * The caller's phone. Arranges the Hilde primitives (design/ui.css, tokens.css); class prefix cl-.
+ * Sized against the phone (a container), so it is the same screen on a phone and inside a small frame.
+ *
+ * One column, one leading edge. Top: who you are talking to, or what happened. Middle: the line.
+ * Bottom, in reach of the thumb: what you can do.
  */
 
-.cl-shell .cl-body {
-  flex: 1;
-  min-height: 0;
+/* The screen is exactly as tall as the phone and scrolls inside itself only when it has to (large text,
+   a phone held sideways). Zero specificity: inside a frame the design system's own rule sizes it. */
+:where(.cl) {
+  block-size: 100dvh;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-5) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+}
+.cl {
+  /* a round call control: grows with the phone, never below a comfortable target */
+  --cl-ctl: clamp(56px, 18cqi, 72px);
+  /* the visible height of a rail (segmented control, small field); the target around it stays 44 px */
+  --cl-rail-inset: 4px;
+}
+/* never squeezed below its content: the parts that may scroll (captions, chat) say so themselves */
+.cl .cl-body {
+  min-block-size: auto;
+}
+/* text for screen readers only: clipped on purpose, so it is also taken out of the painted picture */
+.cl .hl-sr {
+  opacity: 0;
 }
 
-.cl-shell .cl-body--center {
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding-top: var(--space-6);
-}
-
-.cl-shell .cl-intro {
+/* ---------- top of a page: headline and one dimmed sentence, or an icon, a headline and a sentence ---------- */
+.cl-head {
   display: grid;
-  gap: var(--space-3);
+  justify-items: start;
+  gap: var(--s-3);
+  padding-block-start: var(--s-8);
 }
-
-.cl-shell .cl-title {
-  font-family: var(--font-display);
-  font-size: 31px;
-  font-size: clamp(27px, 8.2cqi, 38px);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.08;
-  text-wrap: balance;
-}
-
-.cl-shell .cl-title--big {
-  font-size: 41px;
-  font-size: clamp(34px, 11cqi, 52px);
-}
-
-.cl-shell .cl-lead {
-  font-size: 17px;
-  line-height: 1.4;
+.cl-head > p {
+  max-inline-size: 22rem;
   text-wrap: pretty;
 }
-
-/* ---- idle: the dial ---- */
-
-.cl-shell .cl-dial {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  text-align: center;
+.cl-head > .hl-tile {
+  margin-block-end: var(--s-2);
 }
 
-.cl-shell .cl-dial--text {
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: var(--space-4);
-  text-align: left;
-}
-
-.cl-shell .cl-dial__btn {
+/* ---------- before the call ---------- */
+/* the choices sit low, with the buttons, where the thumb is */
+.cl-opts {
   display: grid;
-  place-items: center;
-  width: 120px;
-  width: clamp(104px, 32cqi, 128px);
-  height: 120px;
-  height: clamp(104px, 32cqi, 128px);
-  margin: var(--space-2) 0 8px;
-  padding: 0;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: var(--green-ink);
-  box-shadow:
-    0 7px 0 var(--ink),
-    0 0 0 9px var(--paper-raised),
-    0 0 0 10.5px var(--brass-deep),
-    0 7px 0 10.5px color-mix(in srgb, var(--ink) 16%, transparent);
-  color: var(--paper-raised);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    transform 80ms var(--ease-out),
-    box-shadow 80ms var(--ease-out);
+  gap: var(--s-2);
+  margin-block-start: auto;
+  padding-block-start: var(--s-8);
 }
-
-.cl-shell .cl-dial__btn:active {
-  transform: translateY(4px);
-  box-shadow:
-    0 3px 0 var(--ink),
-    0 -4px 0 9px var(--paper-raised),
-    0 -4px 0 10.5px var(--brass-deep);
+.cl-opts + .cl-actions {
+  margin-block-start: var(--s-5);
 }
-
-.cl-shell .cl-dial__btn:focus-visible {
-  outline-offset: 14px;
-}
-
-.cl-shell .cl-dial__label {
-  margin-top: var(--space-4);
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-.cl-shell .cl-dial__tip {
-  max-width: 26ch;
-}
-
-.cl-shell .cl-note {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-left: 4px solid var(--brass);
-  background: var(--paper-raised);
-  font-size: 16px;
-  line-height: 1.35;
-}
-
-.cl-shell .cl-note svg {
-  flex: none;
-  margin-top: 1px;
-}
-
-/* ---- single-message scenes: mic prompt, mic blocked, connecting, ended, error ---- */
-
-.cl-shell .cl-badge {
-  display: grid;
-  place-items: center;
-  width: 84px;
-  height: 84px;
-  border: 1.5px solid var(--ink);
-  border-radius: 50%;
-  background: var(--paper-raised);
-  box-shadow: 0 0 0 5px var(--paper), 0 0 0 6px var(--brass-deep);
-  color: var(--ink);
-}
-
-.cl-shell .cl-badge--amber {
-  background: color-mix(in srgb, var(--lamp-amber) 60%, var(--paper-raised));
-}
-
-.cl-shell .cl-badge--red {
-  background: color-mix(in srgb, var(--lamp-red) 30%, var(--paper-raised));
-}
-
-.cl-shell .cl-badge--ring {
-  animation: cl-ring 1.6s ease-in-out infinite;
-}
-
-@keyframes cl-ring {
-  0%,
-  100% {
-    box-shadow: 0 0 0 5px var(--paper), 0 0 0 6px var(--brass-deep);
-  }
-  50% {
-    box-shadow: 0 0 0 5px var(--paper), 0 0 0 6px var(--brass-deep),
-      0 0 0 14px color-mix(in srgb, var(--lamp-amber) 45%, transparent);
-  }
-}
-
-.cl-shell .cl-help {
-  display: grid;
-  gap: 6px;
-  padding: var(--space-3) var(--space-4);
-  border-left: 4px solid var(--brass);
-  background: var(--paper-raised);
-  font-size: 16px;
-  line-height: 1.4;
-}
-
-.cl-shell .cl-steps {
-  display: grid;
-  gap: var(--space-2);
-  padding-left: 2.2em;
-  font-size: 18px;
-  line-height: 1.35;
-}
-
-.cl-shell .cl-steps li::marker {
-  font-family: var(--font-mono);
-  font-weight: 500;
-}
-
-.cl-shell .cl-stack {
-  align-self: stretch;
-  display: grid;
-  gap: var(--space-3);
-  margin-top: auto;
-  padding-top: var(--space-4);
-}
-
-.cl-shell .cl-last {
-  align-self: stretch;
-  display: grid;
-  gap: 6px;
-  margin-top: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-left: 4px solid var(--brass);
-  background: var(--paper-raised);
-}
-
-.cl-shell .cl-last blockquote {
-  font-family: var(--font-display);
-  font-size: 20px;
-  line-height: 1.25;
-}
-
-/* ---- in call, voice ---- */
-
-.cl-shell .cl-call {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-/* who, meters and captions give way when the screen is short; the controls below never move off screen */
-.cl-shell .cl-call__top {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-4) 0;
-}
-
-.cl-shell .cl-who {
-  flex: none;
-  display: grid;
-  gap: 6px;
-}
-
-.cl-shell .cl-who__name {
-  font-family: var(--font-display);
-  font-size: 30px;
-  font-size: clamp(26px, 8cqi, 36px);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.08;
-}
-
-.cl-shell .cl-phase {
+.cl-opt {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px var(--space-3);
-  margin-top: 4px;
-  padding-left: 4px;
+  gap: 0 var(--s-3);
+  min-block-size: 44px;
+}
+.cl-opt__label {
+  margin-inline-end: auto;
+  font: var(--t-sub);
+  color: var(--ink-2);
+}
+/* beside its label while there is room; under it, at full width, when the text is set large */
+.cl-opt__ctl {
+  flex: 1 1 8.5rem;
+  max-inline-size: 11rem;
+}
+.cl-opts__hint {
+  font: var(--t-foot);
+  color: var(--ink-3);
 }
 
-.cl-shell .cl-phase__sentence {
-  font-size: 16px;
+/* A rail: the grey pill behind a segmented control or a small field. Drawn inside a 44 px tall target. */
+.cl-rail {
+  position: relative;
+  isolation: isolate;
+  min-block-size: 44px;
+}
+.cl-rail::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: var(--cl-rail-inset);
+  inset-inline: 0;
+  border-radius: var(--r-pill);
+  background: var(--fill);
+}
+
+/* segmented control: the choice is the position of the thumb, not a filled button */
+.cl-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.cl-seg__thumb {
+  position: absolute;
+  z-index: -1;
+  inset-block: calc(var(--cl-rail-inset) + 2px);
+  inset-inline-start: 2px;
+  inline-size: calc((100% - 4px) / var(--cl-seg-n));
+  border-radius: var(--r-pill);
+  /* white on the light rail; on the dark rail a lighter grey, because a dark surface would vanish */
+  background: light-dark(var(--surface), var(--fill-strong));
+  box-shadow: var(--shadow-group);
+  transform: translateX(calc(var(--cl-seg-i) * 100%));
+  transition: transform var(--d-base) var(--ease-apple);
+}
+.cl-seg:dir(rtl) .cl-seg__thumb {
+  transform: translateX(calc(var(--cl-seg-i) * -100%));
+}
+.cl-seg__opt {
+  appearance: none;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  padding: 0 var(--s-2);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--ink-2);
+  font: var(--t-sub);
   font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: opacity var(--d-fast);
+}
+.cl-seg__opt[aria-checked="true"] {
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .cl-seg__opt:hover {
+    color: var(--ink);
+  }
+}
+.cl-seg__opt:active {
+  opacity: 0.5;
+}
+.cl-seg__opt:focus-visible {
+  outline-offset: calc(var(--cl-rail-inset) * -1);
 }
 
-.cl-shell .cl-meters {
-  flex: none;
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--paper-line);
-  border-bottom: 1px solid var(--paper-line);
+/* the number a caller shows: a small field on the same rail as the control above it */
+.cl-number {
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0 var(--s-3);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--ink);
+  font: var(--t-body);
+}
+.cl-number::placeholder {
+  color: var(--ink-3);
+}
+/* A field keeps its focus for as long as somebody types: a calm ring that sits on the edge of the field.
+   The number's field is drawn by its rail, so the rail carries the ring. */
+.cl-composer__field:focus-visible,
+.cl-rail:has(> .cl-number:focus-visible)::before {
+  outline: 2px solid var(--ink-faint);
+  outline-offset: -2px;
+}
+.cl-number:focus-visible {
+  outline-color: transparent;
 }
 
-.cl-shell .cl-captions {
-  flex: 1 1 0;
-  min-height: 84px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, black 30%);
-  mask-image: linear-gradient(180deg, transparent 0, black 30%);
+.cl-actions > p {
+  text-align: center;
 }
-
-.cl-shell .cl-captions__empty {
-  color: var(--ink-soft);
-  font-family: var(--font-display);
-  font-size: 20px;
-  line-height: 1.25;
+.cl-hint {
+  font: var(--t-foot);
+  color: var(--ink-3);
+  text-wrap: balance;
 }
-
-.cl-shell .cl-line {
-  flex: none;
-  display: grid;
-  gap: 2px;
-}
-
-.cl-shell .cl-line__who {
-  color: var(--ink-soft);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.cl-shell .cl-line__text {
-  font-size: 20px;
-  font-size: clamp(18px, 5.2cqi, 22px);
-  line-height: 1.25;
-}
-
-/* Hilde and Oma speak in the display face, the caller in the text face */
-.cl-shell .cl-line--hilde .cl-line__text,
-.cl-shell .cl-line--oma .cl-line__text {
-  font-family: var(--font-display);
-  font-size: 23px;
-  font-size: clamp(21px, 6.2cqi, 27px);
-  font-weight: 500;
-  line-height: 1.18;
-}
-
-.cl-shell .cl-line--caller {
-  padding-left: var(--space-4);
-  border-left: 3px solid var(--paper-line);
-}
-
-.cl-shell .cl-line--old {
-  opacity: 0.55;
-}
-
-.cl-shell .cl-line--live .cl-line__text {
-  color: var(--ink-soft);
-}
-
-.cl-shell .cl-controls {
-  flex: none;
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-}
-
-.cl-shell .cl-keys {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
-}
-
-.cl-shell .cl-key {
-  min-height: 58px;
-  padding: 8px 10px;
-  font-size: 16px;
-}
-
-.cl-shell .cl-switch {
-  display: flex;
-  justify-content: flex-start;
-  width: 100%;
-  min-height: 60px;
-  padding: 8px 14px;
-  text-align: left;
-}
-
-.cl-shell .cl-switch__text {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  font-size: 16px;
-}
-
-.cl-shell .cl-switch__text small {
-  color: var(--ink-soft);
-  font-size: 13px;
-  font-weight: 400;
-}
-
-.cl-shell .cl-switch__state {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  width: 78px;
-  padding: 4px;
-  border: 1.5px solid var(--ink);
-  border-radius: 999px;
-  background: var(--paper);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.cl-shell .cl-switch__knob {
-  width: 24px;
-  height: 24px;
-  border: 1.5px solid var(--ink);
-  border-radius: 50%;
-  background: var(--paper-dim);
-}
-
-.cl-shell .cl-switch--on .cl-switch__state {
-  flex-direction: row-reverse;
-  background: color-mix(in srgb, var(--lamp-green) 35%, var(--paper-raised));
-}
-
-.cl-shell .cl-switch--on .cl-switch__knob {
-  background: var(--green-ink);
-}
-
-.cl-shell .cl-hangup {
-  margin-top: var(--space-2);
-}
-
-/* ---- in call, typed ---- */
-
-.cl-shell .cl-chat {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.cl-shell .cl-chat__head {
-  flex: none;
+/* voice is not available: one sentence with an icon, above the one way that is left */
+.cl-note {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--paper-line);
+  justify-content: center;
+  gap: var(--s-2);
+  margin-block-end: var(--s-2);
+  font: var(--t-sub);
+  color: var(--ink-2);
 }
-
-.cl-shell .cl-chat__who {
-  min-width: 0;
-  display: grid;
-  gap: 4px;
-}
-
-.cl-shell .cl-chat__name {
-  font-family: var(--font-display);
-  font-size: 23px;
-  font-size: clamp(21px, 6.2cqi, 26px);
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-.cl-shell .cl-chat__hang {
+.cl-note > svg {
   flex: none;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 76px;
-  min-height: 60px;
-  padding: 6px 10px;
-  font-size: 13px;
+  margin-block-start: 1px;
+}
+.cl-actions > .cl-note {
+  text-align: start;
 }
 
-.cl-shell .cl-chat__log {
-  flex: 1;
-  min-height: 96px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  list-style: none;
-}
-
-.cl-shell .cl-chat__log > :first-child {
-  margin-top: auto;
-}
-
-.cl-shell .cl-chat__empty,
-.cl-shell .cl-chat__note {
-  color: var(--ink-soft);
-  font-size: 16px;
-}
-
-.cl-shell .cl-chat__note {
-  align-self: center;
-  padding: 6px 14px;
-  border: 1px solid var(--brass-deep);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--lamp-amber) 30%, var(--paper-raised));
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.cl-shell .cl-msg {
+/* ---------- the call: who, the line, what was said, the controls ---------- */
+.cl-who {
   display: grid;
-  gap: 3px;
-  max-width: 92%;
+  justify-items: start;
+  padding-block-start: var(--s-8);
+}
+.cl-who__role {
+  margin-block-start: var(--s-1);
+}
+.cl-who__status {
+  margin-block-start: var(--s-3);
+  /* the line keeps its height while the words change */
+  min-block-size: 1.3125rem;
+}
+.cl-status {
+  display: inline-flex;
+}
+.cl-status svg {
+  flex: none;
 }
 
-.cl-shell .cl-msg__who {
-  color: var(--ink-soft);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+/* The line sits in the open middle and stays where it is, whatever is said below it. */
+.cl-line {
+  /* measured against its own width: the height of the line, and where it parts */
+  container-type: inline-size;
+  flex: 1 1 0;
+  min-block-size: auto;
+  display: grid;
+  align-items: center;
+}
+.cl-line > svg {
+  block-size: clamp(64px, 31cqi, 120px);
+}
+/* The call was refused: the line parts in the middle. The stroke keeps its weight at every width, so its
+   dashes are measured on screen; given in parts of the line's own width the gap stays in the middle. */
+.cl-line[data-cut="true"] path {
+  stroke-dasharray: 42cqi 16cqi 100cqi;
 }
 
-.cl-shell .cl-msg__text {
+/* captions: what the caller hears, large enough for a loud room at arm's length */
+/* They take their share of the screen, and more when the words need it: the line gives way first, and a
+   phone that is too short for all of it scrolls. Nothing is cut off. */
+.cl-captions {
+  flex: 1.2 1 0;
+  min-block-size: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--s-3);
+}
+.cl-caption {
+  font: var(--t-title-2);
+  font-size: clamp(1.125rem, 5.6cqi, 1.375rem);
+  line-height: 1.27;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.cl-caption--old {
+  color: var(--ink-3);
+}
+.cl-caption--empty {
+  font: var(--t-body);
+  letter-spacing: var(--track-body);
+  color: var(--ink-3);
+}
+
+/* controls: what you do to your own side on the leading side, ending the call at the trailing edge.
+   The red button never moves, from the first ring to the last word. */
+.cl-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--s-4) var(--s-3);
+  padding-block-start: var(--s-5);
+}
+.cl-dock__tools {
+  display: flex;
+  gap: clamp(8px, 4.5cqi, 20px);
+  margin-inline-end: auto;
+}
+.cl-ctl {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-inline-size: var(--cl-ctl);
+}
+.cl-ctl__btn {
+  inline-size: var(--cl-ctl);
+  block-size: var(--cl-ctl);
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.cl-ctl__label {
+  font: var(--t-foot);
+  color: var(--ink-2);
+  text-align: center;
+  cursor: pointer;
+}
+
+/* The two round buttons every phone has taught: red ends a call. The glyph is white in both themes. */
+.cl-ctl__btn--end,
+.cl-round--end {
+  --btn-bg: var(--danger);
+  --btn-bg-hover: var(--danger);
+  --btn-bg-active: var(--danger);
+  --btn-fg: var(--btn-prominent-fg);
+}
+@media (hover: hover) {
+  .cl-ctl__btn--end:hover,
+  .cl-round--end:hover,
+  .cl-round--send:hover:not([aria-disabled="true"]) {
+    opacity: 0.86;
+  }
+}
+.cl-ctl__btn--end:active,
+.cl-round--end:active {
+  filter: brightness(0.88);
+}
+
+/* A phone held sideways has width to spare and little height: who and the controls on the leading side,
+   the line and its words beside them. */
+@media (max-height: 30rem) {
+  @container (min-width: 36rem) {
+    .cl .cl-call {
+      --cl-ctl: 56px;
+      max-inline-size: 52rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas: "who line" "dock captions";
+      column-gap: var(--s-10);
+    }
+    .cl-who,
+    .cl-result {
+      grid-area: who;
+      padding-block-start: var(--s-4);
+    }
+    .cl-line {
+      grid-area: line;
+    }
+    .cl-captions {
+      grid-area: captions;
+    }
+    .cl-dock,
+    .cl-call > .cl-actions {
+      grid-area: dock;
+      align-self: end;
+    }
+  }
+}
+
+/* ---------- the result: a two-tone headline where the name was, the line as it ended ---------- */
+.cl-result {
+  display: grid;
+  gap: var(--s-1);
+  padding-block-start: var(--s-8);
+}
+.cl-result > p {
   overflow-wrap: anywhere;
 }
 
-.cl-shell .cl-msg--hilde .cl-msg__text,
-.cl-shell .cl-msg--oma .cl-msg__text {
-  font-family: var(--font-display);
-  font-size: 21px;
-  font-size: clamp(19px, 5.6cqi, 23px);
-  font-weight: 500;
-  line-height: 1.22;
+/* ---------- typing: the same call, as messages ---------- */
+.cl[data-scene="text"] {
+  /* the field sits just above the keyboard or the home indicator */
+  padding-block-end: max(var(--s-2), env(safe-area-inset-bottom, 0px));
 }
-
-.cl-shell .cl-msg--caller {
-  align-self: flex-end;
-  justify-items: end;
-}
-
-.cl-shell .cl-msg--caller .cl-msg__text {
-  padding: 10px 14px;
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-m) var(--radius-m) var(--radius-s) var(--radius-m);
-  background: var(--paper-raised);
-  font-size: 17px;
-  line-height: 1.3;
-}
-
-.cl-shell .cl-msg--live .cl-msg__text {
-  border-style: dashed;
-  color: var(--ink-soft);
-}
-
-.cl-shell .cl-composer {
-  flex: none;
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 10px var(--space-3) calc(10px + env(safe-area-inset-bottom, 0px));
-  border-top: 1.5px solid var(--ink);
-  background: var(--paper-raised);
-}
-
-.cl-shell .cl-composer__label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.cl-shell .cl-composer__input {
-  flex: 1;
-  background: var(--paper);
-}
-
-.cl-shell .cl-composer__send {
-  flex: none;
-  width: 60px;
-  min-height: 56px;
-  margin-bottom: 4px;
-  padding: 0;
-}
-
-/* ---- inside the 340 px frame of the practice household: the same screen, a little tighter ---- */
-
-@container (max-width: 350px) {
-  .cl-shell .cl-body {
-    gap: var(--space-4);
-    padding-top: var(--space-4);
-  }
-
-  .cl-shell .cl-body--center {
-    gap: var(--space-3);
-    padding-top: var(--space-5);
-  }
-
-  .cl-shell .cl-badge {
-    width: 68px;
-    height: 68px;
-  }
-
-  .cl-shell .cl-dial__label {
-    margin-top: var(--space-3);
-    font-size: 23px;
-  }
-
-  .cl-shell .cl-call__top {
-    gap: var(--space-3);
-    padding-top: var(--space-3);
-  }
-
-  .cl-shell .cl-key {
-    gap: 8px;
-    padding: 8px;
-    font-size: 15px;
-  }
-
-  .cl-shell .cl-switch {
-    gap: 8px;
-    padding: 8px 10px;
-  }
-
-  .cl-shell .cl-switch__state {
-    width: 68px;
-    gap: 6px;
-  }
-
-  .cl-shell .cl-hangup {
-    min-height: 64px;
-  }
-}
-
-
-/* language Hilde answers in: a two-way switch on the idle screen */
-.cl-lang {
+.cl-chat__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
+  gap: var(--s-3);
+  padding-block: var(--s-3) var(--s-2);
 }
-
-.cl-lang__label {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.cl-lang__opts {
-  display: inline-flex;
-  border: 1.5px solid var(--ink);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.cl-lang__opt {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  min-height: 44px;
-  padding: 0 18px;
+.cl-round {
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border-radius: 50%;
   cursor: pointer;
 }
-
-.cl-lang__opt.is-on {
-  background: var(--ink);
-  color: var(--paper-raised);
+.cl-round--send {
+  --btn-bg: var(--cta);
+  --btn-bg-hover: var(--cta);
+  --btn-bg-active: var(--cta);
+  --btn-fg: var(--cta-ink);
+}
+/* nothing typed yet: the button is there, grey, and says why to a screen reader */
+.cl-round--send[aria-disabled="true"] {
+  --btn-bg: var(--btn-neutral);
+  --btn-bg-hover: var(--btn-neutral);
+  --btn-fg: var(--ink-3);
+  opacity: 1;
+  cursor: default;
 }
 
-.cl-lang__opt:focus-visible {
-  outline: 3px solid var(--brass-deep);
-  outline-offset: -3px;
+.cl-log {
+  flex: 1 1 0;
+  min-block-size: 7rem;
+  margin: 0;
+  padding: var(--s-2) 0 var(--s-3);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+/* a short conversation rests on the field, like the phone's own messages */
+.cl-log > :first-child {
+  margin-block-start: auto;
+}
+.cl-log__empty {
+  align-self: center;
+  max-inline-size: 18rem;
+  padding-block-end: var(--s-4);
+  font: var(--t-sub);
+  color: var(--ink-3);
+  text-align: center;
+  text-wrap: balance;
+}
+.cl-msg {
+  display: grid;
+  max-inline-size: min(82%, 24rem);
+}
+.cl-msg[data-side="in"] {
+  align-self: flex-start;
+  justify-items: start;
+}
+.cl-msg[data-side="out"] {
+  align-self: flex-end;
+  justify-items: end;
+}
+/* the other side begins to speak: a little more air */
+.cl-msg[data-turn="true"] {
+  margin-block-start: var(--s-2);
+}
+.cl-msg__text {
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--r-group);
+  font: var(--t-body);
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+.cl-msg[data-side="in"] .cl-msg__text {
+  background: var(--fill-strong);
+  color: var(--ink);
+}
+.cl-msg[data-side="out"] .cl-msg__text {
+  background: var(--cta);
+  color: var(--cta-ink);
+}
+.cl-msg__who,
+.cl-msg__state {
+  padding-inline: 0.875rem;
+  font: var(--t-foot);
+  color: var(--ink-3);
+}
+.cl-msg__who {
+  margin-block-end: 2px;
+}
+.cl-msg__state {
+  margin-block-start: 2px;
+}
+/* a line that arrives from the other side: it was said just now */
+.cl-msg[data-new="true"] {
+  animation: hl-rise var(--d-base) var(--ease-out) both;
+}
+
+/* the line and its status sit on the field, so they stay in sight while the keyboard is up */
+.cl-strip {
+  display: grid;
+  gap: var(--s-2);
+  padding-block-end: var(--s-2);
+}
+.cl-composer {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.cl-composer__field {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 0 var(--s-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--fill);
+  color: var(--ink);
+  font: var(--t-body);
+}
+.cl-composer__field::placeholder {
+  color: var(--ink-3);
 }
