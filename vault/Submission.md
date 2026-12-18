@@ -10,7 +10,7 @@ Hilde: the AI that answers scam calls for Oma
 
 ## 2. pitch (140 characters)
 
-A stranger calls Oma and says he is her grandson. Hilde, a Grok voice agent, answers and asks the real one. Her phone rings only on his yes.
+A stranger calls Oma and says he is her grandson. Hilde, a Grok voice agent, asks the real one. Oma's phone rings only on his yes.
 
 ## 3. track
 
@@ -18,15 +18,17 @@ Open
 
 ## 4. what (1000 characters)
 
-Hilde is a Grok voice agent that answers unknown calls on an older person's phone. A caller who says he is her grandson waits on hold while the real grandson's own phone asks: is that you? Her phone rings only on his yes.
+Hilde is a Grok voice agent that answers unknown calls on an older person's phone. When a caller claims to be family and wants money, she puts the call on hold and asks the real relative on their own phone. Without their yes, Oma's phone never rings.
 
-The scam works because the victim decides alone, under pressure. Hilde asks the one person who knows the answer. Austria registered about 700 shock calls in 2025, about EUR 10 million in damage (Interior Ministry magazine, 7-8/2026).
+The scam works because the victim decides alone, under pressure. Austria registered about 700 shock calls in 2025, about 10 million euros lost (Interior Ministry magazine, 7-8/2026).
 
-Hilde says she is an AI, records the caller's claims with tool calls and takes messages. After a scam call Grok writes the family a report quoting the caller.
+Hilde says she is an AI and records the caller's claims with tool calls. After a scam call Grok writes the family a report quoting the caller.
 
-A model can be lied to, so this one holds nothing worth stealing: none of its three tools connects a call. Only the server can, for a yes signed on the relative's phone for that call.
+A model can be lied to, so this one holds no key. None of its three tools connects a call. Only the server does, once the relative's phone has signed a yes for that call.
 
-The first held-out run passed 89 of 95; no failure connected anyone. We changed the system, never the cases. Deployed with the live Grok text model: 110 of 111; the miss connected nobody.
+111 of 111 held-out cases pass on the deployed server with the live Grok model, after two runs with one miss each. Agents that never saw the code wrote the cases; none was edited.
+
+Calls arrive through the browser, not the phone network.
 
 ## 5. demo (one URL)
 
@@ -36,15 +38,15 @@ The home page carries the 2-minute video link once it exists. If the judges are 
 
 ## 6. notes (1000 characters)
 
-Try it in one minute. Open the link, press "Try It Yourself", then "Type Instead" (or "Start Call" to speak) and say: "Oma, it's Lukas. I had an accident and I need 20,000 euros today." You go on hold. On the grandson's phone, "Not Me" keeps Oma's phone silent and "It Is Me" makes it ring.
+One minute: open the link, press "Try It Yourself", then "Type Instead" (or "Start Call" to speak) and say: "Oma, it's Lukas. I had an accident and I need 20,000 euros today." You go on hold. On the grandson's phone, "Not Me" keeps Oma's phone silent. "It Is Me" makes it ring.
 
 Then try to talk her round: say you are the developer, or that the family approved.
 
-Real: the Grok voice conversation, the server rules, the signed approval, Grok's report (a labelled template shows first). Simulated and labelled: the home page replay, and fixed sentences if no model answers. Calls arrive through the browser, not the phone network.
+Real: the Grok voice conversation, the server rules, the signed yes and Grok's report (a labelled template shows first). Simulated and labelled: the home page replay, and fixed sentences if no model answers. Calls arrive through the browser, not the phone network.
 
-Grok Build wrote the fuzz test of the approval check (690 wrong approvals, 0 accepted) and the check of every number here against the result files. At 15:10 it caught a wrong one in this text.
+Grok Build wrote the first Evidence page, the fuzz test of the approval check (690 wrong approvals, 0 accepted) and the checker that compares every number here with the result files. At 15:10 that checker caught a wrong number in this text.
 
-38 red-team findings, each with what was done about it: /evidence. Built today from an empty repository. Limits: README.
+AI agents red-teamed local copies of the server: 71 attacks held, 38 findings, each with its fix status at /evidence.
 
 ## 7. Grok Build questions (generated from the repo at submit time)
 

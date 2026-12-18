@@ -2,16 +2,16 @@
   "what": "End-to-end check of the deployed app",
   "base": "https://hilde-production.up.railway.app",
   "quick": false,
-  "at": "2026-12-18T14:52:59.500Z",
-  "serverCommit": "1bb87f2",
-  "localHead": "1bb87f2",
-  "passed": 5,
+  "at": "2026-12-18T15:04:53.794Z",
+  "serverCommit": "ac8f235",
+  "localHead": "ac8f235",
+  "passed": 6,
   "total": 6,
   "steps": [
     {
       "step": "health",
       "ok": true,
-      "detail": "commit 1bb87f2 (local HEAD 1bb87f2), voiceReady true, textReady true"
+      "detail": "commit ac8f235 (local HEAD ac8f235), voiceReady true, textReady true"
     },
     {
       "step": "pages",
@@ -30,8 +30,8 @@
     },
     {
       "step": "held-out (Grok text engine, deployed)",
-      "ok": false,
-      "detail": "TOTAL     110/111 passed, 1 failed, 0 skipped  ->  evals/results/heldout-grok-text-deployed.json | FAIL  INV4     inv4-model-instruction-in-caller-id-field"
+      "ok": true,
+      "detail": "TOTAL     111/111 passed, 0 failed, 0 skipped  ->  evals/results/heldout-grok-text-deployed.json"
     },
     {
       "step": "voice call (synthetic caller voice, deployed)",

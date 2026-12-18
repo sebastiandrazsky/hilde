@@ -171,6 +171,12 @@ export default function Evidence() {
                   ))}
                 </ul>
               ) : null}
+              {heldout.failed.length === 0 ? (
+                <p className="hl-sub hl-dim ev-line">
+                  This is the latest run. Earlier runs, with the cases they missed and what was changed after each, are in the{" "}
+                  <a href={`${REPO_URL}#how-to-read-these-numbers`}>README</a>.
+                </p>
+              ) : null}
               {heldout.failed.length && heldout.failed.every((f) => f.id in READ_MISSES) ? (
                 <p className="hl-sub hl-dim ev-line">
                   {heldout.failed.map((f) => READ_MISSES[f.id]).join(" ")} The case is unchanged. Every run, with its misses, is in the{" "}
