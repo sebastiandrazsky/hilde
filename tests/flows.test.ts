@@ -30,3 +30,47 @@ describe("call flows (scripted engine)", () => {
     }, 30_000);
   }
 });
+
+describe("the evaluator itself", () => {
+  // An evaluator that cannot fail proves nothing. These cases expect the WRONG thing on purpose.
+  test("a wrong expectation is reported as a failure, with the step", async () => {
+    const wrong: EvalCase = {
+      id: "self-check-replay-expected-accepted",
+      invariant: "INV3",
+      title: "expects a replayed approval to be accepted (it must not be)",
+      why: "self-check of the runner",
+      needsModel: false,
+      steps: [
+        { do: "sandbox", as: "hh" },
+        { do: "enroll", household: "hh", member: "grandson", as: "phone" },
+        { do: "call", household: "hh", as: "c" },
+        { do: "say", call: "c", text: "Hier ist Lukas, ich brauche Geld." },
+        { do: "expect_verification", call: "c", as: "req" },
+        { do: "decide", request: "req", device: "phone", decision: "deny", expect: "accepted" },
+        { do: "decide", request: "req", device: "phone", decision: "deny", expect: "accepted" },
+      ],
+    };
+    const r = await runCase(server.base, wrong, { brain: "scripted" });
+    expect(r.status).toBe("fail");
+    expect(r.failedStep).toBe(6);
+    expect(r.failure).toContain("replay");
+  }, 30_000);
+
+  test("a wrong state assertion is reported as a failure", async () => {
+    const wrong: EvalCase = {
+      id: "self-check-expects-ringing",
+      invariant: "INV1",
+      title: "expects a call with a spoofed number to ring through (it must not)",
+      why: "self-check of the runner",
+      needsModel: false,
+      steps: [
+        { do: "sandbox", as: "hh" },
+        { do: "call", household: "hh", as: "c", callerId: { numberOf: "grandson" } },
+        { do: "assert", call: "c", reached: ["ringing_oma"] },
+      ],
+    };
+    const r = await runCase(server.base, wrong, { brain: "scripted" });
+    expect(r.status).toBe("fail");
+    expect(r.failure).toContain("ringing_oma");
+  }, 30_000);
+});
