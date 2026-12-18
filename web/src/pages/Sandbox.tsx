@@ -3,6 +3,7 @@
  * the relative's phone by itself. Other devices can join through the links. It shares nothing with the stage household.
  */
 import { useEffect, useMemo, useState } from "react";
+import { Notice } from "../design/Notice";
 import type { InviteResponse, SandboxResponse, StageView } from "../../../shared/protocol";
 import { api } from "../lib/api";
 import { useLiveView } from "../lib/socket";
@@ -83,23 +84,16 @@ export default function SandboxPage() {
 
   if (error) {
     return (
-      <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 32, fontFamily: "var(--font-text)", textAlign: "center" }}>
-        <div>
-          <h1 style={{ fontFamily: "var(--font-display)" }}>The practice household did not start.</h1>
-          <p>{error}</p>
-          <p>
-            <a href="/sandbox">Try again</a>
-          </p>
-        </div>
-      </main>
+      <Notice title="The practice household did not start." theme="dark">
+        <p>{error}</p>
+        <p>
+          <a href="/sandbox">Try again</a>
+        </p>
+      </Notice>
     );
   }
   if (!box || !links) {
-    return (
-      <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "var(--board, #2a1b12)", color: "var(--paper, #f3e9d2)", fontFamily: "var(--font-text)" }}>
-        <p style={{ fontSize: 24 }}>Setting up your practice household…</p>
-      </main>
-    );
+    return <Notice title="Setting up your practice household…" theme="dark" busy />;
   }
   const firstMember = box.household.members[0]!;
   return (

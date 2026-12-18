@@ -1,9 +1,3 @@
-import "@fontsource-variable/fraunces";
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/500.css";
-import "@fontsource/ibm-plex-sans/600.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource-variable/inter";
 import "./design/apple/apple-system-colors.css";
 import "./design/apple/apple-layout.css";
@@ -12,7 +6,6 @@ import "./design/apple/apple-materials.css";
 import "./design/apple/apple-buttons.css";
 import "./design/apple/apple-feedback.css";
 import "./design/apple/apple-symbol-effects.css";
-import "./design/legacy-tokens.css";
 import "./design/tokens.css";
 import "./design/ui.css";
 

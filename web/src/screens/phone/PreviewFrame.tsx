@@ -7,7 +7,7 @@
  *
  * Design review only. No server, no storage.
  */
-import "./phone.css";
+import "./preview-frame.css";
 import { useCallback, useState, type ReactNode } from "react";
 
 export interface PreviewParams<N extends string> {

@@ -177,7 +177,8 @@ export function statusSentence(view: StageView): string {
     case "unverified_no_answer":
       return "Nobody confirmed. Call ended. Silence is never a yes.";
     case "message_taken":
-      return "Harmless call. Hilde took a message.";
+      // the caller is unverified, not harmless: say only what happened
+      return `Hilde took a message. ${neverRang}`;
     case "ended_by_policy":
       return `Hilde ended the call. ${neverRang}`;
     case "caller_hung_up":

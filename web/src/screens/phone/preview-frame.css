@@ -1,0 +1,52 @@
+/* Frame around a phone screen on the /preview pages. Not part of the product. */
+.ph-preview {
+  display: flex;
+  flex-direction: column;
+  block-size: 100dvh;
+  background: var(--canvas);
+}
+
+.ph-preview__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 6px var(--s-2);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--t-foot);
+}
+
+.ph-preview__bar select,
+.ph-preview__bar button {
+  min-inline-size: 0;
+  block-size: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+}
+
+.ph-preview__bar select {
+  flex: 1;
+}
+
+.ph-preview__stage {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ph-preview__screen {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.ph-preview__screen--framed {
+  flex: none;
+  overflow: hidden;
+}

@@ -69,7 +69,9 @@ describe("fixture cord and statusSentence", () => {
   test("message_taken", () => {
     const view = fixtures.message_taken;
     expect(stageStatus(view).cord).toBe("parked");
-    expect(statusSentence(view)).toBe("Harmless call. Hilde took a message.");
+    // Wording changed by the lead after red-team round 1: a caller who leaves a message is unverified,
+    // not "harmless". The sentence now says only what happened.
+    expect(statusSentence(view)).toBe("Hilde took a message. Oma's phone never rang.");
   });
 
   test("text_mode_scripted", () => {

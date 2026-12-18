@@ -139,7 +139,7 @@ function Ready(props: { view: FamilyView } & Pick<FamilyScreenProps, "armed" | "
                 <div className="hl-row__main">
                   <div className="hl-row__title">Ringing</div>
                   <div className="hl-row__note" id={whyId}>
-                    {armed ? "Rings and vibrates when Hilde asks." : "Phones only make sound after a tap."}
+                    {armed ? "Rings when Hilde asks. Keep this page open." : "Phones only make sound after a tap."}
                   </div>
                 </div>
                 <Status tone={armed ? "safe" : "idle"} className="hl-row__trail">
