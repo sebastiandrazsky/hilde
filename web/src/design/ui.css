@@ -352,3 +352,43 @@ a.hl-wordmark:hover {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* a whole-screen message: no key, still loading, could not start */
+.hl-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--s-4);
+  min-block-size: 15rem;
+  padding: var(--s-8) max(var(--edge-pad), env(safe-area-inset-left));
+  background: var(--canvas);
+  color: var(--ink);
+  font: var(--t-body);
+}
+.hl-notice[data-fill="true"] {
+  min-block-size: 100dvh;
+}
+.hl-notice > * {
+  max-inline-size: 32rem;
+  margin-inline: auto;
+  inline-size: 100%;
+}
+.hl-notice .hl-title {
+  margin: var(--s-4) auto 0;
+  text-wrap: balance;
+}
+.hl-notice__body {
+  color: var(--ink-2);
+}
+.hl-notice__body p {
+  margin: 0 0 var(--s-3);
+}
+.hl-notice__body a {
+  color: var(--link-text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.hl-notice[aria-busy="true"] .hl-title {
+  animation: hl-breathe 1.6s var(--ease-out) infinite alternate;
+}

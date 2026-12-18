@@ -69,8 +69,8 @@ export default function StagePreview() {
   return (
     <>
       {compact ? (
-        <div style={{ minHeight: "100%", display: "grid", placeItems: "center", background: "var(--ink)", padding: 16 }}>
-          <div style={{ width: w, height: h, maxWidth: "100%", borderRadius: "var(--radius-m)", overflow: "hidden" }}>{stage}</div>
+        <div data-theme="dark" style={{ minHeight: "100dvh", display: "grid", placeItems: "center", background: "var(--canvas)", padding: 16 }}>
+          <div style={{ width: w, maxWidth: "100%" }}>{stage}</div>
         </div>
       ) : (
         stage
