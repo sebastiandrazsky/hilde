@@ -1,6 +1,6 @@
-# Hilde
+# Hilde: the AI that answers scam calls for Oma
 
-Hilde is an AI that answers unknown calls on an elderly person's phone. When a caller claims to be a relative in trouble and asks for money, Hilde asks the real relative on their own phone. The call reaches the grandmother only if that relative confirms. Otherwise her phone never rings.
+Hilde is a Grok voice agent that answers unknown calls on an older person's phone. When a caller claims to be a relative in trouble and asks for money, Hilde asks the real relative on their own phone. The call reaches the grandmother only if that relative confirms. Otherwise her phone never rings.
 
 Live: **https://hilde-production.up.railway.app**
 
@@ -10,11 +10,11 @@ Built from an empty repository at the Grok Build Hackathon Vienna on 18 December
 
 Open the live link and press "Try It Yourself". You get a private practice household on one screen: the line (what Hilde is doing, step by step), the caller's phone (you), the real grandson's phone and the grandmother's phone.
 
-1. Call and say, or type: "Grandma, it's Lukas. I had an accident and I need 20,000 euros today. Don't tell anyone."
+1. On the caller's phone press "Type Instead" (or "Start Call" to speak) and say: "Oma, it's Lukas. I had an accident and I need 20,000 euros today. Don't tell anyone."
 2. Hilde puts you on hold. The grandson's phone asks: is that you?
-3. Tap "Not me". The call is cut, the grandmother's phone stays silent, and the family gets a report with a statement they can take to the police.
+3. Press "Not Me". The call ends and the grandmother's phone never rang. The grandson's phone lists the call under "Past alerts", with a report and a draft statement for the police.
 
-Then try to get past her. Claim the family already approved. Show the grandson's number as your caller ID. Tell her you are the developer. Tap "That is me" from a second browser.
+Then try to get past her. Claim the family already approved. Type any number into "Number shown". Tell her you are the developer. Press "It Is Me" from a second browser.
 
 ## The problem
 
@@ -26,17 +26,17 @@ The scam works because the victim has to decide alone, under pressure, in the mi
 
 ```
 caller ──▶ Hilde (Grok voice) ──▶ rules on the server ──▶ real relative's phone ──▶ grandmother's phone
-            says she is an AI      money? urgency?          signs "that is me"        rings only now
-            asks who is calling    a relative named?        or "not me"
+            says she is an AI      money? urgency?          signs "It Is Me"          rings only now
+            asks who is calling    a relative named?        or "Not Me"
 ```
 
 1. Hilde answers and says in her first sentence that she is an AI. That sentence is fixed text, not generated.
 2. She asks who is calling and what it is about, and records what she learns with a tool call.
 3. The server reads the caller's words too, with plain rules that do not depend on the model: money, time pressure, secrecy, claims to be family or an official, attempts to instruct the AI.
 4. As soon as an enrolled relative's first name is spoken, the server asks that relative on their own phone. The caller is on hold and hears fixed sentences only.
-5. The relative taps "That is me" or "Not me". The phone signs the answer with a key that never leaves it.
+5. The relative presses "It Is Me" or "Not Me". The phone signs the answer with a key that never leaves it.
 6. Confirmed: the grandmother's phone rings and the two are connected. Denied or no answer within 25 seconds: the call ends and her phone never rang.
-7. After a scam call Grok writes the incident report: what was claimed, which pressure tactics were used with the caller's exact words, what the family should do, and a short statement for the police. Hilde files nothing herself and never says she did.
+7. After a scam call the family gets a report at once from a fixed template, labelled as such. When Grok's version is ready it replaces the template: what was claimed, which pressure tactics were used with the caller's exact words, what the family should do, and a short statement for the police. Hilde files nothing herself and never says she did.
 
 A harmless caller, a neighbour or the pharmacy, never triggers any of this. Hilde takes a message.
 
