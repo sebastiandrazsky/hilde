@@ -4,6 +4,8 @@ Hilde is a Grok voice agent that answers unknown calls on an older person's phon
 
 Live: **https://hilde-production.up.railway.app**
 
+A 99-second screen recording of one run on that address: [demo.mp4](https://hilde-production.up.railway.app/demo.mp4). A script drives the real pages against the real server and the live model ([`scripts/record-demo.ts`](scripts/record-demo.ts)); calls are typed, so it has no sound.
+
 Last full check of that address (16:04, server commit `ac8f235`): 111 of 111 held-out cases with the live Grok model, and a full voice call with 14 of 14 checks. Every run, including the two before it that missed one case each, is under [Results](#results); the same numbers are on the site at [/evidence](https://hilde-production.up.railway.app/evidence).
 
 Built from an empty repository at the Grok Build Hackathon Vienna on 18 December 2026. The first commit is from 12:37 CET.
@@ -174,6 +176,7 @@ What the set does not show: it uses typed calls in practice households, one requ
 | Caller ID | **Simulated**: a text field, which is also how much it is worth on a real line |
 | "Police statement" | A draft for the family. Nothing is sent anywhere |
 | Scripted engine | **Simulated** talking, used in tests only |
+| The recorded run (`web/public/demo.mp4`) | Real pages, real server, live model, typed calls. Recorded by a script, not by a person; the white ring is the script's pointer, drawn in for the recording |
 | The caller in the voice check | **Synthetic** voice (xAI text-to-speech). No recording of a real person is stored anywhere; call audio is never written to disk |
 
 ## Run it
@@ -197,6 +200,8 @@ bun scripts/verify-voice.ts                      # one full voice call with a sy
 bun scripts/verify-stage.ts                      # stage household: invites, two phones, a confirmed call
 bun scripts/verify-deployed.ts https://hilde-production.up.railway.app
 bun scripts/check-claims.ts                      # every count in the prose against the result files
+bun scripts/check-links.ts                       # every link in the README, the submission and the Evidence page
+bun scripts/golden-path.ts https://hilde-production.up.railway.app 5 --confirm   # the visitor's path in a browser, five times
 ./scripts/secret-scan.sh                         # run before every push
 ```
 
@@ -231,6 +236,7 @@ Every Grok Build run is kept as it happened in [`grok-build/`](grok-build): the 
 | 07 (14:50, 49 s) | A fuzz test of the approval check | Failed: the API answered "too many requests", because a 111-case run with the live model was using the same key at that moment. Nothing was written. Kept as [`grok-build/07-approval-fuzz-attempt1`](grok-build/07-approval-fuzz-attempt1) | nothing to check |
 | 08 (14:54, 3 min 28 s) | The same task again | `tests/approval-fuzz.test.ts`: real ECDSA keys, 690 wrong approvals in 12 kinds, 0 accepted; 1 correct approval accepted once; 50 replays, 0 accepted | `bun test ./tests/approval-fuzz.test.ts` |
 | 09 (15:07, 4 min 39 s) | The fix status of every red-team finding on the Evidence page, and a claims rule for sentences about fixes | `scripts/evidence.ts` counts `evals/redteam/round1-fixes.json` itself and stops if its count differs from the file's totals; the page shows what was done about each finding; rule `redteam-fixed` in the claims checker; tests. The run ended with a rate-limit error during its last check, after all files were written | `bun scripts/evidence.ts`, `bun test tests/evidence.test.ts tests/check-claims.test.ts`, `tsc`, `bun scripts/check-claims.ts`, screenshots |
+| 10 (16:05, 3 min 19 s) | A check that every link judges can follow leads somewhere | `scripts/check-links.ts`, `tests/check-links.test.ts` (13 tests): links and bare addresses in the README, the submission answers and the rehearsal script, the file paths behind the Evidence page, the addresses the site links to | `bun test tests/check-links.test.ts`, `bun scripts/check-links.ts` (0 wrong at 16:10; every external address answered) |
 
 The claims checker earned its place at 15:10: it flagged the submission draft, which still said every held-out case passed on the deployed app after a run in which one had failed.
 

@@ -97,6 +97,15 @@
   min-inline-size: 15rem;
   gap: var(--s-2);
 }
+/* the recorded run: a quiet second choice on the same row, flush with the text when it wraps */
+.hom-cta {
+  align-items: center;
+}
+.hom-cta .hl-btn--text {
+  padding-inline: var(--s-2);
+  gap: var(--s-2);
+  white-space: nowrap;
+}
 .hom-note {
   margin: var(--s-4) 0 0;
   max-inline-size: 30rem;

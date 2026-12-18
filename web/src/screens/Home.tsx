@@ -3,7 +3,7 @@ import { usePageTheme } from "../design/theme";
 import { Status, Wordmark, type Tone } from "../design/ui";
 import evidence from "../generated/evidence.json";
 import proof from "../generated/proof.json";
-import { MINISTRY_SOURCE_URL, REPO_URL, VIDEO_URL } from "../lib/links";
+import { MINISTRY_SOURCE_URL, RECORDED_RUN_URL, REPO_URL, VIDEO_URL } from "../lib/links";
 import type { HomeScreenProps } from "./contracts";
 import { Replay } from "./home/Replay";
 import "./stage/stage.css";
@@ -41,7 +41,7 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
       <header className="hom-bar">
         <Wordmark />
         <nav className="hom-nav" aria-label="More">
-          {VIDEO_URL ? <a href={VIDEO_URL}>Video</a> : null}
+          <a href={VIDEO_URL || RECORDED_RUN_URL}>Video</a>
           <a href="/evidence">Evidence</a>
           <a href={REPO_URL}>Source</a>
         </nav>
@@ -63,12 +63,10 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
             {creating ? "Opening…" : error ? "Try Again" : "Try It Yourself"}
             {creating ? null : <ArrowRight size={20} strokeWidth={2.25} aria-hidden="true" />}
           </button>
-          {VIDEO_URL ? (
-            <a className="btn hl-btn hl-btn--text hl-btn--xl" href={VIDEO_URL}>
-              <Play size={18} strokeWidth={2.25} aria-hidden="true" />
-              Watch the 2-Minute Video
-            </a>
-          ) : null}
+          <a className="btn hl-btn hl-btn--text hl-btn--xl" href={VIDEO_URL || RECORDED_RUN_URL}>
+            <Play size={18} strokeWidth={2.25} aria-hidden="true" />
+            {VIDEO_URL ? "Watch the 2-Minute Video" : "Watch a 99-Second Run"}
+          </a>
         </div>
         <p className="hom-note">
           Opens a practice household in this browser, no sign-up. You play the caller, the grandson and Oma. Calls arrive through
