@@ -1,0 +1,11 @@
+grok version: grok 2.0.21 (87734434fd21, public 1.0.112) [unified]
+started: 2026-12-18 16:05:06 CET
+auth: env (project API key from .env, empty CLI profile; billed to the project's xAI API credits)
+ended: 2026-12-18 16:08:25 CET
+grok exit code: 0
+success result line present: yes
+reasoning effort: medium; time limit: 900s
+model: grok-4.6; apiKeySource: env
+new or changed files during the run (git status before vs after; lines outside this task's files belong to other workers writing at the same time):
+  ?? scripts/check-links.ts
+  ?? tests/check-links.test.ts
