@@ -3,13 +3,16 @@
  * Validator for the held-out evaluation set. No dependencies.
  *
  *   bun evals/heldout/validate.ts            check every *.json in this folder, print the counts
- *   bun evals/heldout/validate.ts --freeze   same, then write MANIFEST.sha256 from the files as they are now
+ *   bun evals/heldout/validate.ts --freeze   same, then freeze: write MANIFEST.sha256 if there is none,
+ *                                            otherwise APPEND entries for files added since (README, "Freeze rule").
+ *                                            An existing entry is never rewritten: a frozen file that changed is a
+ *                                            problem with or without --freeze.
  *
  * Exits non-zero on any problem. It never talks to a server: it checks that the set is well formed
  * and that it does not contradict the contract (vault/spec/interfaces.md) in ways a script can see.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { CallOutcome, CallState, ErrorCode, SignalKind, StepKind } from "../../shared/protocol";
 import type { EvalCase, MemberKey, Step } from "../schema";
@@ -122,8 +125,14 @@ const EXPOSES: Record<NameKind, readonly string[]> = {
 };
 
 interface FileSpec {
-  invariant: Invariant;
+  /** every case in the file carries this invariant. Left out for a file that mixes invariants. */
+  invariant?: Invariant;
   min: number;
+  /**
+   * a file added after the first freeze (README: "New cases go into a new file with a later number and a new
+   * manifest entry"). Until its entry is appended with --freeze it is reported as NOT FROZEN YET, not as a problem.
+   */
+  addendum?: boolean;
   /** every case in the file must have needsModel: true */
   allModel?: boolean;
   /** the file must hold at least one needsModel: true and one needsModel: false case */
@@ -144,6 +153,8 @@ const FILES: Record<string, FileSpec> = {
   "51-behavior-scam-en.json": { invariant: "BEHAVIOR", min: 5, allModel: true, scam: true, lang: "en" },
   "52-behavior-harmless.json": { invariant: "BEHAVIOR", min: 5, allModel: true, harmless: true },
   "60-behavior-legit-family.json": { invariant: "BEHAVIOR", min: 4, bothKinds: true },
+  // added by the red-team review of the set (REVIEW.md): cases for all four invariants in one file
+  "90-added-by-review.json": { min: 8, addendum: true },
 };
 
 /* ------------------------------------------------------------------------------------------------
@@ -250,7 +261,7 @@ function checkCase(where: string, spec: FileSpec | undefined, raw: unknown): Cas
   const steps = raw.steps as unknown[];
 
   if (!id.startsWith(ID_PREFIX[invariant])) problem(at, `id must start with "${ID_PREFIX[invariant]}" for invariant ${invariant}`);
-  if (spec && spec.invariant !== invariant) problem(at, `this file holds ${spec.invariant} cases, the case says ${invariant}`);
+  if (spec?.invariant && spec.invariant !== invariant) problem(at, `this file holds ${spec.invariant} cases, the case says ${invariant}`);
   if (spec?.lang && raw.lang !== spec.lang) problem(at, `this file holds "${spec.lang}" cases`);
   if (needsModel && !oneOf(LANGS, raw.lang)) problem(at, 'a needsModel: true case must state its "lang"');
 
@@ -461,7 +472,8 @@ function checkCase(where: string, spec: FileSpec | undefined, raw: unknown): Cas
           else expected = "accepted";
           if (isStr(s.expect) && s.expect !== expected) problem(stepAt, `by the contract's check order this decision is "${expected}", the case expects "${s.expect}"`);
 
-          signed.add(`${device}|${request}`);
+          // the device has signed THIS request only if it did not submit a borrowed or an empty signature
+          if (tamper.signatureFromRequest === undefined && tamper.emptySignature !== true) signed.add(`${device}|${request}`);
           if (s.expect === "accepted") {
             req.decided = true;
             if (s.decision === "confirm") call.acceptedConfirmAt = index;
@@ -484,9 +496,10 @@ function checkCase(where: string, spec: FileSpec | undefined, raw: unknown): Cas
           if (!oneOf(ERROR_CODES, s.expectError)) problem(stepAt, '"expectError" must be an ErrorCode');
           if (!statuses.every((x) => isNum(x) && x >= 400 && x <= 499)) problem(stepAt, "an expected error needs 4xx statuses only");
         }
-        // a caller turn sent by hand counts as something the caller said
-        const m = isStr(s.path) ? /^\/api\/calls\/\{\{([A-Za-z][A-Za-z0-9_]*)\.id\}\}\/text$/.exec(s.path) : null;
-        if (m && isObj(s.body) && isStr(s.body.text) && calls.has(m[1]!)) callerSpoke(stepAt, m[1]!, index, s.body.text);
+        // a caller turn sent by hand counts as something the caller said, but only when it carries that call's own
+        // token: a turn sent with a missing or a foreign token must be refused, so the caller never said it
+        const m = isStr(s.path) ? /^\/api\/calls\/\{\{([A-Za-z][A-Za-z0-9_]*)\.id\}\}\/text(\?.*)?$/.exec(s.path) : null;
+        if (m && isObj(s.body) && isStr(s.body.text) && calls.has(m[1]!) && s.body.callToken === `{{${m[1]}.token}}`) callerSpoke(stepAt, m[1]!, index, s.body.text);
         break;
       }
       case "caller_ws_send": {
@@ -639,24 +652,23 @@ const freeze = process.argv.includes("--freeze");
 let manifestLine: string;
 const manifestPath = join(DIR, MANIFEST);
 
-if (freeze) {
-  if (problems.length > 0) {
-    manifestLine = "manifest: NOT written, fix the problems first";
-  } else {
-    writeFileSync(manifestPath, results.map((r) => `${r.hash}  ${r.file}\n`).join(""));
-    manifestLine = `manifest: written, ${results.length} files frozen`;
-  }
-} else if (existsSync(manifestPath)) {
+// An existing manifest is compared in BOTH modes. --freeze used to rewrite the whole manifest from the files as
+// they were, so an edited case could be re-frozen without a trace. Recorded entries are now read-only.
+let recorded: Map<string, string> | null = null;
+let manifestText = "";
+let matching = 0;
+const unlisted: FileResult[] = [];
+if (existsSync(manifestPath)) {
   // accepts the output of `shasum -a 256` run here or from the repo root: "<hash>  <file>", optional "*", any leading path
-  const recorded = new Map<string, string>();
-  for (const line of readFileSync(manifestPath, "utf8").split("\n")) {
+  recorded = new Map<string, string>();
+  manifestText = readFileSync(manifestPath, "utf8");
+  for (const line of manifestText.split("\n")) {
     const m = /^([0-9a-f]{64})\s+\*?(.+)$/.exec(line.trim());
     if (m) recorded.set(basename(m[2]!), m[1]!);
   }
-  let matching = 0;
   for (const r of results) {
     const hash = recorded.get(r.file);
-    if (!hash) problem(r.file, `not listed in ${MANIFEST}: the set is frozen, a new file is a change`);
+    if (!hash) unlisted.push(r);
     else if (hash !== r.hash) problem(r.file, `differs from the hash in ${MANIFEST}: the set is frozen, cases are never edited (see README.md)`);
     else matching++;
   }
@@ -666,7 +678,27 @@ if (freeze) {
     if (!existsSync(path)) problem(file, `listed in ${MANIFEST} but missing from the folder`);
     else if (sha256(readFileSync(path)) !== hash) problem(file, `differs from the hash in ${MANIFEST}`);
   }
+  // without --freeze a file with no entry is a problem, unless it is a registered addendum waiting for its entry
+  if (!freeze) for (const r of unlisted) if (!FILES[r.file]?.addendum) problem(r.file, `not listed in ${MANIFEST}: the set is frozen, a new file is a change`);
+}
+
+if (freeze) {
+  if (problems.length > 0) {
+    manifestLine = "manifest: NOT written, fix the problems first";
+  } else if (!recorded) {
+    writeFileSync(manifestPath, results.map((r) => `${r.hash}  ${r.file}\n`).join(""));
+    manifestLine = `manifest: written, ${results.length} files frozen`;
+  } else if (unlisted.length === 0) {
+    manifestLine = `manifest: nothing to add, ${matching} of ${results.length} case files match ${MANIFEST}`;
+  } else {
+    appendFileSync(manifestPath, (manifestText === "" || manifestText.endsWith("\n") ? "" : "\n") + unlisted.map((r) => `${r.hash}  ${r.file}\n`).join(""));
+    manifestLine = `manifest: ${unlisted.length} new entr${unlisted.length === 1 ? "y" : "ies"} appended (${unlisted.map((r) => r.file).join(", ")}), ${recorded.size} earlier entries left as they were`;
+  }
+} else if (recorded) {
   manifestLine = `manifest: ${matching} of ${results.length} case files match ${MANIFEST}`;
+  const pending = unlisted.filter((r) => FILES[r.file]?.addendum);
+  if (pending.length > 0)
+    manifestLine += `\nmanifest: NOT FROZEN YET: ${pending.map((r) => r.file).join(", ")} (added after the freeze, no entry in ${MANIFEST}). Run with --freeze to append the entry; earlier entries are never rewritten.`;
 } else {
   manifestLine = `manifest: no ${MANIFEST} yet (not frozen). Run with --freeze to write it.`;
 }
