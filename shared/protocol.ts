@@ -36,6 +36,7 @@ export type CallOutcome =
   | "ended_by_policy" // Hilde refused and ended the call (for example money demand, nobody to check with)
   | "caller_hung_up"
   | "completed" // verified call was connected and finished normally
+  | "not_answered" // verified call rang at the protected person's phone, nobody picked up
   | "error";
 
 export type Brain = "grok-voice" | "grok-text" | "scripted";

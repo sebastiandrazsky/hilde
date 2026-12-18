@@ -1,5 +1,59 @@
 # xAI Grok Voice Agent API (realtime WebSocket) - integration cheat sheet
 
+## Verification
+
+Adversarial pass, 18 Dec 2026, against the official docs. Checked every event `type`, JSON field, audio format id, voice id, URL, header and model id in this file.
+
+Sources read for the check:
+- [S2S], [REF], [EPH], [PROMPT], [MODEL], [RATE] pages in full (xai-docs MCP `get_doc_page`).
+- [WSJSON] fetched raw from https://docs.grok.com/voice-realtime.ws.json: all 9 client and 39 server message schemas plus examples.
+- https://docs.grok.com/tts-streaming.ws.json (streaming TTS messages).
+- Full docs text dump (xai-docs MCP `get_llms_txt`), grepped for every identifier, including a zero-hit check for names that must NOT exist.
+- [COOKBOOK] `xai/src/index.ts` fetched raw from GitHub.
+
+Verdict: **no invented event name, field or format id found.** Safe to code from. In-place changes are tagged `[V]`.
+
+The five high-risk items:
+
+| Item | Status | Exact names | Source |
+|---|---|---|---|
+| Audio delta | CONFIRMED | `response.output_audio.delta`, base64 in `delta` | [REF][WSJSON][S2S] |
+| Function call | CONFIRMED | `response.function_call_arguments.done` with `call_id`, `name`, `arguments` (JSON string). Same call also as `response.output_item.done` with `item.type: "function_call"` | [WSJSON][S2S] |
+| Audio formats | CONFIRMED | `audio.input.format.type` / `audio.output.format.type` = `audio/pcm` \| `audio/pcmu` \| `audio/pcma` \| `audio/opus`; `rate` for PCM only, default 24000 | [S2S][WSJSON] |
+| Caller transcript | Event and fields CONFIRMED; "on by default" NOT CONFIRMED | `conversation.item.input_audio_transcription.completed` with `item_id`, `transcript`, `content_index` | [REF][WSJSON] |
+| Tool result + resume | CONFIRMED | `conversation.item.create` with `item.type: "function_call_output"`, `call_id`, `output` (JSON string), then `response.create` | [S2S][WSJSON] |
+
+Zero hits anywhere in the docs (do not use): `pcm16` as a format id, `g711_ulaw`, `input_audio_format`, `output_audio_format`, `silence_duration_ms`, `prefix_padding_ms`, `semantic_vad`, `create_response`, `interrupt_response`, `response.audio_transcript.delta`, `response.cancelled`, `OpenAI-Beta` header. `tool_choice` exists only on the text APIs, on no voice page. `vad_threshold` exists only on the STT endpoints.
+
+Corrections made:
+1. Section 0 item 2: `response.audio.delta` is not "mentioned once". It appears 3 times as a prose alias (2x [S2S], 1x [WSJSON]) and is not a listed server event.
+2. Section 1: `conversation_id` query parameter is documented only in [S2S]; the [REF]/[WSJSON] lists hold exactly `call_id`, `model`, `reasoning.effort`.
+3. Section 2: realtime default voice `eve` is stated only in [TTS] and the voice overview page, not in [S2S]/[WSJSON]. Set `voice` explicitly.
+4. Section 4 table: `arguments` is on `response.output_item.done` only, not on `.added` (`.added` has `call_id`, `name`).
+5. Section 4 table: `session.updated` is not the "same shape" as `session.created`: no `reasoning`, and no `audio` echo is documented.
+6. Section 4 table: `response.output_audio_transcript.done.transcript` is in the schema but absent from the docs example. Accumulate `.delta` as fallback.
+7. Section 4 table: `response.done` documents no `response.output`. Do not read function calls from it.
+8. Section 4: `audio_start_ms` / `audio_end_ms` on speech events are in the schema but absent from the examples. Treat as optional.
+9. Section 4: added the resumption naming inconsistency (`conversation.item.created` in [S2S] prose vs `conversation.item.added` in [REF]/[WSJSON]) and the MCP/DTMF events that exist but were not listed.
+10. Section 5: the flow list was labelled "verbatim" but is abridged.
+11. Section 7: X Search is priced "$5 / 1k posts, $10 / 1k profiles", not "$5 / 1k calls". Web Search is $5 / 1k calls.
+12. Section 8 code: sends `response.create` after each tool output. Docs require one `response.create` after ALL outputs when calls are parallel. Comment added.
+13. Section 10: `text.clear` / `audio.clear` are only in the [TTS] guide, not in [REF] or the streaming TTS schema.
+14. Section 0 item 1 and NOT CONFIRMED item 13: added evidence (both hosts are documented; `/v1/chat/completions` path is documented).
+
+Still NOT CONFIRMED after this pass (full list at the end of the file):
+- Which host accepts our `XAI_API_KEY` (`api.grok.com` vs `api.x.ai`). Needs one live connect.
+- Tool item shape: flat (2x [S2S], voice overview, [COOKBOOK]) vs nested `function: {...}` ([WSJSON] schema). Start flat.
+- `conversation.item.input_audio_transcription.completed` emitted without any transcription config.
+- Whether `response.audio.delta` is ever actually emitted.
+- Whether `transcript` is present on `response.output_audio_transcript.done`.
+- `conversation.item.created` vs `conversation.item.added` on session resumption.
+- `tool_choice`, VAD tuning, `temperature`, `max_output_tokens` on realtime: undocumented.
+- Behaviour while a `function_call_output` is outstanding; tool timeout.
+- Whether `session` in the client-secret request is honoured ([EPH] says no, [REF] and the TS SDK page say yes).
+- Channel count for `audio/pcm` (mono is only stated for Opus).
+- Everything not verifiable from docs: Austrian German quality, latency from Vienna, per-voice tone.
+
 Researched 18 Dec 2026, 12:37-12:50 CET, from the xai-docs MCP server plus the xAI cookbook.
 Target: Bun/TypeScript SERVER bridging browser mic audio to xAI and back.
 
@@ -19,8 +73,8 @@ Credentials: only by variable name (`XAI_API_KEY`). Nothing secret is in this fi
 
 ## 0. Read this first (things that differ from what you might assume)
 
-1. **Host name conflict.** Docs say `wss://api.grok.com/v1/realtime` everywhere [S2S][REF][WSJSON]. The cookbook code says `const API_URL = process.env.API_URL || "wss://api.x.ai/v1/realtime";` [COOKBOOK]. Both hosts answered HTTP 401 to an unauthenticated `GET /v1/models` at 12:43 today, so both are live. Which one accepts our key: **NOT CONFIRMED** (not tested with a key). Make the base URL an env var.
-2. **Event names are OpenAI GA style**: `response.output_audio.delta`, `response.output_audio_transcript.delta`, `conversation.item.added` [REF][WSJSON]. The session-parameter table mentions the beta alias once ("base64 in `response.output_audio.delta` / `response.audio.delta`") [S2S]. Handle both for audio to be safe. For text, docs say explicitly: `response.text.delta` and `response.output_text.delta` are the same, "Clients should handle both names" [REF].
+1. **Host name conflict.** Docs say `wss://api.grok.com/v1/realtime` everywhere [S2S][REF][WSJSON]. The cookbook code says `const API_URL = process.env.API_URL || "wss://api.x.ai/v1/realtime";` [COOKBOOK]. Both hosts answered HTTP 401 to an unauthenticated `GET /v1/models` at 12:43 today, so both are live. Which one accepts our key: **NOT CONFIRMED** (not tested with a key). Make the base URL an env var. [V] Both hosts are documented officially: the API reference overview (`developers/rest-api-reference/inference`) gives `https://api.grok.com` as the inference base URL including voice; `developers/sdk/typescript/configuration` gives the SDK default `baseURL` as `https://api.x.ai/v1`. No docs page says one is an alias of the other.
+2. **Event names are OpenAI GA style**: `response.output_audio.delta`, `response.output_audio_transcript.delta`, `conversation.item.added` [REF][WSJSON]. [V] `response.audio.delta` is NOT a listed server event in [REF]/[WSJSON]. It appears only as a prose alias ("base64 in `response.output_audio.delta` / `response.audio.delta`"): twice in [S2S] (session-parameter table, audio-transport table) and once in the [WSJSON] `audio.output.transport` description. Primary name is `response.output_audio.delta`. Handle both for audio to be safe; whether the alias is ever emitted is NOT CONFIRMED. For text, docs say explicitly: `response.text.delta` and `response.output_text.delta` are the same, "Clients should handle both names" [REF].
 3. **session.update is GA-shaped**: nested `audio.input.format.type: "audio/pcm"` + `rate`. There is no `input_audio_format: "pcm16"` / `g711_ulaw` identifier in the docs.
 4. **`tool_choice` is not documented for realtime.** It is absent from the `session.update` and `response.create` schemas [WSJSON]. Treat as NOT SUPPORTED / NOT CONFIRMED.
 5. **VAD tuning is not documented.** `turn_detection` has only `type` and `idle_timeout_ms` [S2S][WSJSON]. `threshold`, `silence_duration_ms`, `prefix_padding_ms`: NOT CONFIRMED.
@@ -38,7 +92,7 @@ wss://api.grok.com/v1/realtime?model=grok-voice-latest
 Query parameters [REF][WSJSON]:
 - `model` (optional, default `grok-voice-latest`), enum `grok-voice-latest` | `grok-voice-3.0` | `grok-voice-2.0`. `grok-voice-latest` is an alias for `grok-voice-3.0`; `grok-voice-2.0` is deprecated [S2S]. Can also be set as `session.model` in `session.update` [WSJSON].
 - `reasoning.effort` (optional, default `high`), enum `high` | `none`.
-- `conversation_id` (only for session resumption, see [S2S] "Session resumption").
+- `conversation_id` (only for session resumption). [V] Documented only in [S2S] "Session resumption" as `?conversation_id=<id>`; it is not in the [REF]/[WSJSON] query-parameter lists, which hold exactly `call_id`, `model`, `reasoning.effort`.
 - `call_id` (SIP only, not for us).
 
 Headers [WSJSON]:
@@ -55,7 +109,7 @@ const ws = new WebSocket("wss://api.grok.com/v1/realtime?model=grok-voice-latest
 });
 ```
 
-[COOKBOOK] additionally sends `'Content-Type': 'application/json'` on the upgrade; docs quick start does not. Not required per [WSJSON].
+[COOKBOOK] additionally sends `'Content-Type': 'application/json'` on the upgrade, and so does the server-side example in [EPH]; the [S2S] quick start does not. [WSJSON] lists only two headers: `Authorization` (required) and `Sec-WebSocket-Protocol` (optional). [V] Timing: [COOKBOOK] sends `session.update` after it receives `conversation.created`; the [S2S] quick start sends it on `open`. Both are documented.
 
 OpenAI SDK route is documented too [S2S]: `new OpenAI({ apiKey: process.env.XAI_API_KEY, baseURL: "https://api.grok.com/v1" })` then `new OpenAIRealtimeWS({ model: "grok-voice-latest" }, client)` from `openai/realtime/ws`.
 
@@ -110,7 +164,7 @@ All documented `session.*` fields [S2S][WSJSON]:
 | `model` | `grok-voice-latest` \| `grok-voice-3.0` \| `grok-voice-2.0` | Default `grok-voice-latest`. Also via `?model=`. |
 | `instructions` | string | System prompt. Recommended structure in section 6. |
 | `reasoning.effort` | `"high"` \| `"none"` | Default `"high"`. |
-| `voice` | string | Built-in voice id (lowercase) or custom voice id. Default `eve`. |
+| `voice` | string | Built-in voice id (lowercase) or custom voice id. Default `eve`: [V] stated only in [TTS] and the voice overview page ("`eve` is the default"); [S2S]/[WSJSON] state no realtime default, so always set `voice` explicitly. |
 | `turn_detection.type` | `"server_vad"` \| `null` | `"server_vad"` automatic; `null` = manual turns. [MODEL] calls `server_vad` "the default". |
 | `turn_detection.idle_timeout_ms` | number, optional | Default `null`. Server re-engages the user after this much silence following an assistant turn; emits `input_audio_buffer.timeout_triggered`; re-arms after every response. |
 | `audio.input.format.type` | `"audio/pcm"` \| `"audio/pcmu"` \| `"audio/pcma"` \| `"audio/opus"` | Default `audio/pcm`. |
@@ -185,9 +239,9 @@ Tool rules [PROMPT]: only name tools in `instructions` that are in `tools`; shor
 
 ### How we get the CALLER's speech as text
 
-- `conversation.item.input_audio_transcription.completed` carries the final transcript per user turn (payload in section 4). [COOKBOOK] listens for it without setting any transcription config, so it appears to be on by default. Docs do not state "on by default" in words: NOT CONFIRMED until we see it in a live session.
+- `conversation.item.input_audio_transcription.completed` carries the final transcript per user turn (payload in section 4). [COOKBOOK] listens for it without setting any transcription config, so it appears to be on by default. Docs do not state "on by default" in words: NOT CONFIRMED until we see it in a live session. [V] Supporting evidence: [REF] puts an explicit condition only on `.updated` ("Only sent when `audio.input.transcription.model` is set to `grok-transcribe`") and none on `.completed`; the [COOKBOOK] `session.update` carries no transcription config and still handles `.completed`. Fallback if it does not arrive: read the transcript from `conversation.item.added` (third bullet).
 - Interim captions: `conversation.item.input_audio_transcription.updated` (cumulative text, not a delta), "Only emitted when `audio.input.transcription.model` is set to `"grok-transcribe"`" [S2S].
-- `conversation.item.added` for a user turn also carries `item.content[0].transcript` (empty while the turn is in progress) [WSJSON].
+- `conversation.item.added` for a user turn (`item.role: "user"`, `item.content[0].type: "input_audio"`) also carries `item.content[0].transcript` ([V] "Empty while a spoken user turn is in progress", `null` when there is no transcript) [WSJSON]. Docs example: `{"event_id": "event_1920", "type": "conversation.item.added", "previous_item_id": "msg_002", "item": {"id": "msg_003", "object": "realtime.item", "type": "message", "status": "completed", "role": "user", "content": [{"type": "input_audio", "transcript": "hello how are you"}]}}`
 - Not emitted / unsupported: `...input_audio_transcription.failed`, `...input_audio_transcription.segment`, `...input_audio_transcription.delta` (renamed to `.updated`) [S2S].
 
 ## 3. Client events (exact `type` strings and payloads) [WSJSON]
@@ -258,9 +312,9 @@ Naming: **OpenAI GA naming** (`response.output_audio.delta`), not beta (`respons
 |---|---|
 | `session.created` | `session.{id,type,object,model,instructions,reasoning.effort,voice,modalities,turn_detection.type,tools,replace}` |
 | `conversation.created` | `conversation.{id,object}` |
-| `session.updated` | `session.{...}` same shape; echoes applied config |
-| `input_audio_buffer.speech_started` | `item_id`, `audio_start_ms`. Only with `server_vad`. |
-| `input_audio_buffer.speech_stopped` | `item_id`, `audio_end_ms`. Only with `server_vad`. |
+| `session.updated` | [V] `session.{id,type,object,model,instructions,voice,modalities,turn_detection.type,tools,replace}`. No `reasoning` and no `audio` echo is documented; the docs example echoes only `model`, `instructions`, `voice`, `replace`, `turn_detection`. Do not assert on an `audio` echo. |
+| `input_audio_buffer.speech_started` | `item_id`, `audio_start_ms`. Only with `server_vad`. [V] `audio_start_ms` is in the schema but not in the docs example: treat as optional. |
+| `input_audio_buffer.speech_stopped` | `item_id`, `audio_end_ms`. Only with `server_vad`. [V] `audio_end_ms` likewise optional. |
 | `input_audio_buffer.committed` | `previous_item_id`, `item_id` |
 | `input_audio_buffer.timeout_triggered` | `item_id`, `previous_item_id`, `audio_start_ms`, `audio_end_ms` |
 | `input_audio_buffer.cleared` | none |
@@ -270,16 +324,16 @@ Naming: **OpenAI GA naming** (`response.output_audio.delta`), not beta (`respons
 | `conversation.item.input_audio_transcription.completed` | `item_id`, `transcript`, `content_index` (always 0) |
 | `conversation.item.input_audio_transcription.updated` | `item_id`, `transcript` (cumulative) |
 | `response.created` | `response.{id,object,status,output,metadata}` |
-| `response.output_item.added` / `response.output_item.done` | `response_id`, `output_index`, `item` (message, or function_call with `call_id`, `name`, `arguments`) |
+| `response.output_item.added` / `response.output_item.done` | `response_id`, `output_index`, `item.{id,object,type,status}` plus: message (`role: "assistant"`, `content[]`) or function_call. [V] function_call item has `call_id`, `name` on `.added`; `arguments` (JSON string) exists only on `.done`. |
 | `response.content_part.added` / `.done` | `response_id`, `item_id`, `output_index`, `content_index`, `part.type` |
 | `response.output_audio.delta` | `response_id`, `item_id`, `output_index`, `content_index`, **`delta`** = base64 audio |
-| `response.output_audio.done` | `response_id`, `item_id` |
+| `response.output_audio.done` | `response_id`, `item_id`, `output_index`, `content_index` ([V] last two in schema, not in the example) |
 | `response.output_audio_transcript.delta` | `response_id`, `item_id`, `output_index`, `content_index`, `delta` (text) |
-| `response.output_audio_transcript.done` | same ids, `transcript` (complete text) |
+| `response.output_audio_transcript.done` | same ids, `transcript` (complete text). [V] `transcript` is in the [WSJSON] schema but missing from the docs example: accumulate the `.delta` events as fallback. |
 | `response.text.delta` / `response.output_text.delta` | same ids, `delta` (text modality) |
 | `response.function_call_arguments.delta` | `response_id`, `item_id`, `output_index`, `call_id`, `delta` |
 | `response.function_call_arguments.done` | `response_id`, `item_id`, `output_index`, **`call_id`**, **`name`**, **`arguments`** (JSON string) |
-| `response.done` | `response.{id,object,status,metadata}`; `status`: `completed` \| `cancelled` \| `incomplete` |
+| `response.done` | `response.{id,object,status,metadata}`; `status`: `completed` \| `cancelled` \| `incomplete`. [V] No `response.output` is documented here (only on `response.created`): do not read function calls from `response.done`, use `response.function_call_arguments.done`. `metadata` is `null` for VAD-triggered responses. |
 | `error` | `error.{type,code,message,param,event_id}`. "Most errors are recoverable, and the session stays open." |
 
 Verbatim examples [WSJSON]:
@@ -301,7 +355,11 @@ Verbatim examples [WSJSON]:
 
 Documented message order for one turn [REF]: `response.created` > `response.output_item.added` > `response.content_part.added` > `response.output_audio.delta` > `response.output_audio_transcript.delta` > `response.output_audio.done` > `response.output_audio_transcript.done` > `response.content_part.done` > `response.output_item.done` > `response.done`.
 
-Not emitted / unsupported server events [S2S]: `conversation.item.done`, `conversation.item.retrieved`, `rate_limits.updated`, transcription `.failed` / `.segment`. `output_audio_buffer.started/stopped/cleared` and DTMF are SIP only.
+Not emitted / unsupported server events [S2S]: `conversation.item.done`, `conversation.item.retrieved`, `rate_limits.updated`, transcription `.failed` / `.segment`. `output_audio_buffer.started/stopped/cleared` and DTMF (`input_audio_buffer.dtmf_event_received`) are SIP only.
+
+[V] Also in the [REF]/[WSJSON] server list, not needed by us (only with `mcp` tools): `mcp_list_tools.in_progress`, `mcp_list_tools.completed`, `mcp_list_tools.failed`, `response.mcp_call_arguments.delta`, `response.mcp_call_arguments.done`, `response.mcp_call.in_progress`, `response.mcp_call.completed`. Ignore unknown event types instead of throwing.
+
+[V] Naming inconsistency inside the docs: [S2S] "Session resumption" says replayed turns are "echoed back as `conversation.item.created` events"; [REF]/[WSJSON] list only `conversation.item.added`. Only matters if we use `resumption`; then handle both. Which one is emitted: NOT CONFIRMED.
 
 Interruption (barge-in) for a browser bridge:
 - With `server_vad`, "interruptions are automatic" [REF]. The server does not know what the browser has already played. On `input_audio_buffer.speech_started`, tell the browser to drop its queued playback ([COOKBOOK] sends a Twilio `clear` at that point). INFERRED for our browser path.
@@ -310,7 +368,7 @@ Interruption (barge-in) for a browser bridge:
 
 ## 5. Function calling end to end [S2S]
 
-Flow, verbatim:
+Flow ([V] abridged from [S2S] "Function call flow"; event names are verbatim):
 1. "Agent decides to call a function -> sends `response.function_call_arguments.done` event"
 2. "Your code executes the function"
 3. "Send result back to agent -> sends `conversation.item.create` with the function output"
@@ -385,7 +443,7 @@ Billing note: every client `conversation.item.create` except `function_call_outp
 | Max session duration | 120 minutes | [MODEL] |
 | Region | us-east-1 | [MODEL] |
 | Resumption cache | dropped after 30 min inactivity | [S2S] |
-| Web/X search tool calls | $5 / 1k calls (if we enable them) | [PRICE] |
+| Web/X search tools | [V] Web Search `web_search`: $5 / 1k calls. X Search `x_search`: "$5 / 1k posts, $10 / 1k profiles". Only if we enable them. | [PRICE] |
 
 Latency:
 - Only claim in docs: "sub-second latency" (voice overview page). No numbers for time-to-first-audio. NOT CONFIRMED for EU clients.
@@ -497,6 +555,9 @@ ws.on("message", async (data) => {
         },
       }));
       // Docs: wait until current audio playback is (nearly) done, then:
+      // [V] CAVEAT: this sends response.create once per tool call. Docs [S2S] "Parallel tool calling":
+      // if several response.function_call_arguments.done arrive in one response, send ALL
+      // function_call_output items first, then exactly ONE response.create (e.g. on response.done).
       ws.send(JSON.stringify({ type: "response.create" }));
       break;
     }
@@ -609,7 +670,7 @@ curl -X POST https://api.grok.com/v1/tts \
   `codec`: `mp3` | `wav` | `pcm` | `mulaw` | `alaw`. `sample_rate`: 8000, 16000, 22050, 24000, 44100, 48000. `bit_rate` (MP3 only): 32000, 64000, 96000, 128000, 192000. Browsers cannot play raw `pcm`/`mulaw`/`alaw` through `<audio>`; use `mp3` or `wav`.
 - With `with_timestamps: true` the response becomes JSON: `{ "audio": "<base64>", "content_type": "audio/mpeg", "duration": 0.92, "audio_timestamps": {...} }`.
 - Speech tags in `text`: inline `[pause]`, `[long-pause]`, `[laugh]`, `[sigh]`, ...; wrapping `<slow>`, `<soft>`, `<whisper>`, `<emphasis>`, ... [REF].
-- Streaming TTS: `wss://api.grok.com/v1/tts?language=en&voice=eve&codec=mp3&sample_rate=24000&bit_rate=128000` with `Authorization: Bearer $XAI_API_KEY`. Client: `{"type": "text.delta", "delta": "..."}`, `{"type": "text.done"}`, `{"type": "text.clear"}`. Server: `{"type": "audio.delta", "delta": "<base64-encoded audio bytes>"}`, `{"type": "audio.done", "trace_id": "uuid"}`, `{"type": "audio.clear"}`, `{"type": "error", "message": "description"}`. Connection stays open for more utterances.
+- Streaming TTS: `wss://api.grok.com/v1/tts?language=en&voice=eve&codec=mp3&sample_rate=24000&bit_rate=128000` with `Authorization: Bearer $XAI_API_KEY`. Client: `{"type": "text.delta", "delta": "..."}`, `{"type": "text.done"}`, `{"type": "text.clear"}`. Server: `{"type": "audio.delta", "delta": "<base64-encoded audio bytes>"}`, `{"type": "audio.done", "trace_id": "uuid"}`, `{"type": "audio.clear"}`, `{"type": "error", "message": "description"}`. Connection stays open for more utterances. [V] `text.clear` / `audio.clear` are documented only in the [TTS] guide; [REF] and https://docs.grok.com/tts-streaming.ws.json list only `text.delta`, `text.done` (client) and `audio.delta`, `audio.done`, `error` (server).
 - Price: $15.00 / 1M chars [PRICE]. Limits: TTS RPS T0 50; WS concurrent sessions "50 per team" in [TTS] vs T0: 100 in [RATE] (conflict, irrelevant at our scale). Errors: 400 bad request, 401, 404 unknown `voice_id`, 429, 500/503 retry.
 
 ## NOT CONFIRMED list (test or ask a mentor)
@@ -626,5 +687,10 @@ curl -X POST https://api.grok.com/v1/tts \
 10. Per-voice tone, gender and German quality (docs voice table not readable through the MCP).
 11. Whether `session` in the client-secret request is honoured.
 12. Fastest text model in practice (`grok-4.3` effort none vs `grok-4.7` effort low).
-13. `/v1/chat/completions` path: not read directly; only implied by the OpenAI SDK examples.
+13. [V] RESOLVED: `/v1/chat/completions` is documented (`developers/rest-api-reference/inference/chat-completions`; [FC] calls it "the legacy Chat Completions API"). Its forced-tool shape differs from Responses: `{"type": "function", "function": {"name": "..."}}`; "Each endpoint rejects the other's shape" [FC].
 14. Bun's built-in `WebSocket` with a `headers` option: Bun-specific, not in xAI docs. The `ws` package is the documented path.
+15. [V] Whether `response.audio.delta` (prose alias) is ever emitted. Only `response.output_audio.delta` is a listed event.
+16. [V] Whether `transcript` is present on `response.output_audio_transcript.done` (schema yes, docs example no).
+17. [V] `conversation.item.created` ([S2S] resumption prose) vs `conversation.item.added` ([REF]/[WSJSON]) on resumption replay.
+18. [V] Realtime default voice when `voice` is omitted (`eve` is stated only in [TTS] and the voice overview page).
+19. [V] Channel count for `audio/pcm` (mono is stated only for Opus).

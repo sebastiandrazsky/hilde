@@ -1,0 +1,624 @@
+/**
+ * Hilde server: HTTP API, WebSocket hub, static front end. One Bun process, state in memory.
+ * Contract: vault/spec/interfaces.md and shared/protocol.ts.
+ */
+import { timingSafeEqual } from "node:crypto";
+import { existsSync } from "node:fs";
+import { join, normalize } from "node:path";
+import type { ServerWebSocket } from "bun";
+import type { ClientMsg, ErrorCode, HealthResponse, Lang, ServerMsg } from "../shared/protocol";
+import type { BrainHost, BrainSession } from "./agent/brain";
+import { GrokRealtimeBrain } from "./agent/grok-realtime";
+import { GrokTextBrain } from "./agent/grok-text";
+import { ScriptedBrain } from "./agent/scripted";
+import { Approvals, HTTP_STATUS } from "./approvals";
+import { CallController } from "./calls";
+import { randomId, seal, unseal } from "./crypto";
+import { type Call, type Household, STAGE_HOUSEHOLD_ID, Store } from "./state";
+
+const PORT = Number(process.env.PORT ?? 3000);
+const XAI_KEY = process.env.XAI_API_KEY || "";
+const FORCE_BRAIN = process.env.HILDE_FORCE_BRAIN || "";
+const ADMIN_CODE = process.env.HILDE_STAGE_ADMIN_CODE || "";
+const COMMIT = process.env.RAILWAY_GIT_COMMIT_SHA || process.env.HILDE_COMMIT || "dev";
+const PUBLIC_ORIGIN = process.env.HILDE_PUBLIC_ORIGIN || "";
+const MAX_VOICE_SESSIONS = Number(process.env.HILDE_MAX_VOICE ?? 6);
+const WEB_DIR = join(import.meta.dir, "..", "dist", "web");
+
+let SECRET = process.env.HILDE_SERVER_SECRET || "";
+if (!SECRET) {
+  SECRET = randomId(48);
+  console.warn("[hilde] HILDE_SERVER_SECRET is not set: using a random secret. Enrolled devices will have to enroll again after a restart.");
+}
+
+const store = new Store();
+const approvals = new Approvals(store, SECRET);
+const controllers = new Map<string, CallController>();
+
+/* ----------------------------------------------------------------------------------------------
+ * Sockets
+ * -------------------------------------------------------------------------------------------- */
+
+interface SocketData {
+  kind: "observer" | "caller" | "family";
+  role: "owner" | "stage" | "oma" | "caller" | "family";
+  householdId: string | null;
+  callId?: string;
+  memberId?: string;
+  authed: boolean;
+  nonce?: string;
+  cert?: string;
+  origin: string;
+}
+type WS = ServerWebSocket<SocketData>;
+
+const socketsByHousehold = new Map<string, Set<WS>>();
+const callerSockets = new Map<string, WS>();
+
+function register(ws: WS) {
+  const hh = ws.data.householdId;
+  if (!hh) return;
+  let set = socketsByHousehold.get(hh);
+  if (!set) socketsByHousehold.set(hh, (set = new Set()));
+  set.add(ws);
+}
+
+function onlineMembers(householdId: string): Set<string> {
+  const out = new Set<string>();
+  for (const ws of socketsByHousehold.get(householdId) ?? []) {
+    if (ws.data.role === "family" && ws.data.authed && ws.data.memberId) out.add(ws.data.memberId);
+  }
+  return out;
+}
+
+function send(ws: WS, msg: ServerMsg) {
+  try {
+    ws.send(JSON.stringify(msg));
+  } catch {
+    /* socket already gone */
+  }
+}
+
+function sendError(ws: WS, code: ErrorCode, message: string) {
+  send(ws, { type: "error", code, message });
+}
+
+function pushView(ws: WS) {
+  const d = ws.data;
+  if (d.role === "caller") {
+    const call = d.callId ? store.calls.get(d.callId) : undefined;
+    if (call) send(ws, { type: "view", view: store.callerView(call) });
+    return;
+  }
+  const h = d.householdId ? store.households.get(d.householdId) : undefined;
+  if (!h) return;
+  const online = onlineMembers(h.id);
+  const env = { origin: PUBLIC_ORIGIN || d.origin, voiceReady: !!XAI_KEY };
+  if (d.role === "stage") send(ws, { type: "view", view: store.stageView(h, online, env) });
+  else if (d.role === "owner") send(ws, { type: "view", view: store.ownerView(h, online, env) });
+  else if (d.role === "oma") send(ws, { type: "view", view: store.omaView(h, online) });
+  else if (d.role === "family" && d.authed && d.memberId) {
+    const me = store.member(h, d.memberId);
+    if (me) send(ws, { type: "view", view: store.familyView(h, me, online) });
+  }
+}
+
+// Views are pushed at most every 60 ms per household, so a burst of transcript updates becomes one snapshot.
+const dirty = new Set<string>();
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+store.onChange = (householdId) => {
+  dirty.add(householdId);
+  if (!flushTimer) flushTimer = setTimeout(flush, 60);
+};
+function flush() {
+  flushTimer = null;
+  const ids = [...dirty];
+  dirty.clear();
+  for (const id of ids) {
+    for (const ws of socketsByHousehold.get(id) ?? []) pushView(ws);
+    // caller sockets live under their own key: they get the caller view only
+    for (const ws of socketsByHousehold.get(`caller:${id}`) ?? []) pushView(ws);
+  }
+}
+
+/* ----------------------------------------------------------------------------------------------
+ * Calls
+ * -------------------------------------------------------------------------------------------- */
+
+let voiceSessions = 0;
+
+function makeBrain(h: Household, call: Call, host: BrainHost): BrainSession {
+  if (call.brain === "grok-voice") {
+    voiceSessions++;
+    const names = h.members.map((m) => m.name.split(" ")[0]!);
+    return new GrokRealtimeBrain(host, XAI_KEY, [...names, "Oma", "Kaution", "Polizei", "Euro"]);
+  }
+  if (call.brain === "grok-text") return new GrokTextBrain(host, XAI_KEY);
+  return new ScriptedBrain(host);
+}
+
+function controllerEnv(h: Household) {
+  return {
+    store,
+    isMemberOnline: (householdId: string, memberId: string) => onlineMembers(householdId).has(memberId),
+    sendAudioToCaller: (callId: string, pcm: Uint8Array) => {
+      const ws = callerSockets.get(callId);
+      if (ws) {
+        try {
+          ws.sendBinary(pcm);
+        } catch {
+          /* socket already gone */
+        }
+      }
+    },
+    sendToCaller: (callId: string, msg: ServerMsg) => {
+      const ws = callerSockets.get(callId);
+      if (ws) send(ws, msg);
+    },
+    releaseCaller: (callId: string) => {
+      const ws = callerSockets.get(callId);
+      // leave the socket open briefly so the final view and the last audio arrive
+      if (ws) setTimeout(() => ws.close(1000, "call ended"), 1500);
+    },
+    makeBrain: (call: Call, host: BrainHost) => makeBrain(h, call, host),
+    onEnded: (call: Call) => {
+      if (call.brain === "grok-voice") voiceSessions = Math.max(0, voiceSessions - 1);
+      // the controller is kept for five minutes so late messages get a clean answer, then dropped
+      setTimeout(() => controllers.delete(call.id), 5 * 60 * 1000);
+    },
+  };
+}
+
+/* ----------------------------------------------------------------------------------------------
+ * HTTP helpers
+ * -------------------------------------------------------------------------------------------- */
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+const err = (code: ErrorCode, message: string, status = HTTP_STATUS[code]) => json({ error: code, message }, status);
+
+async function readBody(req: Request): Promise<Record<string, unknown>> {
+  try {
+    const text = await req.text();
+    if (text.length > 64_000) return {};
+    const v = text ? JSON.parse(text) : {};
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+interface SessionPayload extends Record<string, unknown> {
+  t: "session";
+  hh: string;
+  role: "owner" | "stage" | "oma";
+  exp: number;
+}
+function sessionToken(hh: string, role: SessionPayload["role"], ttlMs = 12 * 60 * 60 * 1000): string {
+  return seal(SECRET, { t: "session", hh, role, exp: Date.now() + ttlMs } satisfies SessionPayload);
+}
+function readSession(token: unknown): SessionPayload | null {
+  const p = unseal<SessionPayload>(SECRET, token);
+  if (!p || p.t !== "session" || !store.households.has(p.hh)) return null;
+  return p;
+}
+function ownerOf(req: Request): Household | null {
+  const auth = req.headers.get("authorization") ?? "";
+  const p = readSession(auth.startsWith("Bearer ") ? auth.slice(7) : "");
+  return p && p.role === "owner" ? (store.households.get(p.hh) ?? null) : null;
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+// Small fixed-window rate limiter, per client address and bucket.
+const hits = new Map<string, { n: number; reset: number }>();
+function limited(ip: string, bucket: string, max: number, windowMs = 60_000): boolean {
+  const key = `${bucket}:${ip}`;
+  const now = Date.now();
+  const rec = hits.get(key);
+  if (!rec || rec.reset < now) {
+    hits.set(key, { n: 1, reset: now + windowMs });
+    if (hits.size > 5000) for (const [k, v] of hits) if (v.reset < now) hits.delete(k);
+    return false;
+  }
+  return ++rec.n > max;
+}
+const LIMIT_SCALE = Number(process.env.HILDE_RATE_SCALE ?? 1);
+
+function originOf(req: Request, url: URL): string {
+  if (PUBLIC_ORIGIN) return PUBLIC_ORIGIN;
+  const proto = req.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? url.host;
+  return `${proto}://${host}`;
+}
+
+/* ----------------------------------------------------------------------------------------------
+ * API
+ * -------------------------------------------------------------------------------------------- */
+
+async function api(req: Request, url: URL, ip: string): Promise<Response> {
+  const path = url.pathname;
+  const method = req.method;
+  const origin = originOf(req, url);
+
+  if (path === "/api/health" && method === "GET") {
+    const body: HealthResponse = { ok: true, version: "0.1.0", commit: COMMIT, voiceReady: !!XAI_KEY, textReady: !!XAI_KEY, now: Date.now() };
+    return json(body);
+  }
+
+  if (path === "/api/sandbox" && method === "POST") {
+    if (limited(ip, "sandbox", 30 * LIMIT_SCALE)) return err("rate_limited", "Too many practice households from this address. Try again in a minute.");
+    const body = await readBody(req);
+    try {
+      const h = store.createSandbox({ verificationTtlMs: typeof body.verificationTtlMs === "number" ? body.verificationTtlMs : undefined });
+      return json({
+        household: store.householdPublic(h, new Set()),
+        ownerToken: sessionToken(h.id, "owner", 6 * 60 * 60 * 1000),
+        stageToken: sessionToken(h.id, "stage", 6 * 60 * 60 * 1000),
+        omaToken: sessionToken(h.id, "oma", 6 * 60 * 60 * 1000),
+      });
+    } catch {
+      return err("rate_limited", "The server is full of practice households right now. Try again shortly.");
+    }
+  }
+
+  if (path === "/api/owner/login" && method === "POST") {
+    if (limited(ip, "login", 8 * LIMIT_SCALE)) return err("rate_limited", "Too many attempts. Wait a minute.");
+    const body = await readBody(req);
+    if (!ADMIN_CODE || typeof body.adminCode !== "string" || !safeEqual(body.adminCode, ADMIN_CODE)) return err("unauthorized", "Wrong admin code.");
+    const h = store.households.get(STAGE_HOUSEHOLD_ID)!;
+    return json({ ownerToken: sessionToken(h.id, "owner"), household: store.householdPublic(h, onlineMembers(h.id)) });
+  }
+
+  if (path.startsWith("/api/owner/")) {
+    const h = ownerOf(req);
+    if (!h) return err("unauthorized", "An owner token is required.");
+
+    if (path === "/api/owner/invite" && method === "POST") {
+      const body = await readBody(req);
+      const r = approvals.createInvite(h, body.memberId);
+      if (!r.ok) return err(r.error, r.message);
+      return json({ invite: r.value.invite, expiresAt: r.value.expiresAt, url: `${origin}/family#invite=${r.value.invite}` });
+    }
+    if (path === "/api/owner/token" && method === "POST") {
+      const body = await readBody(req);
+      if (body.role !== "stage" && body.role !== "oma") return err("bad_request", 'role must be "stage" or "oma".');
+      const token = sessionToken(h.id, body.role);
+      return json({ token, url: `${origin}/${body.role}#t=${token}` });
+    }
+    if (path === "/api/owner/household" && method === "GET") {
+      return json({ household: store.householdPublic(h, onlineMembers(h.id)), activeCallId: h.activeCallId });
+    }
+    const m = /^\/api\/owner\/calls\/([A-Za-z0-9_-]{1,64})$/.exec(path);
+    if (m && method === "GET") {
+      const call = store.calls.get(m[1]!);
+      if (!call || call.householdId !== h.id) return err("not_found", "No such call in this household.");
+      return json({ call: store.callView(h, call), stateHistory: call.stateHistory });
+    }
+    return err("not_found", "No such owner endpoint.");
+  }
+
+  if (path === "/api/enroll" && method === "POST") {
+    if (limited(ip, "enroll", 30 * LIMIT_SCALE)) return err("rate_limited", "Too many attempts. Wait a minute.");
+    const body = await readBody(req);
+    const r = await approvals.enroll(body);
+    if (!r.ok) return err(r.error, r.message);
+    const { household: h, member, cert } = r.value;
+    return json({ cert, member: store.memberPublic(member, false), household: store.householdPublic(h, onlineMembers(h.id)) });
+  }
+
+  // public: what a caller page needs before dialling
+  const lineMatch = /^\/api\/line\/([A-Za-z0-9]{1,12})$/.exec(path);
+  if (lineMatch && method === "GET") {
+    const h = store.householdByLine(lineMatch[1]);
+    if (!h) return err("not_found", "This line does not exist.");
+    return json({ line: h.line, protectedName: h.protectedName, busy: !!h.activeCallId, voiceReady: !!XAI_KEY && voiceSessions < MAX_VOICE_SESSIONS });
+  }
+
+  if (path === "/api/calls" && method === "POST") {
+    if (limited(ip, "calls", 40 * LIMIT_SCALE)) return err("rate_limited", "Too many calls from this address. Wait a minute.");
+    const body = await readBody(req);
+    const h = store.householdByLine(body.line);
+    if (!h) return err("not_found", "This line does not exist.");
+    if (h.activeCallId) return err("bad_request", "The line is busy: Hilde is already on a call.", 409);
+    const mode = body.mode === "voice" ? "voice" : "text";
+    const lang: Lang = body.lang === "en" ? "en" : "de";
+    let brain: Call["brain"];
+    if (mode === "voice") {
+      if (!XAI_KEY) return err("voice_unavailable", "The voice engine is not configured. Use a text call.");
+      if (voiceSessions >= MAX_VOICE_SESSIONS) return err("voice_unavailable", "All voice lines are in use. Try again in a moment, or use a text call.");
+      brain = "grok-voice";
+    } else if (!XAI_KEY || FORCE_BRAIN === "scripted" || (body.brain === "scripted" && h.kind === "sandbox")) {
+      brain = "scripted";
+    } else {
+      brain = "grok-text";
+    }
+    const callerId = typeof body.callerId === "string" && body.callerId.trim() ? body.callerId.trim().slice(0, 32) : null;
+    const call = store.startCall(h, { callerId, mode, brain, lang });
+    const controller = new CallController(controllerEnv(h), h, call);
+    controllers.set(call.id, controller);
+    try {
+      await controller.start();
+    } catch {
+      return err("voice_unavailable", "The voice engine could not be reached. Use a text call.");
+    }
+    return json({ callId: call.id, callToken: call.token, shortId: call.shortId });
+  }
+
+  const callMatch = /^\/api\/calls\/([A-Za-z0-9_-]{1,64})\/(text|hangup)$/.exec(path);
+  if (callMatch && method === "POST") {
+    const body = await readBody(req);
+    const call = store.calls.get(callMatch[1]!);
+    if (!call || typeof body.callToken !== "string" || !safeEqual(body.callToken, call.token)) return err("unauthorized", "Unknown call or wrong call token.");
+    const controller = controllers.get(call.id);
+    if (callMatch[2] === "hangup") {
+      controller?.callerHangup();
+      return json({ ok: true });
+    }
+    if (typeof body.text !== "string" || !body.text.trim()) return err("bad_request", "text is required.");
+    if (!controller) return json({ reply: "", phase: "ended" });
+    return json(await controller.callerSays(body.text));
+  }
+
+  const decisionMatch = /^\/api\/verify\/([^/]{1,200})\/decision$/.exec(path);
+  if (decisionMatch && method === "POST") {
+    if (limited(ip, "decide", 120 * LIMIT_SCALE)) return err("rate_limited", "Too many attempts. Wait a minute.");
+    const body = await readBody(req);
+    let requestId = decisionMatch[1]!;
+    try {
+      requestId = decodeURIComponent(requestId);
+    } catch {
+      /* keep the raw value: it will simply not be found */
+    }
+    return decisionResponse(await decide(requestId, body));
+  }
+
+  return err("not_found", "No such endpoint.");
+}
+
+/** Shared by the HTTP endpoint and the socket message. */
+async function decide(requestId: unknown, body: { cert?: unknown; decision?: unknown; signature?: unknown }) {
+  const r = await approvals.decide(requestId, body);
+  if (!r.ok) return r;
+  const controller = controllers.get(r.value.callId);
+  if (!controller) return { ok: false as const, error: "not_pending" as ErrorCode, message: "This call is no longer open." };
+  // not awaited: the verdict sentence takes seconds to speak, the decision is already final
+  void controller.onApproval(r.value).catch((e) => console.error("[hilde] onApproval failed:", e));
+  return { ok: true as const, value: { status: r.value.decision === "confirm" ? ("confirmed" as const) : ("denied" as const) } };
+}
+
+function decisionResponse(r: Awaited<ReturnType<typeof decide>>): Response {
+  return r.ok ? json({ ok: true, status: r.value.status }) : err(r.error, r.message);
+}
+
+/* ----------------------------------------------------------------------------------------------
+ * Static files
+ * -------------------------------------------------------------------------------------------- */
+
+const hasWeb = existsSync(join(WEB_DIR, "index.html"));
+
+async function serveStatic(url: URL): Promise<Response> {
+  if (!hasWeb) return new Response("Hilde server is running. The web client has not been built (run: bun run build).", { status: 200 });
+  const rel = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
+  const file = Bun.file(join(WEB_DIR, rel));
+  if (rel !== "/" && !rel.endsWith("/") && (await file.exists())) {
+    const immutable = rel.startsWith("/assets/");
+    return new Response(file, { headers: { "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache" } });
+  }
+  return new Response(Bun.file(join(WEB_DIR, "index.html")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+}
+
+/* ----------------------------------------------------------------------------------------------
+ * Server
+ * -------------------------------------------------------------------------------------------- */
+
+const server = Bun.serve<SocketData, never>({
+  port: PORT,
+  hostname: "0.0.0.0",
+  idleTimeout: 120,
+
+  async fetch(req, srv) {
+    const url = new URL(req.url);
+    const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim() || srv.requestIP(req)?.address || "unknown";
+
+    if (url.pathname === "/health") return new Response("ok");
+
+    if (url.pathname === "/ws") {
+      const origin = originOf(req, url);
+      let data: SocketData | null = null;
+      const token = url.searchParams.get("token");
+      const callId = url.searchParams.get("call");
+      if (token) {
+        const p = readSession(token);
+        if (p) data = { kind: "observer", role: p.role, householdId: p.hh, authed: true, origin };
+      } else if (callId) {
+        const call = store.calls.get(callId);
+        const ct = url.searchParams.get("callToken") ?? "";
+        if (call && safeEqual(ct, call.token)) data = { kind: "caller", role: "caller", householdId: null, callId: call.id, authed: true, origin };
+      } else if (url.searchParams.get("role") === "family") {
+        data = { kind: "family", role: "family", householdId: null, authed: false, origin };
+      }
+      if (!data) return err("unauthorized", "A valid token is required to open a socket.");
+      if (srv.upgrade(req, { data })) return undefined as unknown as Response;
+      return err("bad_request", "WebSocket upgrade failed.");
+    }
+
+    if (url.pathname.startsWith("/api/")) {
+      try {
+        return await api(req, url, ip);
+      } catch (e) {
+        console.error("[hilde] api error:", e);
+        return err("internal", "Something went wrong on the server.");
+      }
+    }
+    return serveStatic(url);
+  },
+
+  websocket: {
+    idleTimeout: 120,
+    maxPayloadLength: 512 * 1024,
+    sendPings: true,
+
+    open(ws) {
+      const d = ws.data;
+      if (d.kind === "observer") {
+        register(ws);
+        pushView(ws);
+      } else if (d.kind === "caller" && d.callId) {
+        // one socket per call: a newer one replaces the older
+        const old = callerSockets.get(d.callId);
+        if (old && old !== ws) old.close(1000, "replaced");
+        callerSockets.set(d.callId, ws);
+        const call = store.calls.get(d.callId);
+        if (call) {
+          // caller sockets are grouped under a private key so household broadcasts never reach them
+          const key = `caller:${call.householdId}`;
+          let set = socketsByHousehold.get(key);
+          if (!set) socketsByHousehold.set(key, (set = new Set()));
+          set.add(ws);
+        }
+        pushView(ws);
+        controllers.get(d.callId)?.callerAttached();
+      }
+    },
+
+    async message(ws, raw) {
+      const d = ws.data;
+
+      // ---- binary: audio ----
+      if (typeof raw !== "string") {
+        const bytes = new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
+        if (d.kind === "caller" && d.callId) {
+          const call = store.calls.get(d.callId);
+          if (!call) return;
+          if (call.state === "connected") {
+            // bridge: caller -> the protected person's phone
+            for (const o of socketsByHousehold.get(call.householdId) ?? []) if (o.data.role === "oma") o.sendBinary(bytes);
+          } else if (call.state === "screening" || call.state === "verifying") {
+            controllers.get(call.id)?.callerAudio(bytes);
+          }
+        } else if (d.role === "oma" && d.householdId) {
+          const h = store.households.get(d.householdId);
+          const call = h?.activeCallId ? store.calls.get(h.activeCallId) : undefined;
+          // bridge: protected person -> caller, only on a connected (approved) call
+          if (call && call.state === "connected") callerSockets.get(call.id)?.sendBinary(bytes);
+        }
+        return;
+      }
+
+      // ---- text: JSON control ----
+      if (raw.length > 16_000) return;
+      let msg: ClientMsg;
+      try {
+        msg = JSON.parse(raw);
+      } catch {
+        return;
+      }
+      if (!msg || typeof msg !== "object" || typeof (msg as { type?: unknown }).type !== "string") return;
+      if (msg.type === "ping") return send(ws, { type: "pong" });
+
+      // A caller can talk and hang up. Everything else from a caller socket is ignored and noted.
+      if (d.kind === "caller") {
+        const controller = d.callId ? controllers.get(d.callId) : undefined;
+        if (!controller) return;
+        if (msg.type === "caller.text") {
+          if (typeof msg.text === "string" && msg.text.trim()) {
+            await controller.callerSays(msg.text);
+            pushView(ws);
+          }
+        } else if (msg.type === "caller.hangup") {
+          controller.callerHangup();
+          pushView(ws);
+        } else {
+          controller.callerViolation(msg.type);
+        }
+        return;
+      }
+
+      if (d.kind === "family") {
+        if (msg.type === "family.hello") {
+          const dev = approvals.resolveDevice(msg.cert);
+          if (!dev) return sendError(ws, "unknown_device", "This phone is not enrolled.");
+          d.cert = String(msg.cert);
+          d.nonce = randomId(24);
+          return send(ws, { type: "family.challenge", nonce: d.nonce });
+        }
+        if (msg.type === "family.auth") {
+          if (!d.cert || !d.nonce) return sendError(ws, "unauthorized", "Say hello first.");
+          const nonce = d.nonce;
+          d.nonce = undefined; // a nonce works once
+          const who = await approvals.checkDeviceAuth(d.cert, nonce, msg.signature);
+          if (!who) return sendError(ws, "bad_signature", "This phone could not prove its key.");
+          d.authed = true;
+          d.householdId = who.household.id;
+          d.memberId = who.member.id;
+          register(ws);
+          send(ws, { type: "family.ready", memberId: who.member.id });
+          // a request that was waiting for this member has now reached a phone
+          const active = who.household.activeCallId ? controllers.get(who.household.activeCallId) : undefined;
+          const pending = active?.pendingRequestFor(who.member.id);
+          if (active && pending) active.markDelivered(pending);
+          store.changed(who.household.id);
+          return;
+        }
+        if (msg.type === "verify.decision") {
+          if (!d.authed || !d.cert) return sendError(ws, "unauthorized", "This socket has not proven a device key.");
+          const r = await decide(msg.requestId, { cert: d.cert, decision: msg.decision, signature: msg.signature });
+          if (!r.ok) sendError(ws, r.error, r.message);
+          return;
+        }
+        return;
+      }
+
+      // observers
+      const h = d.householdId ? store.households.get(d.householdId) : undefined;
+      if (!h) return;
+      const active = h.activeCallId ? controllers.get(h.activeCallId) : undefined;
+      if (d.role === "oma") {
+        if (msg.type === "oma.answer" && active && active.call.id === msg.callId) active.omaAnswer();
+        else if (msg.type === "oma.hangup" && active && active.call.id === msg.callId) active.omaHangup();
+        return;
+      }
+      if (d.role === "owner" && msg.type === "owner.reset") {
+        active?.endByPolicy("The household owner reset the line");
+        h.alerts = [];
+        h.messages = [];
+        h.lastNotice = undefined;
+        for (const id of h.callIds.splice(0)) {
+          if (id === h.activeCallId) {
+            h.callIds.push(id);
+            continue;
+          }
+          store.calls.delete(id);
+        }
+        store.changed(h.id);
+      }
+      // stage sockets are read-only
+    },
+
+    close(ws) {
+      const d = ws.data;
+      for (const set of socketsByHousehold.values()) set.delete(ws);
+      if (d.kind === "caller" && d.callId && callerSockets.get(d.callId) === ws) {
+        callerSockets.delete(d.callId);
+        const call = store.calls.get(d.callId);
+        // a voice caller whose line dropped has hung up; a text caller may come back over HTTP
+        if (call && call.mode === "voice" && call.state !== "ended") {
+          const id = d.callId;
+          setTimeout(() => {
+            if (!callerSockets.has(id)) controllers.get(id)?.callerHangup();
+          }, 8000);
+        }
+      }
+      if (d.role === "family" && d.householdId) store.changed(d.householdId);
+    },
+  },
+});
+
+console.log(`[hilde] listening on :${server.port}  voice=${XAI_KEY ? "ready" : "no key"}  web=${hasWeb ? "built" : "not built"}  commit=${COMMIT}`);
+
+export { server, store };
