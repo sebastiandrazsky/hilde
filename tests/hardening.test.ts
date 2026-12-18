@@ -16,7 +16,8 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { CallView, OmaView, ServerMsg } from "../shared/protocol";
-import { approvalMessage, enrollProofMessage } from "../shared/protocol";
+import { KEY_ALGORITHM, SIGN_ALGORITHM, approvalChallenge, approvalMessage, enrollProofMessage } from "../shared/protocol";
+import { maskNumber } from "../server/phone";
 import { type CallHandle, type Device, HildeClient, type RequestHandle, type Sandbox, sleep } from "../evals/lib";
 import { type LocalServer, startLocalServer } from "../evals/server";
 import type { BrainHost, BrainSession } from "../server/agent/brain";
@@ -49,7 +50,8 @@ const addressBefore = process.env.XAI_BASE_URL;
 process.env.XAI_BASE_URL = `http://127.0.0.1:${provider.port}`;
 
 const { CallController, MAX_CALLER_TURNS } = await import("../server/calls");
-const { Store } = await import("../server/state");
+const { Store, STAGE_HOUSEHOLD_ID } = await import("../server/state");
+const { Approvals } = await import("../server/approvals");
 const { buildReport, grokReport } = await import("../server/report");
 const { GrokTextBrain, ApiFailure, namesInternals } = await import("../server/agent/grok-text");
 const { tripwire, selfIntroduction, amountInText } = await import("../server/policy");
@@ -916,5 +918,106 @@ describe("a sum the caller names in figures", () => {
     expect(amountInText("zwanzigtausend Euro")).toBeUndefined();
     expect(amountInText("call me back on 0660 1234567")).toBeUndefined();
     expect(amountInText("I need money")).toBeUndefined();
+  });
+});
+
+/* ----------------------------------------------------------------------------------------------
+ * The phone line: the call controller on a call from the telephone network.
+ * Added at 16:50 on 18 Dec, with the code, before the first real telephone call. The voice session is a
+ * stand-in here; the carrier, xAI's SIP entry and the audio are only tested by a real call.
+ * -------------------------------------------------------------------------------------------- */
+
+
+const phEnc = new TextEncoder();
+const phB64u = (bytes: ArrayBuffer) => Buffer.from(new Uint8Array(bytes)).toString("base64url");
+
+function phoneCall() {
+  const store = new Store();
+  const h = store.households.get(STAGE_HOUSEHOLD_ID)!;
+  const said: string[] = [];
+  let closed = 0;
+  let released = 0;
+  let host!: BrainHost;
+  const brain: BrainSession = {
+    kind: "grok-voice",
+    start: async () => {},
+    sayFixed: async (t) => void said.push(t),
+    callerText: async () => {},
+    callerAudio() {},
+    remainingPlaybackMs: () => 0,
+    close: () => void closed++,
+  };
+  const call = store.startCall(h, { callerId: maskNumber("+436605550199"), mode: "voice", brain: "grok-voice", lang: "en", phone: { sipCallId: "sipcall-0001-secret" } });
+  const controller = new CallController(
+    { store, isMemberOnline: () => true, sendAudioToCaller() {}, sendToCaller() {}, releaseCaller: () => void released++, makeBrain: (_c, given) => ((host = given), brain), onEnded() {} },
+    h,
+    call,
+  );
+  return { store, h, call, controller, said, host: () => host, closed: () => closed, released: () => released };
+}
+
+describe("a telephone call in the call controller", () => {
+  test("Hilde says she is an AI at once: there is no socket to wait for", async () => {
+    const t = phoneCall();
+    await t.controller.start();
+    expect(t.said.length).toBe(1);
+    expect(t.said[0]).toContain("an AI assistant");
+    expect(t.call.timeline.some((s) => s.kind === "disclose")).toBe(true);
+    expect(t.call.timeline[0]!.title).toBe("Hilde answered a telephone call");
+    expect(t.call.state).toBe("screening");
+  });
+
+  test("the provider's call id and the caller's full number are in no view", async () => {
+    const t = phoneCall();
+    await t.controller.start();
+    const views = JSON.stringify([t.store.callView(t.h, t.call), t.store.callerView(t.call), t.call.timeline, t.call.transcript]);
+    expect(views).not.toContain("sipcall-0001-secret");
+    expect(views).not.toContain("6605550199");
+    expect(views).toContain("+43 … 99");
+  });
+
+  test("when the telephone call ends at the far end, the call is over and the line is free", async () => {
+    const t = phoneCall();
+    await t.controller.start();
+    t.host().onCallerGone!();
+    expect(t.call.state).toBe("ended");
+    expect(t.call.outcome).toBe("caller_hung_up");
+    expect(t.h.activeCallId).toBeNull();
+    expect(t.call.stateHistory.some((s) => s.state === "ringing_oma" || s.state === "connected")).toBe(false);
+  });
+
+  test("a relative's yes ends the call with the truth: no transfer on this line, and nobody is shown as talking", async () => {
+    const t = phoneCall();
+    const approvals = new Approvals(t.store, "phone-test-secret-20261218-xxxxxxxx");
+    // enrol the grandson's phone with a real key
+    const inv = approvals.createInvite(t.h, "sebastian");
+    if (!inv.ok) throw new Error(inv.message);
+    const keys = (await crypto.subtle.generateKey(KEY_ALGORITHM, true, ["sign", "verify"])) as CryptoKeyPair;
+    const jwk = await crypto.subtle.exportKey("jwk", keys.publicKey);
+    const proof = phB64u(await crypto.subtle.sign(SIGN_ALGORITHM, keys.privateKey, phEnc.encode(enrollProofMessage(inv.value.invite))));
+    const enrolled = await approvals.enroll({ invite: inv.value.invite, publicKeyJwk: { kty: "EC", crv: "P-256", x: jwk.x!, y: jwk.y! }, proof });
+    if (!enrolled.ok) throw new Error(enrolled.message);
+
+    await t.controller.start();
+    const member = t.store.member(t.h, "sebastian")!;
+    const v = t.store.beginVerification(t.call, member, { summary: "Says he is Sebastian", asksForMoney: false, urgency: false, secrecy: false }, "Is that you?");
+    expect(t.call.state).toBe("verifying");
+
+    const challenge = approvalChallenge({ householdId: v.householdId, callId: v.callId, requestId: v.id, memberId: v.memberId, nonce: v.nonce, expiresAt: v.expiresAt });
+    const signature = phB64u(await crypto.subtle.sign(SIGN_ALGORITHM, keys.privateKey, phEnc.encode(approvalMessage(challenge, "confirm"))));
+    const r = await approvals.decide(v.id, { cert: enrolled.value.cert, decision: "confirm", signature });
+    if (!r.ok) throw new Error(r.message);
+    await t.controller.onApproval(r.value);
+
+    expect(t.call.state).toBe("ended");
+    expect(t.call.outcome).toBe("completed");
+    // never shown as connected, and the reason is on the record
+    expect(t.call.stateHistory.some((s) => s.state === "connected")).toBe(false);
+    expect(t.call.timeline.some((s) => /cannot pass a call on/.test(s.detail ?? ""))).toBe(true);
+    expect(t.call.timeline.some((s) => /They are talking/.test(s.title))).toBe(false);
+    expect(t.said.at(-1)).toContain("cannot pass calls on yet");
+    // the telephone call itself is ended
+    expect(t.closed()).toBeGreaterThanOrEqual(1);
+    expect(t.h.activeCallId).toBeNull();
   });
 });

@@ -109,6 +109,8 @@ export interface Call {
   brain: Brain;
   callerId: string | null;
   callerIdMatchesMember?: string;
+  /** set when the call came in over the telephone network. Server side only: no view carries it. */
+  phone?: { sipCallId: string };
   transcript: TranscriptLine[];
   timeline: TimelineStep[];
   signals: Signal[];
@@ -243,7 +245,7 @@ export class Store {
 
   /* ---------------------------------------------- calls ---------------------------------------------- */
 
-  startCall(h: Household, opts: { callerId: string | null; mode: "voice" | "text"; brain: Brain; lang: Lang | null }): Call {
+  startCall(h: Household, opts: { callerId: string | null; mode: "voice" | "text"; brain: Brain; lang: Lang | null; phone?: { sipCallId: string } }): Call {
     if (h.activeCallId) throw new Error("line busy");
     const at = this.now();
     const call: Call = {
@@ -258,6 +260,7 @@ export class Store {
       mode: opts.mode,
       brain: opts.brain,
       callerId: opts.callerId,
+      ...(opts.phone ? { phone: { sipCallId: opts.phone.sipCallId } } : {}),
       transcript: [],
       timeline: [],
       signals: [],

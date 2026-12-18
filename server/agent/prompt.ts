@@ -86,6 +86,11 @@ export const LINES = {
     de: "Danke für Ihre Geduld. Sie wurden bestätigt. Ich verbinde Sie jetzt.",
     en: "Thank you for waiting. You have been confirmed. I am putting you through now.",
   },
+  // Phone line only. Handing a telephone call on to a handset (a SIP transfer) is not built, and Hilde says so.
+  confirmedPhone: {
+    de: "Danke für Ihre Geduld. Sie wurden bestätigt. Diese Testnummer kann Anrufe noch nicht weitergeben. Bitte rufen Sie die Familie direkt an. Auf Wiederhören.",
+    en: "Thank you for waiting. You have been confirmed. This demo number cannot pass calls on yet. Please ring the family directly. Goodbye.",
+  },
   noAnswer: {
     de: "Ich konnte Ihre Angaben nicht bestätigen. Ohne Bestätigung verbinde ich niemanden. Ich beende das Gespräch jetzt. Auf Wiederhören.",
     en: "I could not confirm what you told me. Without confirmation I do not connect anyone. I am ending the call now. Goodbye.",

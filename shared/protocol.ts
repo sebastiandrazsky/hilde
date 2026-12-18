@@ -374,6 +374,8 @@ export interface HealthResponse {
   commit: string;
   voiceReady: boolean;
   textReady: boolean;
+  /** true when the server can answer calls from the telephone network (a signing secret and a model key are set) */
+  phoneLine?: boolean;
   now: number;
 }
 

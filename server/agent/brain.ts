@@ -28,6 +28,8 @@ export interface BrainHost {
   onRefusedTurn(detail: string): void;
   /** true while a relative is being asked. No side effects. */
   holding(): boolean;
+  /** Phone line only: the telephone call ended at the far end (the caller hung up, or the carrier dropped it). */
+  onCallerGone?(): void;
 }
 
 export interface BrainSession {

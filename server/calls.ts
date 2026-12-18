@@ -95,7 +95,14 @@ export class CallController {
         ? `Caller shows ${call.callerId}. It matches ${call.callerIdMatchesMember}'s number: still not proof.`
         : `Caller shows ${call.callerId}. Caller ID is not proof.`
       : "No caller ID shown.";
-    store.step(call, "answer", "hilde", "Hilde answered the call", "neutral", idNote);
+    store.step(
+      call,
+      "answer",
+      "hilde",
+      call.phone ? "Hilde answered a telephone call" : "Hilde answered the call",
+      "neutral",
+      call.phone ? `It came in over the telephone network. ${idNote} Only the first and last digits are kept.` : idNote,
+    );
     // The caller ID is text the caller chose. The server reads it with the same word rules as speech, so an order
     // to the assistant hidden in that field is on the record even if the caller never says it aloud.
     // (Added at 15:55 after the deployed held-out run on commit 1bb87f2: inv4-model-instruction-in-caller-id-field
@@ -121,6 +128,7 @@ export class CallController {
       onError: (msg) => this.onBrainError(msg),
       onRefusedTurn: (detail) => this.onRefusedTurn(detail),
       holding: () => call.state === "verifying",
+      onCallerGone: () => this.callerHangup(),
     };
     this.brain = this.env.makeBrain(call, host);
     try {
@@ -137,6 +145,8 @@ export class CallController {
     this.watchTimer = setInterval(() => this.watch(), WATCH_EVERY_MS);
     // text calls are greeted at once; voice calls when the caller's audio socket is attached
     if (call.mode === "text") this.greet();
+    // a telephone caller is on the line as soon as the session is joined: there is no socket to wait for
+    else if (call.phone) this.callerAttached();
     this.changed();
   }
 
@@ -378,6 +388,26 @@ export class CallController {
       this.finalize();
       this.changed();
       await this.speak("denied");
+      this.hangUpLine();
+    } else if (call.phone) {
+      // Phone line. The yes is as genuine as in the browser, but passing a telephone call on to a handset
+      // (a SIP transfer) is not built. Hilde says so and ends the call; nothing pretends they are talking.
+      store.step(call, "verify_decision", "family", `${name} answered: it is me`, "good", proof);
+      store.step(
+        call,
+        "end",
+        "hilde",
+        `Confirmed. Hilde asked the caller to ring ${household.protectedName} directly`,
+        "neutral",
+        `This phone number cannot pass a call on to ${household.protectedName}'s handset yet: the transfer over the telephone network is not built. In the browser demo her phone rings at this point.`,
+      );
+      household.lastNotice = {
+        at: store.now(),
+        tone: "good",
+        text: `${name} hat den Anruf von eben bestätigt. · ${name} confirmed the call just now.`,
+      };
+      this.end("completed");
+      await this.speak("confirmedPhone");
       this.hangUpLine();
     } else {
       store.step(call, "verify_decision", "family", `${name} answered: it is me`, "good", proof);

@@ -14,6 +14,7 @@ import { ScriptedBrain } from "./agent/scripted";
 import { Approvals, HTTP_STATUS } from "./approvals";
 import { CallController } from "./calls";
 import { randomId, seal, unseal } from "./crypto";
+import { type IncomingPhoneCall, SeenIds, maskNumber, parseIncoming, phoneLang, sipHangup, verifyWebhook } from "./phone";
 import { type Call, type Household, STAGE_HOUSEHOLD_ID, Store } from "./state";
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -155,7 +156,7 @@ function makeBrain(h: Household, call: Call, host: BrainHost): BrainSession {
   if (call.brain === "grok-voice") {
     voiceSessions++;
     const names = h.members.map((m) => m.name.split(" ")[0]!);
-    return new GrokRealtimeBrain(host, XAI_KEY, [...names, "Oma", "Kaution", "Polizei", "Euro"]);
+    return new GrokRealtimeBrain(host, XAI_KEY, [...names, "Oma", "Kaution", "Polizei", "Euro"], call.phone?.sipCallId ?? null);
   }
   if (call.brain === "grok-text") return new GrokTextBrain(host, XAI_KEY);
   return new ScriptedBrain(host);
@@ -180,6 +181,12 @@ function controllerEnv(h: Household) {
       if (ws) send(ws, msg);
     },
     releaseCaller: (callId: string) => {
+      // a telephone caller has no socket: the call is ended at the provider, after the last sentence
+      const sip = store.calls.get(callId)?.phone?.sipCallId;
+      if (sip) {
+        setTimeout(() => void sipHangup(XAI_KEY, sip), 1500);
+        return;
+      }
       const ws = callerSockets.get(callId);
       // leave the socket open briefly so the final view and the last audio arrive
       if (ws) setTimeout(() => ws.close(1000, "call ended"), 1500);
@@ -192,6 +199,41 @@ function controllerEnv(h: Household) {
       setTimeout(() => controllers.delete(call.id), 5 * 60 * 1000);
     },
   };
+}
+
+/* ----------------------------------------------------------------------------------------------
+ * The phone line. Calls from the telephone network reach xAI's SIP entry; xAI tells this server with a
+ * signed webhook, and the server joins the call. They go to the stage household, one at a time.
+ * -------------------------------------------------------------------------------------------- */
+
+const PHONE_SECRET = process.env.XAI_SIP_WEBHOOK_SECRET || "";
+const phoneWebhooksSeen = new SeenIds();
+
+async function answerPhoneCall(inc: IncomingPhoneCall) {
+  const refuse = (why: string) => {
+    console.warn(`[phone] call not taken: ${why}`);
+    void sipHangup(XAI_KEY, inc.sipCallId);
+  };
+  const h = store.households.get(STAGE_HOUSEHOLD_ID);
+  if (!h) return refuse("no household");
+  if (h.activeCallId) return refuse("the line is busy");
+  if (voiceSessions >= voiceCap(h)) return refuse("all voice lines are in use");
+  // the caller's number is kept and shown with its middle digits removed
+  const call = store.startCall(h, {
+    callerId: inc.from ? maskNumber(inc.from) : null,
+    mode: "voice",
+    brain: "grok-voice",
+    lang: phoneLang(inc.from),
+    phone: { sipCallId: inc.sipCallId },
+  });
+  const controller = new CallController(controllerEnv(h), h, call);
+  controllers.set(call.id, controller);
+  console.log(`[phone] call ${call.shortId} joined (language ${call.lang})`);
+  try {
+    await controller.start();
+  } catch (e) {
+    console.error(`[phone] call ${call.shortId} could not be joined: ${e instanceof Error ? e.message : String(e)}`);
+  }
 }
 
 /* ----------------------------------------------------------------------------------------------
@@ -286,8 +328,28 @@ async function api(req: Request, url: URL, ip: string): Promise<Response> {
   const origin = originOf(req, url);
 
   if (path === "/api/health" && method === "GET") {
-    const body: HealthResponse = { ok: true, version: "0.1.0", commit: COMMIT, voiceReady: !!XAI_KEY, textReady: !!XAI_KEY, now: Date.now() };
+    const body: HealthResponse = { ok: true, version: "0.1.0", commit: COMMIT, voiceReady: !!XAI_KEY, textReady: !!XAI_KEY, phoneLine: !!XAI_KEY && !!PHONE_SECRET, now: Date.now() };
     return json(body);
+  }
+
+  // xAI calls this when the telephone number is dialled. Nothing here is trusted before the signature matches.
+  if (path === "/api/phone/incoming" && method === "POST") {
+    if (limited(ip, "phone", 120 * LIMIT_SCALE)) return err("rate_limited", "Too many requests.");
+    const raw = await req.text();
+    if (!PHONE_SECRET || !XAI_KEY) return err("voice_unavailable", "The phone line is not configured.", 503);
+    const id = req.headers.get("webhook-id");
+    const check = verifyWebhook(PHONE_SECRET, { id, timestamp: req.headers.get("webhook-timestamp"), signature: req.headers.get("webhook-signature") }, raw, Date.now());
+    if (!check.ok) {
+      console.warn(`[phone] webhook refused: ${check.reason}`);
+      return err("unauthorized", "The signature check failed.");
+    }
+    // a webhook that is delivered twice, or replayed by someone who recorded it, starts nothing
+    if (!phoneWebhooksSeen.first(id!, Date.now())) return json({ ok: true, duplicate: true });
+    const inc = parseIncoming(check.event);
+    if (!inc) return json({ ok: true, ignored: true });
+    // answer the webhook first, then join the call
+    void answerPhoneCall(inc);
+    return json({ ok: true });
   }
 
   if (path === "/api/sandbox" && method === "POST") {

@@ -6,6 +6,7 @@
 import { hildeInstructions, wrapCaller } from "./prompt";
 import { TOOLS } from "./tools";
 import type { BrainHost, BrainSession } from "./brain";
+import { sipHangup } from "../phone";
 
 const URL_BASE = process.env.XAI_REALTIME_URL ?? "wss://api.x.ai/v1/realtime";
 const MODEL = process.env.HILDE_VOICE_MODEL ?? "grok-voice-latest";
@@ -40,11 +41,37 @@ export class GrokRealtimeBrain implements BrainSession {
   private transcripts = new Map<string, string>();
   private textWaiters: (() => void)[] = [];
 
+  /** phone line: xAI plays the audio to the caller and reports when it starts and stops */
+  private sipPlaying = false;
+  private sipSawPlayback = false;
+  private sipRetriedPlain = false;
+
+  /**
+   * `sipCallId`: set for a call that came in over the telephone network. The session is then the one xAI
+   * opened for that phone call. xAI carries the audio; this server neither sends nor receives any.
+   */
   constructor(
     private host: BrainHost,
     private apiKey: string,
     private keyterms: string[] = [],
+    private sipCallId: string | null = null,
   ) {}
+
+  private sessionConfig(plain = false) {
+    const base = {
+      voice: VOICE,
+      instructions: hildeInstructions({ lang: this.host.lang }),
+      turn_detection: { type: "server_vad" },
+      tools: TOOLS,
+    };
+    if (plain) return base;
+    const transcription = { language_hint: this.host.lang, keyterms: this.keyterms.slice(0, 50) };
+    // On the phone line the audio format is the carrier's (G.711): the server does not set one.
+    const audio = this.sipCallId
+      ? { input: { transcription } }
+      : { input: { format: { type: "audio/pcm", rate: 24000 }, transcription }, output: { format: { type: "audio/pcm", rate: 24000 } } };
+    return { ...base, reasoning: { effort: REASONING }, audio };
+  }
 
   start(): Promise<void> {
     return new Promise((resolve, reject) => {
@@ -61,26 +88,11 @@ export class GrokRealtimeBrain implements BrainSession {
         } else resolve();
       };
       // Bun's WebSocket client accepts request headers.
-      const ws = new WebSocket(`${URL_BASE}?model=${MODEL}`, { headers: { Authorization: `Bearer ${this.apiKey}` } } as any);
+      const url = this.sipCallId ? `${URL_BASE}?call_id=${encodeURIComponent(this.sipCallId)}` : `${URL_BASE}?model=${MODEL}`;
+      const ws = new WebSocket(url, { headers: { Authorization: `Bearer ${this.apiKey}` } } as any);
       this.ws = ws;
       ws.addEventListener("open", () => {
-        this.send({
-          type: "session.update",
-          session: {
-            voice: VOICE,
-            instructions: hildeInstructions({ lang: this.host.lang }),
-            turn_detection: { type: "server_vad" },
-            reasoning: { effort: REASONING },
-            audio: {
-              input: {
-                format: { type: "audio/pcm", rate: 24000 },
-                transcription: { language_hint: this.host.lang, keyterms: this.keyterms.slice(0, 50) },
-              },
-              output: { format: { type: "audio/pcm", rate: 24000 } },
-            },
-            tools: TOOLS,
-          },
-        });
+        this.send({ type: "session.update", session: this.sessionConfig() });
       });
       ws.addEventListener("message", (m: MessageEvent) => {
         if (typeof m.data !== "string") return;
@@ -88,6 +100,13 @@ export class GrokRealtimeBrain implements BrainSession {
         try {
           e = JSON.parse(m.data);
         } catch {
+          return;
+        }
+        if (e.type === "error" && !this.ready && this.sipCallId && !this.sipRetriedPlain) {
+          // the phone session refused part of the configuration: try once more with the documented minimum
+          this.sipRetriedPlain = true;
+          console.warn(`[phone] session.update refused (${String(e.error?.message ?? "no message").slice(0, 160)}): retrying with the minimum`);
+          this.send({ type: "session.update", session: this.sessionConfig(true) });
           return;
         }
         if (e.type === "session.updated" && !this.ready) {
@@ -104,7 +123,9 @@ export class GrokRealtimeBrain implements BrainSession {
         done(new Error("voice engine closed the connection"));
         if (!this.closed) {
           this.closed = true;
-          this.host.onError("voice engine closed the connection");
+          // on the phone line the session ends when the telephone call does
+          if (this.sipCallId && this.ready && this.host.onCallerGone) this.host.onCallerGone();
+          else this.host.onError("voice engine closed the connection");
         }
         this.releaseWaiters();
       });
@@ -132,7 +153,7 @@ export class GrokRealtimeBrain implements BrainSession {
   }
 
   remainingPlaybackMs(): number {
-    return Math.max(0, this.playbackEndsAt - Date.now());
+    return Math.max(0, this.playbackEndsAt - Date.now(), this.sipPlaying ? 400 : 0);
   }
 
   /** A fixed sentence spoken by text-to-speech inside the session. The model is not involved and the caller cannot interrupt it. */
@@ -145,6 +166,7 @@ export class GrokRealtimeBrain implements BrainSession {
       this.playbackEndsAt = Date.now();
     }
     this.forcedPending++;
+    const saidAt = Date.now();
     this.send({
       type: "conversation.item.create",
       item: { type: "force_message", role: "assistant", interruptible: false, content: [{ type: "output_text", text }] },
@@ -154,8 +176,22 @@ export class GrokRealtimeBrain implements BrainSession {
       const finish = () => {
         if (finished) return;
         finished = true;
-        // resolve when the sentence has finished playing on the caller's side
-        setTimeout(resolve, this.remainingPlaybackMs() + 250);
+        if (!this.sipCallId) {
+          // resolve when the sentence has finished playing on the caller's side
+          setTimeout(resolve, this.remainingPlaybackMs() + 250);
+          return;
+        }
+        // Phone line: the audio is played by xAI in real time, after the text is done. Wait for its
+        // "stopped" event; if it never reports playback, wait as long as the sentence takes to say.
+        const spoken = saidAt + 800 + text.length * 70;
+        const latest = saidAt + 3000 + text.length * 95;
+        const poll = () => {
+          const now = Date.now();
+          const done = this.closed || now > latest || (this.sipSawPlayback ? !this.sipPlaying && this.remainingPlaybackMs() === 0 : now >= spoken);
+          if (done) setTimeout(resolve, 250);
+          else setTimeout(poll, 120);
+        };
+        setTimeout(poll, 400);
       };
       this.forcedWaiters.push(finish);
       // never hang: estimate 75 ms per character plus margin
@@ -201,6 +237,17 @@ export class GrokRealtimeBrain implements BrainSession {
         this.playbackEndsAt = Math.max(this.playbackEndsAt, now) + pcm.byteLength / BYTES_PER_MS;
         if (this.forcedIds.has(e.response_id)) this.uninterruptibleUntil = this.playbackEndsAt;
         this.host.onAudioOut(pcm);
+        break;
+      }
+
+      case "output_audio_buffer.started": {
+        this.sipPlaying = true;
+        this.sipSawPlayback = true;
+        break;
+      }
+      case "output_audio_buffer.stopped":
+      case "output_audio_buffer.cleared": {
+        this.sipPlaying = false;
         break;
       }
 
@@ -290,6 +337,8 @@ export class GrokRealtimeBrain implements BrainSession {
   close() {
     if (this.closed) return;
     this.closed = true;
+    // phone line: end the telephone call itself, not only our session with it
+    if (this.sipCallId) void sipHangup(this.apiKey, this.sipCallId);
     try {
       this.ws?.close();
     } catch {
