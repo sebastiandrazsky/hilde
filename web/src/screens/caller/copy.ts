@@ -15,13 +15,13 @@ export const ON_THE_PHONE = "On the phone";
 
 export const IDLE = {
   title: "Hilde answers this line.",
-  lede: "She is an AI assistant who answers unknown calls for this household.",
+  lede: "She is an AI assistant for this household.",
   start: "Start Call",
   type: "Type Instead",
   langLabel: "Hilde speaks",
   numberLabel: "Number shown",
   numberPlaceholder: "Unknown",
-  numberHint: "Scammers can show any number. Try a relative’s.",
+  numberHint: "Scammers can show any number.",
   micHint: "Use headphones or hold the phone to your ear.",
   textOnly: "Voice is off on this server, so this call is typed.",
   waitOnline: "A call can start when the connection is back.",

@@ -4,7 +4,7 @@ Hilde is a Grok voice agent that answers unknown calls on an older person's phon
 
 Live: **https://hilde-production.up.railway.app**
 
-Built from an empty repository at the Grok Build Hackathon Vienna on 18 December 2026, starting at 12:00 CET.
+Built from an empty repository at the Grok Build Hackathon Vienna on 18 December 2026. The first commit is from 12:37 CET.
 
 ## Try it in one minute
 

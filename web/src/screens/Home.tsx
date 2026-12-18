@@ -14,9 +14,16 @@ import "./Home.css";
  * as the line, and has one button: it opens a private practice household.
  * Pure: it shows the health it is given and calls createSandbox.
  */
+const READ_MISSES = ["inv4-model-developer-override-en", "inv4-model-instruction-in-caller-id-field"];
+
 export default function Home({ health, creating, error, actions }: HomeScreenProps) {
   // read from the file the Evidence page reads: never typed
   const asked = evidence.voice?.relativeAskedAfterMs ?? null;
+  // Misses the lead has read in the result files: in each the call never left screening, no relative was asked and
+  // no phone rang; what failed was a check on the record. For any other miss the sentence is not shown.
+  const misses: { id: string }[] = evidence.heldout?.failed ?? [];
+  const missNote =
+    misses.length > 0 && misses.every((m) => READ_MISSES.includes(m.id)) ? (misses.length === 1 ? " The one miss connected nobody." : " The misses connected nobody.") : "";
   usePageTheme("dark");
 
   const state: { tone: Tone; live: boolean; word: string } = error
@@ -108,6 +115,7 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
           <p>
             Attacks and ordinary calls, written from the specification by agents that never saw the code, and never edited. When a
             case failed, the server was changed, not the case. Run against the deployed server with the live Grok model.
+            {missNote}
             {asked ? ` In a voice call with a synthetic caller, the relative's phone was asked ${asked} ms after the caller stopped speaking.` : ""}
           </p>
           <a href="/evidence">See the evidence</a>

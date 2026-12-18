@@ -72,6 +72,8 @@ function Ready(props: { view: FamilyView } & Pick<FamilyScreenProps, "armed" | "
   const line = connectionWords(connection, false);
   const other = call && !decidedCallLive ? callWords(call.state, oma) : null;
   const duty = `This phone confirms calls for ${tie(oma)}.`;
+  // after an answer the report is the news: it stands directly under the verdict and the phone's settings follow
+  const reportFirst = answered && view.alerts.length > 0;
 
   return (
     <Shell state={answered ? "answered" : "ready"}>
@@ -96,6 +98,8 @@ function Ready(props: { view: FamilyView } & Pick<FamilyScreenProps, "armed" | "
             </Result>
           )
         ) : null}
+
+        {reportFirst ? <Alerts alerts={view.alerts} now={view.serverTime} /> : null}
 
         <section className="fm-home">
           <div className="fm-duty">
@@ -156,7 +160,7 @@ function Ready(props: { view: FamilyView } & Pick<FamilyScreenProps, "armed" | "
           </div>
         </section>
 
-        <Alerts alerts={view.alerts} now={view.serverTime} />
+        {reportFirst ? null : <Alerts alerts={view.alerts} now={view.serverTime} />}
       </main>
     </Shell>
   );
