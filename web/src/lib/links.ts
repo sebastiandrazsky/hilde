@@ -5,7 +5,7 @@ export const RESULTS_URL = `${REPO_URL}#results`;
 export const MINISTRY_SOURCE_URL = "https://www.bmi.gv.at/magazin/2026_07_08/08_betrugskriminalitaet.html";
 export const SOURCES_URL = `${REPO_URL}/blob/main/vault/research/evidence.md`;
 /** The narrated 2-minute video. Empty until it is recorded; until then the home page offers the recorded run. */
-export const VIDEO_URL = "/video.mp4";
+export const VIDEO_URL = "https://hilde-production.up.railway.app/video.mp4";
 /**
  * One run of the live site as a screen recording (99 seconds), made by scripts/record-demo.ts on 18 Dec 2026 at 16:09
  * against the deployed server: typed calls, the live model, no sound. The file is web/public/demo.mp4.
