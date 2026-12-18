@@ -2,7 +2,7 @@ import { ArrowRight, Play } from "lucide-react";
 import { usePageTheme } from "../design/theme";
 import { Status, Wordmark, type Tone } from "../design/ui";
 import proof from "../generated/proof.json";
-import { REPO_URL, RESULTS_URL, SOURCES_URL, VIDEO_URL } from "../lib/links";
+import { REPO_URL, SOURCES_URL, VIDEO_URL } from "../lib/links";
 import type { HomeScreenProps } from "./contracts";
 import { Replay } from "./home/Replay";
 import "./stage/stage.css";
@@ -32,6 +32,7 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
         <Wordmark />
         <nav className="hom-nav" aria-label="More">
           {VIDEO_URL ? <a href={VIDEO_URL}>Video</a> : null}
+          <a href="/evidence">Evidence</a>
           <a href="/owner">Stage demo</a>
           <a href={REPO_URL}>Source</a>
         </nav>
@@ -103,7 +104,7 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
             Grok model.
             {proof.voice ? ` A full voice call passes ${proof.voice.pass} of ${proof.voice.run} checks.` : ""}
           </p>
-          <a href={RESULTS_URL}>Every result file</a>
+          <a href="/evidence">See the evidence</a>
         </div>
       </section>
 

@@ -634,7 +634,7 @@
   color: var(--ink);
 }
 .stg--compact .stg-board {
-  --px: 0.5px;
+  --px: 0.56px;
   display: grid;
   gap: var(--s-4);
   align-items: center;
@@ -644,13 +644,28 @@
   line-height: 1.1;
 }
 .stg--compact .stg-latest {
-  margin: var(--s-2) 0 0;
-  font: var(--t-sub);
+  margin: 0 0 var(--s-2);
+  font: var(--t-foot);
   color: var(--ink-3);
-  grid-column: 1;
 }
 .stg--compact .stg-scene {
   margin-block-start: 3.4rem;
+}
+/* what Hilde did, step by step: the agent's work, visible while it happens */
+.stg--compact .stg-trace {
+  margin-block-start: var(--s-2);
+}
+.stg--compact .stg-how {
+  font-size: 0.875rem;
+}
+.stg--compact .stg-how li {
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  font: var(--t-sub);
+  color: var(--ink-2);
+  padding-block: 3px;
+}
+.stg--compact .stg-step__title {
+  white-space: normal;
 }
 @container (min-width: 860px) {
   .stg--compact .stg-board {
@@ -662,7 +677,8 @@
     grid-row: 1;
     align-self: end;
   }
-  .stg--compact .stg-latest {
+  .stg--compact .stg-trace {
+    grid-column: 1;
     grid-row: 2;
     align-self: start;
   }

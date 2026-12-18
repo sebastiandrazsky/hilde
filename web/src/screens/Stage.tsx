@@ -186,11 +186,17 @@ export default function Stage({ view, connection, compact = false }: StageScreen
 
         {compact ? (
           call ? (
-            <p className="stg-latest">
-              {compact && call.brain === "scripted" ? "Simulated conversation. " : ""}
-              {call.timeline.length > 0 ? `Step ${call.timeline.length}: ${call.timeline[call.timeline.length - 1]?.title}` : ""}
-            </p>
-          ) : null
+            <div className="stg-trace">
+              {call.brain === "scripted" ? <p className="stg-latest">Simulated conversation: no model is connected.</p> : null}
+              <Steps call={call} max={5} />
+            </div>
+          ) : (
+            <ol className="stg-how stg-trace">
+              <li>She answers and says she is an AI.</li>
+              <li>A caller who names a relative waits while that relative is asked on their own phone.</li>
+              <li>No signed yes, no connection.</li>
+            </ol>
+          )
         ) : call ? (
           <div className="stg-foot">
             {live ? <Heard call={call} oma={oma} /> : <After call={call} oma={oma} />}
