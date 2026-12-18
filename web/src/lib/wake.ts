@@ -65,10 +65,11 @@ export function useFirstTouch(enabled: boolean, run: () => void): void {
   useEffect(() => {
     if (!enabled) return;
     const go = () => latest.current();
-    window.addEventListener("pointerdown", go, { capture: true, once: true });
+    // "click", not "pointerdown": on a touch screen only the finished tap counts as the user's gesture for sound
+    window.addEventListener("click", go, { capture: true, once: true });
     window.addEventListener("keydown", go, { capture: true, once: true });
     return () => {
-      window.removeEventListener("pointerdown", go, { capture: true });
+      window.removeEventListener("click", go, { capture: true });
       window.removeEventListener("keydown", go, { capture: true });
     };
   }, [enabled]);

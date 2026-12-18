@@ -38,14 +38,14 @@ export function LiveOma({ token, audio = true, armOnFirstTouch = false }: { toke
     [],
   );
 
-  const arm = () => {
-    void ringer.current.arm();
+  const arm = (quiet = false) => {
+    void ringer.current.arm(quiet);
     if (awake.current) awake.current.request();
     else awake.current = keepAwake();
     setArmed(true);
   };
   // practice household only: the page's first tap turns the ringing on, so this phone shows no button for it
-  useFirstTouch(armOnFirstTouch && !armed, arm);
+  useFirstTouch(armOnFirstTouch && !armed, () => arm(true));
 
   return (
     <OmaScreen
@@ -53,7 +53,7 @@ export function LiveOma({ token, audio = true, armOnFirstTouch = false }: { toke
       armed={armed || armOnFirstTouch}
       connection={connection}
       actions={{
-        arm,
+        arm: () => arm(),
         answer: (callId) => {
           ringer.current.stop();
           if (audio && !engine.current) {

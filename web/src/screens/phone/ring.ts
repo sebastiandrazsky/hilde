@@ -20,8 +20,12 @@ import { ringerWantsSound } from "../../audio/session";
 export type RingKind = "verify" | "call";
 
 export interface Ringer {
-  /** Create or resume the AudioContext. Call from a click or touch handler. */
-  arm(): Promise<void>;
+  /**
+   * Create or resume the AudioContext. Call from a click or touch handler.
+   * `quiet`: unlock without the two-note answer (the practice household arms its drawn phones on the visitor's
+   * first tap, whatever that tap was for).
+   */
+  arm(quiet?: boolean): Promise<void>;
   /** Start ringing (loops until stop). Calling it again with the same kind does nothing. */
   start(kind: RingKind): void;
   stop(): void;
@@ -193,7 +197,7 @@ export function createRinger(): Ringer {
   }
 
   return {
-    async arm() {
+    async arm(quiet = false) {
       // first thing inside the tap, before any sound is made
       ringerWantsSound();
       const c = ensureGraph();
@@ -215,7 +219,7 @@ export function createRinger(): Ringer {
       // ringing that started before the audio was unlocked becomes audible now
       if (current) restart();
       // otherwise two short rising notes: the ringer is on and this is how loud it is
-      else if (master) {
+      else if (master && !quiet) {
         const t = c.currentTime + 0.05;
         tone(c, master, "sine", 880, t, 0.12, 0.3);
         tone(c, master, "sine", 1318.5, t + 0.15, 0.16, 0.3);

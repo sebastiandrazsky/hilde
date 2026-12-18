@@ -165,13 +165,13 @@ export function LiveFamily({ scope, invite, autoEnroll, armOnFirstTouch = false 
     }
   }, []);
 
-  const arm = () => {
-    void ringer.current.arm();
+  const arm = (quiet = false) => {
+    void ringer.current.arm(quiet);
     if (awake.current) awake.current.request();
     else awake.current = keepAwake();
     setArmed(true);
   };
-  useFirstTouch(armOnFirstTouch && !armed, arm);
+  useFirstTouch(armOnFirstTouch && !armed, () => arm(true));
 
   return (
     <FamilyScreen
@@ -185,7 +185,7 @@ export function LiveFamily({ scope, invite, autoEnroll, armOnFirstTouch = false 
       connection={connection}
       actions={{
         enroll: (code) => void enroll(code),
-        arm,
+        arm: () => arm(),
         decide: (requestId, decision) => void decide(requestId, decision),
       }}
     />
