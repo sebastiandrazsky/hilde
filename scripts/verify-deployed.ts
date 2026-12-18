@@ -45,7 +45,7 @@ note("health", !!health?.ok, health ? `commit ${health.commit} (local HEAD ${hea
 
 // 2. pages and assets
 if (health?.ok) {
-  const routes = ["/", "/stage", "/call/TEST", "/family", "/oma", "/sandbox", "/owner"];
+  const routes = ["/", "/stage", "/call/TEST", "/family", "/oma", "/sandbox", "/owner", "/evidence"];
   const bad: string[] = [];
   let html = "";
   for (const r of routes) {
