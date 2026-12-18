@@ -20,10 +20,26 @@ LOG="$TASK_DIR/run"
 TIMEOUT_BIN="$(command -v timeout || command -v gtimeout || true)"
 LIMIT="${GROK_TIMEOUT_S:-300}"
 
+# GROK_AUTH=env: run on the project's xAI API key instead of the CLI login (whose free weekly quota was used
+# up at 13:12). The key is read from the git-ignored .env and never printed. HOME points at an empty profile
+# outside the repo, so the cached login cannot be used and nothing is billed to it. Grok Build then reports
+# "apiKeySource":"env" in the first line of its log.
+AUTH="login"
+if [ "${GROK_AUTH:-login}" = "env" ]; then
+  AUTH="env"
+  XAI_API_KEY="$(grep '^XAI_API_KEY=' .env | cut -d= -f2- | tr -d '"' | tr -d "'")"
+  export XAI_API_KEY
+  [ -n "$XAI_API_KEY" ] || { echo "XAI_API_KEY missing in .env" >&2; exit 2; }
+  REAL_HOME="$HOME"
+  export HOME="${GROK_PROFILE_DIR:?set GROK_PROFILE_DIR to an empty directory outside the repo}"
+  export BUN_INSTALL="${BUN_INSTALL:-$REAL_HOME/.bun}"
+fi
+
 {
   echo "grok version: $(grok --version 2>&1 | head -1)"
   echo "started: $(date '+%Y-%m-%d %H:%M:%S %Z')"
-  echo "usage before: $(grok usage --json 2>/dev/null | tr -d '\n' | head -c 200)"
+  echo "auth: $AUTH$([ "$AUTH" = env ] && echo " (project API key from .env, empty CLI profile; billed to the project's xAI API credits)")"
+  [ "$AUTH" = login ] && echo "usage before: $(grok usage --json 2>/dev/null | tr -d '\n' | head -c 200)"
 } > "$LOG.meta.txt"
 git status --porcelain > "$LOG.before.txt" 2>/dev/null
 
@@ -45,7 +61,8 @@ if [ "$code" -eq 0 ] && jq -e -s 'any(.[]; .type=="result" and .subtype=="succes
   echo "grok exit code: $code"
   echo "success result line present: $([ "$ok" -eq 0 ] && echo yes || echo no)"
   echo "reasoning effort: ${GROK_EFFORT:-low}; time limit: ${LIMIT}s"
-  echo "new or changed files during the run (git status before vs after; other workers were writing to web/src/screens and evals/heldout at the same time, those lines are theirs):"
+  echo "model: $(head -1 "$LOG.jsonl" | jq -r '.model // "?"' 2>/dev/null); apiKeySource: $(head -1 "$LOG.jsonl" | jq -r '.apiKeySource // "?"' 2>/dev/null)"
+  echo "new or changed files during the run (git status before vs after; lines outside this task's files belong to other workers writing at the same time):"
   git status --porcelain | diff "$LOG.before.txt" - | grep '^>' | sed 's/^> /  /'
 } >> "$LOG.meta.txt"
 rm -f "$LOG.before.txt"
