@@ -29,13 +29,7 @@
   padding-inline: var(--s-2);
 }
 .hom-nav a,
-.hom-fact {
-  display: flex;
-  flex-direction: column;
-}
 .hom-fact a {
-  margin-block-start: auto;
-  align-self: start;
   /* 44 px tall to the finger, however small the text */
   display: inline-flex;
   align-items: center;
@@ -43,6 +37,15 @@
   color: var(--ink-2);
   text-decoration: none;
   border-radius: 6px;
+}
+/* the three links under the statements end on one line, however long the paragraphs are */
+.hom-fact {
+  display: flex;
+  flex-direction: column;
+}
+.hom-fact a {
+  margin-block-start: auto;
+  align-self: start;
 }
 @media (hover: hover) {
   .hom-nav a:hover,
