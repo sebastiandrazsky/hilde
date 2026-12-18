@@ -301,8 +301,10 @@
 }
 /* in the narrow drawing the relative's label wraps instead of leaving the picture */
 .scn--tall .scn-st--family .scn-st__label {
-  max-inline-size: 36cqi;
+  /* from the right of the relative's ring to the picture's edge */
+  max-inline-size: calc(50cqi - 2.4rem);
   white-space: normal;
+  text-wrap: balance;
 }
 .scn--tall .scn-st--family .scn-st__name {
   align-items: flex-start;

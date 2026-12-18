@@ -182,7 +182,8 @@ export function Scene({ status, call, household, verification, now, className }:
 
   // Orange belongs to the question and the phone it goes to. Red belongs to the caller from the moment he asks
   // for money, while Hilde screens and while he waits on hold: that is the picture of a shock call.
-  const wantsMoney = call !== null && (call.state === "screening" || call.state === "verifying") && call.claim?.asksForMoney === true;
+  // The server's own word rules count too: they hear "20,000 euros" before the model has written its report.
+  const wantsMoney = call !== null && (call.state === "screening" || call.state === "verifying") && (call.claim?.asksForMoney === true || call.signals.some((x) => x.kind === "money"));
   const callerTone = wantsMoney ? "danger" : mode === "hold" ? "on" : LAMP_TONE[status.callerLamp];
   // When the line parts, the red belongs to the caller and to the relative's "no". Hilde did her job and the
   // protected phone is what stayed safe: it never rang.
