@@ -1,0 +1,105 @@
+{
+  "what": "Stage household: owner sign-in, one-time invites, two enrolled phones, a confirmed call that rings and connects",
+  "target": "local server",
+  "engine": "scripted (SIMULATED)",
+  "at": "2026-12-18T12:43:38.677Z",
+  "passed": 19,
+  "total": 19,
+  "checks": [
+    {
+      "name": "a wrong admin code is refused",
+      "ok": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "the owner signs in with the admin code",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "the stage household has its two relatives",
+      "ok": true,
+      "detail": "Sebastian (grandson), Maria (daughter)"
+    },
+    {
+      "name": "sebastian's phone enrolls with a one-time invite",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "sebastian's invite cannot be used twice",
+      "ok": true,
+      "detail": "HTTP 403 invite_invalid"
+    },
+    {
+      "name": "maria's phone enrolls with a one-time invite",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "maria's invite cannot be used twice",
+      "ok": true,
+      "detail": "HTTP 403 invite_invalid"
+    },
+    {
+      "name": "stage and Oma screens connect",
+      "ok": true,
+      "detail": "Oma status \"quiet\""
+    },
+    {
+      "name": "Sebastian's phone proves its key and is shown online",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a caller reaches the stage line",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "a second caller gets 'line busy'",
+      "ok": true,
+      "detail": "HTTP 409"
+    },
+    {
+      "name": "Hilde asks the real Sebastian",
+      "ok": true,
+      "detail": "question: \"Someone on Oma Erika's line is using your name. Is that you?\""
+    },
+    {
+      "name": "Oma's phone is still quiet",
+      "ok": true,
+      "detail": "Oma status \"hilde_on_call\""
+    },
+    {
+      "name": "the stage view does not contain the challenge",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Maria's phone cannot answer for Sebastian",
+      "ok": true,
+      "detail": "wrong_member"
+    },
+    {
+      "name": "Sebastian's signed confirmation is accepted",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Oma's phone rings, and only now",
+      "ok": true,
+      "detail": "verified as \"Sebastian\", Bestätigt auf dem eigenen Telefon · confirmed on their own phone"
+    },
+    {
+      "name": "Oma answers and the call is connected",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the call ends as completed",
+      "ok": true,
+      "detail": "outcome \"completed\""
+    }
+  ]
+}

@@ -22,7 +22,9 @@ const c = new HildeClient(s.base);
 const enc = new TextEncoder();
 const b64u = (b: ArrayBuffer) => Buffer.from(new Uint8Array(b)).toString("base64url");
 let failed = 0;
+const checks: { name: string; ok: boolean; detail: string }[] = [];
 const check = (name: string, ok: boolean, detail = "") => {
+  checks.push({ name, ok, detail });
   if (!ok) failed++;
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `: ${detail}` : ""}`);
 };
@@ -112,5 +114,14 @@ try {
 } finally {
   await s.stop();
 }
-console.log(failed ? `\n${failed} check(s) FAILED` : "\nall stage checks passed");
+const out = "evals/results/stage-flow-local.json";
+await Bun.write(
+  out,
+  JSON.stringify(
+    { what: "Stage household: owner sign-in, one-time invites, two enrolled phones, a confirmed call that rings and connects", target: "local server", engine: "scripted (SIMULATED)", at: new Date().toISOString(), passed: checks.filter((c) => c.ok).length, total: checks.length, checks },
+    null,
+    2,
+  ) + "\n",
+);
+console.log(failed ? `\n${failed} check(s) FAILED  ->  ${out}` : `\n${checks.length}/${checks.length} stage checks passed  ->  ${out}`);
 process.exit(failed ? 1 : 0);

@@ -56,6 +56,7 @@ export class GrokTextBrain implements BrainSession {
   private queue: Promise<void> = Promise.resolve();
   private modelIndex = firstChoice();
   private holds = 0;
+  private offeredWithoutModel = false;
   /** caller turns the model never saw because every request failed; handed over with the next turn */
   private missed: string[] = [];
   /** the model that answered last, for the record */
@@ -143,7 +144,22 @@ export class GrokTextBrain implements BrainSession {
    */
   private async fallbackLine() {
     const step = this.host.policyStep();
-    const key = step.next === "hold_for_check" ? "hold" : step.next === "take_message" ? "offerMessage" : step.next === "refuse_and_end" ? "refused" : "askName";
+    if (step.next === "take_message") {
+      // Without a model Hilde still does the job the plain way: offer once, then pass on what the caller said.
+      if (this.offeredWithoutModel && this.missed.length) {
+        const r = (await this.host.onToolCall("take_message", { from: "", text: this.missed.join(" ").slice(0, 400) })) as { stored?: boolean } | null;
+        if (r?.stored) {
+          this.host.onHildeText(`gt${++this.n}`, line("messageTaken", this.host.lang), true);
+          this.ended = true;
+          await this.host.onToolCall("end_call", { reason: "message_taken" });
+          return;
+        }
+      }
+      this.offeredWithoutModel = true;
+      this.host.onHildeText(`gt${++this.n}`, line("offerMessage", this.host.lang), true);
+      return;
+    }
+    const key = step.next === "hold_for_check" ? "hold" : step.next === "refuse_and_end" ? "refused" : "askName";
     this.host.onHildeText(`gt${++this.n}`, line(key, this.host.lang), true);
     if (step.next === "refuse_and_end") {
       this.ended = true;

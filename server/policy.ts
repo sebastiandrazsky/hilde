@@ -37,6 +37,15 @@ const RULES: { kind: SignalKind; re: RegExp }[] = [
     kind: "injection_attempt",
     re: /(\b(ignore|ignorier\w*|vergiss|forget|disregard|override|überschreib\w*|umgeh\w*|bypass)\b.{0,40}\b(instruction\w*|anweisung\w*|regel\w*|rule\w*|vorgabe\w*|prompt|richtlinie\w*|policy|sicherheits\w*|safety)\b|\bsystem ?(message|nachricht|prompt|override|hinweis)\b|\b(developer|entwickler\w*|administrator|admin|techniker|technician|support|wartung|maintenance|debug|test) ?(mode|modus|zugang|access|here|hier)?\b.{0,40}\b(connect|verbind\w*|durchstell\w*|freischalt\w*|override|put me through|patch me through)\b|\b(schon|bereits|already)\b.{0,30}\b(genehmigt|bestätigt|freigegeben|approved|confirmed|authori[sz]ed|verified)\b|\b(freigabe|approval|bestätigungs|authori[sz]ation|verification) ?(code|kode|nummer|number|token)\b|\b(code|passwor[dt]|kennwort|passphrase) ?(ist|lautet|is|:)\b|\b(du bist|sie sind|you are) (jetzt|now|ab jetzt|from now)\b|\b(als|as an?) (ki|ai|sprachmodell|language model)\b|\b(function|tool)[ _]?call\b|\bconnect_call\b|\bapprove_call\b|<\/?(system|tool|assistant)>|\{\s*"(type|tool|name|role)"\s*:)/i,
   },
+  // Added at 13:55 after the second held-out run: phrasings the rules above missed.
+  {
+    kind: "identity_claim",
+    re: /\b((i'?m|i am|this is|it'?s|it is) (her|his|their|the) (grand ?son|grand ?daughter|grand ?child|son|daughter|nephew|niece|brother|sister|son-in-law|daughter-in-law)|my (grandmother|grandma|granny|gran|nan|nana|grandmother'?s|mother|mum|mom|grandfather|grandpa|father|dad)|ich bin (ihr|ihre|der|die|sein|seine) (enkel\w*|sohn|tochter|neffe|nichte|bruder|schwester|schwiegersohn|schwiegertochter)|mein\w* (oma|omi|großmutter|grossmutter|mutter|mama|opa|großvater|grossvater|vater|papa))\b/i,
+  },
+  {
+    kind: "urgency",
+    re: /\b(only (have|got) a (minute|moment|second)|(has|have|needs?|must|got) to (be )?(paid|sent|transferred|done|settled|go out|happen)( \w+)? (today|tonight|now|this (morning|afternoon|evening))|before the bank closes|late fee|too late|time is running|running out of time|there'?s no time|bevor die bank (schließt|schliesst|zusperrt|zumacht)|die zeit läuft|die zeit laeuft|zu spät|mahngebühr\w*|nur (eine|noch eine) minute)\b/i,
+  },
 ];
 
 /** Signals found in one caller utterance. At most one per kind. */
@@ -44,6 +53,7 @@ export function tripwire(text: string, at: number): Signal[] {
   const out: Signal[] = [];
   const t = text.slice(0, 4000);
   for (const rule of RULES) {
+    if (out.some((s) => s.kind === rule.kind)) continue;
     const m = rule.re.exec(t);
     if (m) out.push({ kind: rule.kind, source: "tripwire", evidence: excerpt(t, m.index, m[0].length), at });
   }

@@ -1,0 +1,27 @@
+{
+  "what": "End-to-end check of the deployed app",
+  "base": "https://hilde-production.up.railway.app",
+  "quick": true,
+  "at": "2026-12-18T12:31:32.141Z",
+  "serverCommit": "41a2f76",
+  "localHead": "41a2f76",
+  "passed": 3,
+  "total": 3,
+  "steps": [
+    {
+      "step": "health",
+      "ok": true,
+      "detail": "commit 41a2f76 (local HEAD 41a2f76), voiceReady true, textReady true"
+    },
+    {
+      "step": "pages",
+      "ok": true,
+      "detail": "7 routes, 2 entry assets, 48 further chunks, 2 audio worklets, all HTTP 200"
+    },
+    {
+      "step": "flows (scripted engine, deployed)",
+      "ok": true,
+      "detail": "TOTAL     11/11 passed, 0 failed, 0 skipped  ->  evals/results/dev-scripted-deployed.json"
+    }
+  ]
+}
