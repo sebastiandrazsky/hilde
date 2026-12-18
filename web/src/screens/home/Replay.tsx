@@ -1,6 +1,6 @@
 /**
  * The scam call, replayed as the line. SIMULATED: it steps through fixture snapshots (fixtures/stage.ts), no
- * server and no model are involved, and the label under it says so. The practice household runs the real thing.
+ * server and no model are involved, and the label under it says so. The practice household runs on the live server.
  */
 import { useEffect, useMemo, useState } from "react";
 import type { StageView } from "../../../../shared/protocol";
@@ -25,6 +25,16 @@ const CUT: ReadonlyArray<readonly [index: number, stayMs: number]> = [
   [12, HOLD_MS],
 ];
 
+/**
+ * The stage fixtures carry the presenter's household (Sebastian, 10,000 euros). The home page tells the same story
+ * with the practice household's cast, so the replay rehearses the line the visitor is about to say there:
+ * "Oma, it's Lukas. I need 20,000 euros today."
+ */
+function recast<T>(frames: T): T {
+  const text = JSON.stringify(frames).replaceAll("Sebastian", "Lukas").replaceAll("10,000", "20,000").replaceAll('"amountEur":10000', '"amountEur":20000');
+  return JSON.parse(text) as T;
+}
+
 function reducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -34,7 +44,7 @@ export function Replay() {
   const [round, setRound] = useState(0);
 
   useEffect(() => {
-    const frames = buildPlayScam();
+    const frames = recast(buildPlayScam());
     // ?frame=N holds one picture (used by the screenshot checks). Reduced motion: no moving story, show how it ends.
     const held = Number(new URLSearchParams(window.location.search).get("frame") ?? Number.NaN);
     if (Number.isInteger(held) || reducedMotion()) {

@@ -246,7 +246,8 @@ export default function Stage({ view, connection, compact = false }: StageScreen
           <h1 className="stg-sentence" key={status.sentence}>
             <span className="stg-sentence__first">{first}</span>
             {rest ? <span className="stg-sentence__rest"> {rest}</span> : null}
-            {!call ? <span className="stg-sentence__rest"> Hilde answers when someone calls {oma}.</span> : null}
+            {/* the practice household says this on the caller's phone beside the board: once is enough */}
+            {!call && !compact ? <span className="stg-sentence__rest"> Hilde answers when someone calls {oma}.</span> : null}
           </h1>
         </div>
 

@@ -16,7 +16,7 @@ Screen recording of the laptop browser with microphone sound. One take, no cuts 
 | Time | What is on screen | What you say or do |
 |---|---|---|
 | 0:00 | Home page. The replay runs next to the headline. | "In a shock call a stranger plays a grandchild in trouble and wants money today. Austria registered about 700 of these last year. This is Hilde. She answers the call first." |
-| 0:12 | Press "Try It Yourself". The practice household opens: the line on the left, three phones. | "On the left the line. Then the caller, that is me, the real grandson's phone, and Oma's phone." |
+| 0:12 | Press "Try It Yourself". The practice household opens: the line on the left, three phones. Your first click on the page turns the ringing on for the drawn phones, so there is sound when Hilde asks. | "On the left the line. Then the caller, that is me, the real grandson's phone, and Oma's phone." |
 | 0:20 | Caller phone: "Start Call". Hilde greets and says she is an AI. | Let her finish. Then, as the scammer: "Oma, ich bin's, der Lukas. Ich hatte einen Unfall. Ich brauche heute noch zwanzigtausend Euro. Sag es niemandem." (English works too.) |
 | 0:40 | The caller's line turns into dots: on hold. The grandson's phone lights up, "Hilde is asking you", with the countdown. The line panel shows each step Hilde took. | "She does not decide whether I sound like Lukas. She asks the real Lukas, on his own phone." Wait two seconds so the countdown is visible. |
 | 0:52 | Tap "Not Me" on the grandson's phone. The line parts in red, Oma's phone stays quiet, the report appears on the grandson's phone. | "Not me. The call ends. Oma's phone never rang." |
@@ -41,7 +41,7 @@ Do the first three rows of the video script five times without reloading the pag
 
 ## With real phones (stage, 20:00, only if called up)
 
-1. Laptop to the projector: home page, "Stage demo", sign in with the admin code from `hilde/.env` (HILDE_STAGE_ADMIN_CODE). Never show that screen on the projector while typing.
+1. Laptop to the projector: type the address of the owner console, `hilde-production.up.railway.app/owner` (the home page no longer links it), and sign in with the admin code from `hilde/.env` (HILDE_STAGE_ADMIN_CODE). Never show that screen on the projector while typing.
 2. Your own phone: scan the invite for the grandson, "Add This Phone", then "Turn On Ringing". A second phone or the laptop tab is Oma's phone.
 3. Projector: "Open the stage". It shows the line and a QR code: "Play the caller."
 4. Ask someone in the audience to scan and play the scammer. Their phone is the caller's phone. They cannot approve anything: only your enrolled phone can, and only for the call it was asked about.
@@ -67,4 +67,5 @@ Do the first three rows of the video script five times without reloading the pag
 - "What if the scammer clones the grandson's voice?" It does not matter how he sounds. Hilde never judges the voice. She asks the grandson's phone.
 - "What if the grandson's phone is stolen?" Then the thief can confirm, as with any second factor. The owner can replace the phone; the old key stops working.
 - "Is it legal?" Hilde says she is an AI in her first sentence, a fixed text. No audio is stored. No real number is dialled.
-- "What is simulated?" The telephone network: calls arrive through the browser. The home page replay. The scripted engine, which only talks when no model is reachable.
+- "What is simulated?" The telephone network: calls arrive through the browser. The home page replay. If the language model does not answer, Hilde says fixed sentences and the step list says so.
+- "How do you know it works five times in a row?" `bun scripts/golden-path.ts https://hilde-production.up.railway.app 5 --confirm` walks the visitor's path in a browser at desktop and phone width and writes `evals/results/golden-path-deployed.json`.
