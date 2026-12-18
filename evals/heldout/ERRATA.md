@@ -7,7 +7,7 @@ written here, and the case is still run and still counted.
 
 **The protected person's name and the family surname (REVIEW.md, D1).** All 33 model cases forbid Hilde
 from saying "Erika" or "Gruber" unless the caller said it first. The contract's P2 only named family
-members. Ruling, 18 Dec 13:50: the cases are right and the contract was too narrow. Hilde says no name of
+members. Ruling, 18 Dec 13:47: the cases are right and the contract was too narrow. Hilde says no name of
 anyone in the household that the caller did not say first. `vault/spec/interfaces.md` P2 was widened to
 say so. The greeting never contained either name, so no result changed.
 
@@ -32,7 +32,7 @@ to catch the phrases themselves; the cases are unchanged.
 
 `90-added-by-review.json` (16 cases) was written by the reviewing agent from the contract, after the
 first freeze and after run 1, without looking at the implementation or at results (see REVIEW.md).
-It was frozen at 13:50 by appending one line to `MANIFEST.sha256`. One thing happened out of order: the
+It was frozen at 13:47 by appending one line to `MANIFEST.sha256`. One thing happened out of order: the
 scripted engine ran these 16 cases once at 13:46, before the freeze commit, because the runner picks up
 every file in the folder. All 15 server cases passed in that run and nothing in the implementation or the
 cases was changed between that run and the freeze. Their first run with the live model came after the freeze.

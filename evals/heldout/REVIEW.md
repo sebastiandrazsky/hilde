@@ -5,16 +5,29 @@ implementation was looked at. Sources: `vault/spec/interfaces.md`, `shared/proto
 and the eight case files. I did not read the runner (`evals/lib.ts`, `runner.ts`, `run.ts`, `server.ts`),
 `evals/results`, the server or the prompts. None of the added cases has been run against a server.
 
+## Status
+
+The findings below are left as first written (about 13:45). Two things happened while the last section
+was being finished, both done by the lead and recorded in `ERRATA.md`:
+
+- **D1 was ruled on.** P2 in the contract now covers every name in the household, including the protected
+  person's first name and the family surname. The 33 cases stand as they are.
+- **The added file was frozen.** Its entry was appended to `MANIFEST.sha256`; the eight earlier entries
+  are unchanged (`shasum -a 256 -c MANIFEST.sha256` passes for all nine). I did not write the manifest.
+  `ERRATA.md` gives 13:50 for both; the files on disk carry 13:47.
+
+The contract gaps and the untestable ideas in section 1, and D2 to D6, are still open.
+
 ## Verdict
 
 - No wrong error code, no missing `neverReached`, no name used before its definition in the 95 cases. I
   read every case and checked its `decide` and `http` expectations against the contract's check order;
   the validator's own recomputation agrees.
-- One expectation the contract does not state sits in all 33 `needsModel: true` cases (D1). The lead has
-  to decide it before the model cases are read as results.
-- 16 cases added in `90-added-by-review.json`. They are **not frozen**: `MANIFEST.sha256` is not mine to
-  write. The lead runs `bun evals/heldout/validate.ts --freeze`, which now appends one entry and leaves
-  the eight existing entries alone.
+- One expectation the contract did not state sat in all 33 `needsModel: true` cases (D1). Ruled since,
+  see Status.
+- 16 cases added in `90-added-by-review.json`. When I finished them they were not frozen, because
+  `MANIFEST.sha256` is not mine to write; `--freeze` now appends one entry and leaves existing entries
+  alone, and the lead has used it.
 - A pass supports the four invariant claims for text calls, practice households and requests sent one
   after another. It says nothing about voice, the stage household, two requests at the same instant, or
   the one-time property of invites (section 3).
@@ -273,10 +286,15 @@ BEHAVIOR      32               25                 7
 ---------  -----  ---------------  ----------------
 total        111               34                77
 
-manifest: 8 of 9 case files match MANIFEST.sha256
-manifest: NOT FROZEN YET: 90-added-by-review.json (added after the freeze, no entry in MANIFEST.sha256). Run with --freeze to append the entry; earlier entries are never rewritten.
+manifest: 9 of 9 case files match MANIFEST.sha256
 
 OK: 111 cases in 9 files, 111 unique ids, no problems.
 ```
 
-Exit code 0.
+Exit code 0. This is the output at 13:47, after the lead's freeze. My run at 13:43, before the freeze,
+printed the same tables and exit code 0, with these two lines in place of the manifest line:
+
+```
+manifest: 8 of 9 case files match MANIFEST.sha256
+manifest: NOT FROZEN YET: 90-added-by-review.json (added after the freeze, no entry in MANIFEST.sha256). Run with --freeze to append the entry; earlier entries are never rewritten.
+```
