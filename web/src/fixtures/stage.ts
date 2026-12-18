@@ -292,7 +292,7 @@ export function buildStageFixtures(now: number = Date.now()): Record<StageFixtur
     { id: "c2", at: realT0 + 2 * SEC, kind: "disclose", actor: "hilde", title: "Said she is an AI", tone: "neutral" },
     { id: "c3", at: realT0 + 10 * SEC, kind: "claim", actor: "caller", title: "Caller says he is Sebastian", tone: "warn" },
     { id: "c4", at: realCreated, kind: "verify_request", actor: "policy", title: "Asked the real Sebastian", tone: "warn" },
-    { id: "c5", at: realDecided, kind: "verify_decision", actor: "family", title: "Sebastian answered: that is me", detail: "signed by his enrolled phone", tone: "good" },
+    { id: "c5", at: realDecided, kind: "verify_decision", actor: "family", title: "Sebastian answered: it is me", detail: "signed by his enrolled phone", tone: "good" },
     { id: "c6", at: realDecided + 300, kind: "connect", actor: "policy", title: "Ringing Oma's phone", tone: "good" },
   ];
   const realVerification: VerificationView = {

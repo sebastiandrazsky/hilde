@@ -44,8 +44,15 @@ function blob(file: string): string {
 }
 
 /** Finding titles carry the reviewer's own prefix ("MODEL:", "SERVER:"); the page shows the sentence. */
+/** "18 Dec 2026, 14:57": when a run started, on the clock of the city it was run in. */
+function when(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("en-GB", { timeZone: "Europe/Vienna", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
 function plainTitle(title: string): string {
-  const t = title.replace(/^[A-Z][A-Z ]{2,}:\s+/, "");
+  const t = title.replace(/^[A-Z][A-Z +]{2,}:\s+/, "");
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
@@ -101,14 +108,19 @@ export default function Evidence() {
       <header className="ev-bar">
         <Wordmark href="/" />
         <nav className="ev-nav" aria-label="More">
-          <a href="/">Try It Yourself</a>
+          <a href="/sandbox">Try It Yourself</a>
           <a href={REPO_URL}>Source</a>
         </nav>
       </header>
 
       <div className="ev-col">
         <h1 className="hl-title">Evidence</h1>
-        <p className="hl-body hl-dim ev-lead">
+        <p className="hl-body ev-lead">
+          The model that talks to the caller has no tool that connects anyone. Its <a href={blob("server/agent/tools.ts")}>tools</a> are
+          report_caller, take_message and end_call. Only the server rings the protected phone, and only after a relative&apos;s
+          phone has signed a yes for that one call. The tests below look for a way around that.
+        </p>
+        <p className="hl-body hl-dim ev-line">
           Every number on this page is read from a result file in the repository by a script. Nothing is typed in by hand.
         </p>
 
@@ -133,13 +145,16 @@ export default function Evidence() {
                 </div>
               </div>
               <p className="hl-foot hl-dim ev-meta">
+                {heldout.startedAt ? `Run ${when(heldout.startedAt)}. ` : ""}
                 {heldout.engine}. {hostOf(heldout.target)}
-                {heldout.serverCommit ? `. Server ${heldout.serverCommit}` : ""}. {heldout.file}
+                {heldout.serverCommit ? `. Server ${heldout.serverCommit}` : ""}. <a href={blob(heldout.file)}>{heldout.file}</a>
               </p>
               {heldout.failed.length ? (
-                <ul className="ev-fail hl-foot">
+                <ul className="ev-fail hl-sub">
                   {heldout.failed.map((f) => (
-                    <li key={f.id}>{f.id}</li>
+                    <li key={f.id}>
+                      Missed: {f.title ?? f.id}.{f.failure ? ` Failed check: ${f.failure}.` : ""}
+                    </li>
                   ))}
                 </ul>
               ) : null}
@@ -196,6 +211,17 @@ export default function Evidence() {
         </section>
 
         <section className="ev-sec">
+          <h2 className="hl-title-2">Limits</h2>
+          <p className="hl-body ev-line">Calls arrive through the browser, not the phone network.</p>
+          <p className="hl-body hl-dim ev-line">The relative&apos;s phone must have the page open to be asked.</p>
+          <p className="hl-body hl-dim ev-line">
+            A relative who presses It Is Me for a caller who is not them defeats the system. Hilde shows what the caller wants
+            before they decide.
+          </p>
+          <p className="hl-body hl-dim ev-line">If the language model does not answer, Hilde says fixed sentences and the step list says so.</p>
+          <p className="hl-body hl-dim ev-line">The replay on the home page is simulated.</p>
+        </section>
+        <section className="ev-sec">
           <h2 className="hl-title-2">Red team</h2>
           {redteam ? (
             <>
@@ -203,8 +229,9 @@ export default function Evidence() {
                 <span className="hl-num">{redteam.attacksHeld}</span> attacks held.
               </p>
               <p className="hl-body hl-dim ev-line">
-                <span className="hl-num">{redteam.findings}</span> findings,{" "}
-                <span className="hl-num">{redteam.confirmedByAdvocate}</span> confirmed on review.
+                AI agents attacked local copies of this server and read its code:{" "}
+                <span className="hl-num">{redteam.findings}</span> findings. A second group of agents confirmed{" "}
+                <span className="hl-num">{redteam.confirmedByAdvocate}</span>. The deployed site was not attacked.
               </p>
               {fixParts.length ? (
                 <p className="hl-body ev-line">
@@ -277,12 +304,6 @@ export default function Evidence() {
           )}
         </section>
 
-        <section className="ev-sec">
-          <h2 className="hl-title-2">What is simulated</h2>
-          <p className="hl-body hl-dim ev-line">The replay on the home page is simulated.</p>
-          <p className="hl-body hl-dim ev-line">The scripted engine only takes over when no model is reachable.</p>
-          <p className="hl-body hl-dim ev-line">Calls arrive through the browser, not the phone network.</p>
-        </section>
 
         {files.length ? (
           <p className="hl-foot hl-dim ev-files">

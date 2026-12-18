@@ -67,8 +67,9 @@
 }
 /* beside its label while there is room; under it, at full width, when the text is set large */
 .cl-opt__ctl {
-  flex: 1 1 8.5rem;
-  max-inline-size: 11rem;
+  /* wide enough for a full international number: what the caller types is shown on the board */
+  flex: 1 1 10.5rem;
+  max-inline-size: 13rem;
 }
 .cl-opts__hint {
   font: var(--t-foot);

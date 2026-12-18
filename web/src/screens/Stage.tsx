@@ -6,7 +6,7 @@ import { Status, Wordmark, type Tone } from "../design/ui";
 import { cls, useNow } from "../design/useNow";
 import type { StageScreenProps } from "./contracts";
 import { Scene } from "./stage/Scene";
-import { BRAIN_WORDS, SIGNAL_WORDS, bareUrl, currentVerification, shownCall, signalKinds, splitSentence, stageStatus, visibleSteps } from "./stage/status";
+import { BRAIN_WORDS, SIGNAL_WORDS, bareUrl, currentVerification, proofLine, shownCall, signalKinds, splitSentence, stageStatus, visibleSteps } from "./stage/status";
 import "./stage/stage.css";
 
 /**
@@ -96,6 +96,8 @@ function After({ call, oma }: { call: CallView; oma: string }) {
  * The server writes its step titles for a log ("Asking the real Lukas on the enrolled phone"). The board shows the
  * same step in the fewest words that still say who did what, in sentence case. Display only: the record is unchanged.
  */
+const sentence = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+
 function boardTitle(s: TimelineStep): string {
   const t = s.title;
   let m: RegExpExecArray | null;
@@ -107,7 +109,7 @@ function boardTitle(s: TimelineStep): string {
   if (t === "Hilde wrote the incident report for the family") return "Wrote the incident report";
   if (t.startsWith("Call ended. ")) return "Ended the call";
   if (t.startsWith("Not connected. ")) return "Did not connect the call";
-  return t.replace("NOT ME", "not me").replace("THAT IS ME", "that is me");
+  return t;
 }
 
 function Steps({ call, max }: { call: CallView; max: number }) {
@@ -227,6 +229,12 @@ export default function Stage({ view, connection, compact = false }: StageScreen
           call ? (
             <div className="stg-trace">
               {call.brain === "scripted" ? <p className="stg-latest">Simulated conversation: no model is connected.</p> : null}
+              {/* the narrow drawing has no room for its small print, so the two proofs stand here */}
+              {v && (v.status === "confirmed" || v.status === "denied") ? (
+                <p className="stg-latest stg-latest--proof">{sentence(proofLine(v, call))}.</p>
+              ) : call.callerId && call.callerId !== "Unknown" ? (
+                <p className="stg-latest stg-latest--proof">Number shown: {call.callerId}. A number proves nothing.</p>
+              ) : null}
               <Steps call={call} max={5} />
             </div>
           ) : (

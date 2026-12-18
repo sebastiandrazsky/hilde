@@ -174,7 +174,7 @@ export function Scene({ status, call, household, verification, now, className }:
         ? "is being asked"
         : "reaching the phone"
       : v.status === "confirmed"
-        ? "answered: that is me"
+        ? "answered: it is me"
         : v.status === "denied"
           ? "answered: not me"
           : "did not answer in time";

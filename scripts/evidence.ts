@@ -34,7 +34,7 @@ export interface Evidence {
     startedAt: string;
     total: Count;
     invariants: { id: InvariantId; pass: number; run: number }[];
-    failed: { id: string; invariant: string }[];
+    failed: { id: string; invariant: string; title: string | null; failure: string | null }[];
   };
   heldoutScripted: null | { file: string; total: Count; skipped: number };
   voice: null | {
@@ -163,14 +163,21 @@ function heldout(raw: unknown, file: string): Evidence["heldout"] {
     const c = t ? count(t) : null;
     if (c) invariants.push({ id, pass: c.pass, run: c.run });
   }
-  const failed: { id: string; invariant: string }[] = [];
+  const failed: { id: string; invariant: string; title: string | null; failure: string | null }[] = [];
   const failedRaw = o[SRC.failed];
+  const resultsRaw = Array.isArray(o["results"]) ? (o["results"] as unknown[]).map(rec) : [];
   if (Array.isArray(failedRaw)) {
     for (const item of failedRaw) {
       const r = rec(item);
       const id = r ? str(r[SRC.id]) : null;
-      const invariant = r ? str(r[SRC.invariant]) : null;
-      if (id && invariant) failed.push({ id, invariant });
+      if (!r || !id) continue;
+      // The list of failed cases carries the id and the failed check. The rule and the title are in the case's own
+      // result entry, so a failed case is looked up there too: without it the page showed a short count and no reason.
+      const full = resultsRaw.find((x) => x !== null && str(x[SRC.id]) === id) ?? null;
+      const invariant = str(r[SRC.invariant]) ?? (full ? str(full[SRC.invariant]) : null);
+      if (!invariant) continue;
+      const failure = str(r["failure"]) ?? (full ? str(full["failure"]) : null);
+      failed.push({ id, invariant, title: full ? str(full["title"]) : null, failure: failure ? failure.replace(/^assert:\s*/, "") : null });
     }
   }
   return {

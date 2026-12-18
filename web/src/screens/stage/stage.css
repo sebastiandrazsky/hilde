@@ -697,6 +697,10 @@
   font: var(--t-foot);
   color: var(--ink-3);
 }
+.stg--compact .stg-latest--proof {
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
 .stg--compact .stg-scene {
   margin-block-start: 3.4rem;
 }

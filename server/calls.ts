@@ -359,7 +359,7 @@ export class CallController {
       await this.speak("denied");
       this.hangUpLine();
     } else {
-      store.step(call, "verify_decision", "family", `${name} answered: that is me`, "good", proof);
+      store.step(call, "verify_decision", "family", `${name} answered: it is me`, "good", proof);
       store.step(call, "connect", "hilde", `Ringing ${household.protectedName}'s phone`, "good", "Her phone rings for the first time in this call.");
       this.changed();
       await this.speak("confirmed");
@@ -586,7 +586,7 @@ export class CallController {
     this.finalized = true;
     this.clearTimers();
     call.report = buildReport(household, call, store.now());
-    store.step(call, "report", "hilde", "Incident logged", "neutral", call.report.headline);
+    store.step(call, "report", "hilde", "Call logged", "neutral", call.report.headline);
     if (shouldAlert(call)) {
       household.alerts.push(call.report);
       const enrolled = household.members.filter((m) => m.publicKeyJwk).map(first);

@@ -180,6 +180,14 @@
   margin-block-start: var(--s-12);
 }
 
+/* a link inside a sentence is as quiet as the sentence: underlined, never blue */
+.ev-lead a,
+.ev-meta a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-faint);
+  text-underline-offset: 0.2em;
+}
 .ev-files a {
   display: inline-flex;
   align-items: center;

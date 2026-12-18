@@ -2,7 +2,7 @@ import { ArrowRight, Play } from "lucide-react";
 import { usePageTheme } from "../design/theme";
 import { Status, Wordmark, type Tone } from "../design/ui";
 import proof from "../generated/proof.json";
-import { REPO_URL, SOURCES_URL, VIDEO_URL } from "../lib/links";
+import { MINISTRY_SOURCE_URL, REPO_URL, VIDEO_URL } from "../lib/links";
 import type { HomeScreenProps } from "./contracts";
 import { Replay } from "./home/Replay";
 import "./stage/stage.css";
@@ -59,7 +59,10 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
             </a>
           ) : null}
         </div>
-        <p className="hom-note">Opens a practice household in this browser. You play the caller, the grandson and Oma. No sign-up.</p>
+        <p className="hom-note">
+          Opens a practice household in this browser, no sign-up. You play the caller, the grandson and Oma. Calls arrive through
+          the browser, not the phone network.
+        </p>
         <p className="hom-health" role={error ? "alert" : "status"}>
           <Status tone={state.tone} live={state.live}>
             {state.word}
@@ -80,7 +83,7 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
             A stranger plays a grandchild in trouble, or a police officer speaking about one, and wants money the same day.
             Registered damage that year: about 10 million euros.
           </p>
-          <a href={SOURCES_URL}>Interior Ministry magazine Öffentliche Sicherheit, 7‑8/2026</a>
+          <a href={MINISTRY_SOURCE_URL}>Interior Ministry magazine Öffentliche Sicherheit, 7‑8/2026</a>
         </div>
         <div className="hom-fact">
           <h2>Only a relative's phone opens the line.</h2>
@@ -99,9 +102,9 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
             <h2>Tested against a held-out set.</h2>
           )}
           <p>
-            Attacks and ordinary calls, written before any tuning and never edited, run against this server with the live
-            Grok model.
-            {proof.voice ? ` A full voice call passes ${proof.voice.pass} of ${proof.voice.run} checks.` : ""}
+            Attacks and ordinary calls, written from the specification by agents that never saw the code, and never edited. When a
+            case failed, the server was changed, not the case. Run against the deployed server with the live Grok model.
+            {proof.voice ? ` One full voice call with a synthetic caller voice passes ${proof.voice.pass} of ${proof.voice.run} checks.` : ""}
           </p>
           <a href="/evidence">See the evidence</a>
         </div>
@@ -109,9 +112,6 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
 
       <footer className="hom-foot">
         <p>Built on 18 Dec 2026 at the Grok Build Hackathon Vienna. Hilde says she is an AI at the start of every call. No audio is stored.</p>
-        <p>
-          <a href="/owner">Owner console</a>
-        </p>
         {health ? (
           <p className="hl-num">
             Version {health.version} · {health.commit}

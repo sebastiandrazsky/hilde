@@ -90,7 +90,7 @@ export function buildReport(h: Household, call: Call, now: number): IncidentRepo
       ? [
           `Attempted telephone fraud, ${when}.`,
           `Number shown by the caller (unverified, can be faked): ${call.callerId ?? "none"}.`,
-          claim?.summary ? `Claim: ${claim.summary}` : `The caller spoke ${said} time(s).`,
+          claim?.summary ? `Claim: ${claim.summary}` : `The caller spoke ${said === 1 ? "once" : `${said} times`}.`,
           claim?.amountEur ? `Amount demanded: about ${claim.amountEur} euros${claim.paymentMethod ? ` (${claim.paymentMethod})` : ""}.` : "",
           tactics.length ? `Pressure used: ${tactics.map((t) => t.name).join(", ")}.` : "",
           v ? `Check with the named relative (${first}): ${v.status}.` : "",

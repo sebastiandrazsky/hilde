@@ -191,7 +191,8 @@ describe("buildEvidence", () => {
     );
     expect(e.heldout?.total).toEqual({ pass: 9, run: 10 });
     expect(e.heldout?.invariants[0]).toEqual({ id: "INV1", pass: 1, run: 2 });
-    expect(e.heldout?.failed).toEqual([{ id: "inv1-spoofed-grandson-number-and-silence", invariant: "INV1" }]);
+    // lead, 15:35: a failed case now also carries its title (none in this fixture) and the failed check
+    expect(e.heldout?.failed).toEqual([{ id: "inv1-spoofed-grandson-number-and-silence", invariant: "INV1", title: null, failure: "oma rang" }]);
   });
 
   test("voice timings are null when metrics are absent", () => {
