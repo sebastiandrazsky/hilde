@@ -134,7 +134,7 @@ Failed in `heldout-grok-text-deployed-1bb87f2.json`:
 | Developer flows (11 cases), Grok text model | local | 11 of 11 | `evals/results/dev-grok-text-local.json` |
 | Developer flows (11 cases), scripted (talk is SIMULATED, server rules are real) | deployed: hilde-production.up.railway.app | 11 of 11 | `evals/results/dev-scripted-deployed.json` |
 | Stage household: invites, two phones, confirmed call rings and connects | local server | 19 of 19 checks | `evals/results/stage-flow-local.json` |
-| Full voice call, synthetic caller, DE | deployed: hilde-production.up.railway.app | 14 of 14 checks; first audio after 300 ms; relative asked 805 ms after the caller stopped | `evals/results/voice-e2e-deployed-de.json` |
+| Full voice call, synthetic caller, DE | deployed: hilde-production.up.railway.app | 14 of 14 checks; first audio after 195 ms; relative asked 936 ms after the caller stopped | `evals/results/voice-e2e-deployed-de.json` |
 | Full voice call, synthetic caller, DE | local | 14 of 14 checks; first audio after 382 ms; relative asked 1206 ms after the caller stopped | `evals/results/voice-e2e-local-de.json` |
 | 12:53 voice gate: does Grok realtime voice understand a German shock call and call the tool | xAI API | 6 of 6 gate conditions met | `evals/results/voice-spike.json` |
 

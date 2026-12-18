@@ -52,9 +52,9 @@
     "target": "https://hilde-production.up.railway.app",
     "pass": 14,
     "run": 14,
-    "firstAudioMs": 300,
+    "firstAudioMs": 195,
     "firstAudioAfter": "the caller connected",
-    "relativeAskedAfterMs": 805,
+    "relativeAskedAfterMs": 936,
     "relativeAskedAfter": "the caller stopped speaking"
   },
   "deployed": {
