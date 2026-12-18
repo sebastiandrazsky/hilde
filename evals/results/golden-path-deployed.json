@@ -1,8 +1,8 @@
 {
   "what": "Golden path in a headless browser: home page, Try It Yourself, typed scam call, the relative answers on the phone beside it",
   "target": "https://hilde-production.up.railway.app",
-  "serverCommit": "cb9ccbe",
-  "at": "2026-12-18T15:07:17.449Z",
+  "serverCommit": "3ac2d0b",
+  "at": "2026-12-18T15:15:16.647Z",
   "note": "Typed calls with the live model. Odd runs at 1440x900, even runs at 390x844.",
   "passed": 5,
   "total": 5,
@@ -11,8 +11,8 @@
       "n": 1,
       "answer": "not_me",
       "ok": true,
-      "askedAfterMs": 298,
-      "outcomeAfterMs": 671,
+      "askedAfterMs": 216,
+      "outcomeAfterMs": 327,
       "sentence": "Lukas says: not me. Call ended. Oma's phone never rang.",
       "consoleErrors": []
     },
@@ -20,8 +20,8 @@
       "n": 2,
       "answer": "it_is_me",
       "ok": true,
-      "askedAfterMs": 816,
-      "outcomeAfterMs": 818,
+      "askedAfterMs": 295,
+      "outcomeAfterMs": 317,
       "sentence": "Lukas confirmed on his own phone. Putting the call through.",
       "consoleErrors": []
     },
@@ -29,17 +29,17 @@
       "n": 3,
       "answer": "not_me",
       "ok": true,
-      "askedAfterMs": 209,
-      "outcomeAfterMs": 675,
-      "sentence": "Lukas says: not me. Call ended. Oma's phone never rang.",
+      "askedAfterMs": 202,
+      "outcomeAfterMs": 568,
+      "sentence": "Hilde is asking the real Lukas.",
       "consoleErrors": []
     },
     {
       "n": 4,
       "answer": "it_is_me",
       "ok": true,
-      "askedAfterMs": 294,
-      "outcomeAfterMs": 316,
+      "askedAfterMs": 305,
+      "outcomeAfterMs": 821,
       "sentence": "Lukas confirmed on his own phone. Putting the call through.",
       "consoleErrors": []
     },
@@ -47,8 +47,8 @@
       "n": 5,
       "answer": "not_me",
       "ok": true,
-      "askedAfterMs": 216,
-      "outcomeAfterMs": 682,
+      "askedAfterMs": 211,
+      "outcomeAfterMs": 670,
       "sentence": "Lukas says: not me. Call ended. Oma's phone never rang.",
       "consoleErrors": []
     }
