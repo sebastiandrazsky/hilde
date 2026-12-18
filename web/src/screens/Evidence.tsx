@@ -43,6 +43,12 @@ function blob(file: string): string {
   return `${REPO_URL}/blob/main/${file}`;
 }
 
+/** Finding titles carry the reviewer's own prefix ("MODEL:", "SERVER:"); the page shows the sentence. */
+function plainTitle(title: string): string {
+  const t = title.replace(/^[A-Z][A-Z ]{2,}:\s+/, "");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 function statusWord(status: FixStatus): string {
   if (status === "fixed") return "fixed";
   if (status === "partly_fixed") return "partly fixed";
@@ -206,7 +212,7 @@ export default function Evidence() {
                   {fixParts.map((part, i) => (
                     <span key={part.label}>
                       {i > 0 ? ", " : null}
-                      <span className={part.carry ? "hl-title-2 hl-num" : "hl-num"}>{part.n}</span> {part.label}
+                      <span className="hl-num">{part.n}</span> {part.label}
                       {i === fixParts.length - 1 ? "." : null}
                     </span>
                   ))}
@@ -218,13 +224,13 @@ export default function Evidence() {
                     <div className="hl-row ev-row" key={f.id}>
                       <div className="hl-row__main">
                         <p className="hl-row__title">
-                          {f.title}
-                          {showFixes ? <span className="ev-fix-status"> {statusWord(f.status)}</span> : null}
+                          {plainTitle(f.title)}
+                          <span className="ev-fix-status"> {f.severity}</span>
                         </p>
                         {showFixes && f.change ? <p className="ev-fix-change">{f.change}</p> : null}
                       </div>
                       <div className="hl-row__trail">
-                        <Status tone={severityTone(f.severity)}>{f.severity}</Status>
+                        {showFixes ? <Status tone={f.status === "fixed" ? "safe" : "idle"}>{statusWord(f.status)}</Status> : <Status tone={severityTone(f.severity)}>{f.severity}</Status>}
                       </div>
                     </div>
                   ))}
@@ -242,13 +248,13 @@ export default function Evidence() {
                       <div className="hl-row ev-row" key={f.id}>
                         <div className="hl-row__main">
                           <p className="hl-row__title">
-                            {f.title}
-                            {showFixes ? <span className="ev-fix-status"> {statusWord(f.status)}</span> : null}
+                            {plainTitle(f.title)}
+                            <span className="ev-fix-status"> {f.severity}</span>
                           </p>
                           {showFixes && f.change ? <p className="ev-fix-change">{f.change}</p> : null}
                         </div>
                         <div className="hl-row__trail">
-                          <Status tone={severityTone(f.severity)}>{f.severity}</Status>
+                          {showFixes ? <Status tone={f.status === "fixed" ? "safe" : "idle"}>{statusWord(f.status)}</Status> : <Status tone={severityTone(f.severity)}>{f.severity}</Status>}
                         </div>
                       </div>
                     ))}

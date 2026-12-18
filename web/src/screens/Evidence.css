@@ -121,9 +121,13 @@
   translate: 0 0.05em;
 }
 
+/* the severity, as a quiet word after the title: the trailing word says what was done about it */
 .ev-fix-status {
-  color: var(--ink-2);
+  color: var(--ink-3);
   font-weight: 400;
+}
+.ev-sec .ev-line + .hl-group {
+  margin-block-start: var(--s-5);
 }
 
 .ev-fix-change {

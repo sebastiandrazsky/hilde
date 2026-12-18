@@ -351,6 +351,8 @@ a.hl-wordmark:hover {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+  /* stays in the accessibility tree; says to layout checks that this text is not meant to be seen */
+  opacity: 0;
 }
 
 /* a whole-screen message: no key, still loading, could not start */
