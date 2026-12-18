@@ -45,7 +45,7 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
         </h1>
         <p className="hom-lead">
           Hilde is an AI that answers unknown calls on an older person's phone. A caller who claims to be family and wants
-          money waits on hold while the real relative is asked on their own phone. Without their yes, her phone never rings.
+          money waits on hold while Hilde asks the real relative on their own phone. Without their yes, Oma's phone never rings.
         </p>
         <div className="hom-cta">
           <button type="button" className="btn hl-btn hl-btn--primary hl-btn--xl" onClick={actions.createSandbox} disabled={creating} aria-busy={creating}>
@@ -69,7 +69,7 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
 
       <section className="hom-replay" aria-label="A scam call, replayed: the caller is held, the real grandson says no on his own phone, and Oma's phone never rings.">
         <Replay />
-        <p className="hom-replay__label">Simulated replay. The practice household runs the real thing.</p>
+        <p className="hom-replay__label">Simulated replay. The practice household runs on the live server.</p>
       </section>
       </div>
 
@@ -85,8 +85,8 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
         <div className="hom-fact">
           <h2>Only a relative's phone opens the line.</h2>
           <p>
-            A phone number proves nothing, and nothing a caller says changes the rule. Only a yes signed on an enrolled
-            phone, for that one call, opens the line. The model that talks to the caller has no tool that connects anyone.
+            The yes is a signature from a phone the family enrolled, and it counts for that one call. A caller can show
+            any number and say anything. The model that talks to him has no tool that connects anyone.
           </p>
           <a href={`${REPO_URL}#why-a-caller-cannot-talk-her-round`}>How the server enforces it</a>
         </div>
@@ -110,7 +110,7 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
       <footer className="hom-foot">
         <p>Built on 18 Dec 2026 at the Grok Build Hackathon Vienna. Hilde says she is an AI at the start of every call. No audio is stored.</p>
         <p>
-          <a href="/owner">Presenter sign-in</a>
+          <a href="/owner">Owner console</a>
         </p>
         {health ? (
           <p className="hl-num">

@@ -357,6 +357,11 @@
 .cl-result > p {
   overflow-wrap: anywhere;
 }
+/* what Hilde said last, as the reason: body text under the verdict */
+.cl-result__quote {
+  margin-block-start: var(--s-3);
+  max-inline-size: 34ch;
+}
 
 /* ---------- typing: the same call, as messages ---------- */
 .cl[data-scene="text"] {

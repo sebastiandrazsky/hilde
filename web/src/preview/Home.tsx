@@ -17,7 +17,7 @@ const STATES: Record<string, HomeScreenProps> = {
   simulated_only: { health: { ...health, voiceReady: false, textReady: false }, creating: false, actions: { createSandbox: noop } },
   checking: { health: null, creating: false, actions: { createSandbox: noop } },
   creating: { health, creating: true, actions: { createSandbox: noop } },
-  error: { health, creating: false, error: "The switchboard did not answer. Check the Wi-Fi and try once more.", actions: { createSandbox: noop } },
+  error: { health, creating: false, error: "The server did not answer. Check the Wi-Fi and try once more.", actions: { createSandbox: noop } },
 };
 
 export default function HomePreview() {

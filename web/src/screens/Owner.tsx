@@ -274,7 +274,7 @@ function Console({
   const screens = links
     ? [
         { key: "stage", title: "Stage", note: "For the projector. Open it on the stage laptop and go full screen.", scan: "Scan to open the stage", url: links.stageUrl },
-        { key: "oma", title: `${poss(name)} phone`, note: "It rings only after a relative confirmed.", scan: `Scan with ${poss(name)} phone`, url: links.omaUrl },
+        { key: "oma", title: `${poss(name)} phone`, note: "It rings only after a relative confirms.", scan: `Scan with ${poss(name)} phone`, url: links.omaUrl },
         {
           key: "caller",
           title: "Caller’s line",

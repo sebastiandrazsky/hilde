@@ -336,7 +336,8 @@ export default function Caller(props: CallerScreenProps) {
       <main className="hl-phone__body cl-body cl-call">
         <header className="cl-result hl-enter">
           <h1 className="hl-title">{result.title}</h1>
-          {result.detail ? <p className="hl-title hl-dim">{result.detail}</p> : null}
+          {/* Hilde's own last sentence can be long: it is set as body text. The short outcomes keep the headline size. */}
+          {result.detail ? <p className={result.detail.startsWith("Hilde said") ? "hl-body hl-dim cl-result__quote" : "hl-title hl-dim"}>{result.detail}</p> : null}
         </header>
         <div className="cl-line" data-cut={result.cut ? "true" : undefined}>
           <VoiceLine level={0} mode={result.cut ? "cut" : "idle"} height={96} />

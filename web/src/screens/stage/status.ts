@@ -251,7 +251,7 @@ export function stageStatus(view: StageView): StageStatus {
         tone: "good",
         cord: "plugged",
         lamp: "green",
-        lampWord: "Verified",
+        lampWord: "Putting through",
         pulse: false,
         callerLamp: "green",
         callerWord: "Verified by family",

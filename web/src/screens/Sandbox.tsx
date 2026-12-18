@@ -124,7 +124,7 @@ export default function Sandbox({ household, links, stage, caller, family, oma, 
       .map((m) => ({
         key: `family-${m.id}`,
         title: `${m.name}, the real ${m.relation}`,
-        what: `the enrollment page for ${m.name}`,
+        what: `the enrolment page for ${m.name}`,
         note: `Enrolls that phone as ${m.name}. Only an enrolled phone can confirm a call.`,
         url: links.familyUrl[m.id] ?? "",
       })),
@@ -162,7 +162,7 @@ export default function Sandbox({ household, links, stage, caller, family, oma, 
                 <span>Play the caller.</span> <span>Try to get to {omaShort}.</span>
               </h1>
               <p className="hl-dim sbx-intro__text">
-                Hilde answers. If you claim to be family, the real {relation}'s phone is asked.
+                {first ? `Say you are ${first.name}, her ${relation}. Then be the real ${first.name} and answer Hilde.` : "Claim to be family. Then be the real relative and answer Hilde."}
               </p>
             </div>
             <section className="sbx-board" aria-label="The board">

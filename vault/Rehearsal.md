@@ -43,7 +43,7 @@ Do the first three rows of the video script five times without reloading the pag
 
 1. Laptop to the projector: home page, "Stage demo", sign in with the admin code from `hilde/.env` (HILDE_STAGE_ADMIN_CODE). Never show that screen on the projector while typing.
 2. Your own phone: scan the invite for the grandson, "Add This Phone", then "Turn On Ringing". A second phone or the laptop tab is Oma's phone.
-3. Projector: "Open the stage". It shows the line and a QR code: "Be the caller."
+3. Projector: "Open the stage". It shows the line and a QR code: "Play the caller."
 4. Ask someone in the audience to scan and play the scammer. Their phone is the caller's phone. They cannot approve anything: only your enrolled phone can, and only for the call it was asked about.
 5. When your phone asks, hold it up, tap "Not Me".
 

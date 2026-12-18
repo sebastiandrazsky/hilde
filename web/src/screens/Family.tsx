@@ -71,7 +71,7 @@ function Ready(props: { view: FamilyView } & Pick<FamilyScreenProps, "armed" | "
   const answered = Boolean(lastDecision || decisionError);
   const line = connectionWords(connection, false);
   const other = call && !decidedCallLive ? callWords(call.state, oma) : null;
-  const duty = `This phone answers for ${tie(oma)}.`;
+  const duty = `This phone confirms calls for ${tie(oma)}.`;
 
   return (
     <Shell state={answered ? "answered" : "ready"}>
@@ -189,7 +189,7 @@ export default function Family(props: FamilyScreenProps) {
             <span className="hl-tile">
               <Smartphone size={30} strokeWidth={1.75} aria-hidden="true" />
             </span>
-            <h1 className="hl-title">This phone cannot answer for the family right now</h1>
+            <h1 className="hl-title">This phone cannot confirm calls right now</h1>
             <Status tone="danger">{props.error?.trim() || "The connection to the household failed."}</Status>
             <p className="hl-body hl-dim">
               Reload the page. If it stays like this, ask the household owner for a new invite. Until then Hilde connects nothing in your name.

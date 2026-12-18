@@ -91,7 +91,7 @@ export function words(view: OmaView | null, watching: boolean): Words {
     case "in_call":
       if (!name) return { de: "Sie telefonieren.", en: "You are on a call." };
       return {
-        de: `Sie sprechen mit ${name}.`,
+        de: `${name} ist am Telefon.`,
         de2: relDe ? sentence(relDe) : undefined,
         en: relEn ? `You are talking to ${name}, ${relEn}.` : `You are talking to ${name}.`,
       };

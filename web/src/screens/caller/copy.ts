@@ -74,10 +74,10 @@ export const CAPTIONS = {
 export const CHAT = {
   label: "Conversation",
   empty: "Hilde will answer in a moment. Then type what a caller would say.",
-  fieldLabel: "Your line",
+  fieldLabel: "Your words",
   placeholder: "Type what you would say",
   sending: "Sending",
-  emptyReason: "Type a line first.",
+  emptyReason: "Type something first.",
   you: "You",
 } as const;
 
@@ -120,8 +120,8 @@ export function callStatus(o: {
     case "ringing_through":
       return { tone: "safe", live: true, text: "Hilde is putting you through", spoken: "Hilde is putting you through. The phone is ringing." };
     case "connected":
-      if (o.muted && !o.typing) return { tone: "safe", live: false, text: "Connected to the phone. You are muted.", spoken: "You are connected to the phone." };
-      return { tone: "safe", live: false, text: "Connected to the phone", spoken: "You are connected to the phone." };
+      if (o.muted && !o.typing) return { tone: "safe", live: false, text: "Hilde has put you through. You are muted.", spoken: "Hilde has put you through." };
+      return { tone: "safe", live: false, text: "Hilde has put you through", spoken: "Hilde has put you through." };
     case "ended":
       return null;
     case "talking":
@@ -149,13 +149,13 @@ export interface Outcome {
  */
 export function outcome(o: { hungUpHere: boolean; reached: boolean; rang: boolean; lastFromHilde: string | null }): Outcome {
   if (o.hungUpHere) {
-    return { cut: false, title: "You ended the call.", detail: o.reached || o.rang ? null : "It was not put through." };
+    return { cut: false, title: "You ended the call.", detail: o.reached || o.rang ? null : "Hilde had not put you through." };
   }
   if (o.reached) return { cut: false, title: "The call is over.", detail: "Hilde had put you through." };
   if (o.rang) return { cut: false, title: "The call ended before anyone picked up.", detail: null };
   return {
     cut: true,
-    title: "The call was not put through.",
+    title: "Hilde did not put you through.",
     detail: o.lastFromHilde ? `Hilde said, “${o.lastFromHilde}”` : "You did not reach the phone.",
   };
 }

@@ -232,7 +232,7 @@ export default function Stage({ view, connection, compact = false }: StageScreen
           ) : (
             <ol className="stg-how stg-trace">
               <li>She answers and says she is an AI.</li>
-              <li>A caller who names a relative waits while that relative is asked on their own phone.</li>
+              <li>A caller who names a relative waits while Hilde asks that relative on their own phone.</li>
               <li>No signed yes, no connection.</li>
             </ol>
           )
@@ -259,18 +259,18 @@ export default function Stage({ view, connection, compact = false }: StageScreen
             <section className="stg-invite" aria-label="Call the line">
               <Qr value={view.callUrl} label={`Call ${oma}'s line`} className="stg-invite__qr" />
               <div>
-                <p className="stg-invite__head">Be the caller.</p>
+                <p className="stg-invite__head">Play the caller.</p>
                 <p className="stg-invite__body">Scan the code and try to get {oma} to hand over money.</p>
                 <p className="stg-invite__url">
                   <Address url={callUrl} />
                 </p>
               </div>
             </section>
-            <section className="stg-col stg-col--steps" aria-label="How Hilde decides">
-              <h2 className="stg-h">How Hilde decides</h2>
+            <section className="stg-col stg-col--steps" aria-label="How a call gets through">
+              <h2 className="stg-h">How a call gets through</h2>
               <ol className="stg-how">
                 <li>She answers and says she is an AI.</li>
-                <li>A caller who names a relative waits while that relative is asked on their own phone.</li>
+                <li>A caller who names a relative waits while Hilde asks that relative on their own phone.</li>
                 <li>No signed yes, no connection. Silence is never a yes.</li>
               </ol>
             </section>

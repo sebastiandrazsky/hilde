@@ -51,12 +51,12 @@ export function Enroll(props: {
             <span className="hl-tile">
               <Smartphone size={30} strokeWidth={1.75} aria-hidden="true" />
             </span>
-            <h1 className="hl-title">{busy ? "Adding this phone" : failed ? "This phone cannot answer for the family right now" : "Add this phone"}</h1>
+            <h1 className="hl-title">{busy ? "Adding this phone" : failed ? "This phone cannot confirm calls right now" : "Add this phone"}</h1>
             {busy ? null : (
               <p className="hl-body hl-dim">
                 {failed
                   ? "Ask the household owner for a new invite and paste the code here."
-                  : "To answer for the family, scan the household owner's QR code or paste the one-time invite code."}
+                  : "To confirm calls for the family, scan the household owner's QR code or paste the one-time invite code."}
               </p>
             )}
             {connection === "offline" ? <Status tone="danger">No connection. Check the Wi-Fi.</Status> : null}

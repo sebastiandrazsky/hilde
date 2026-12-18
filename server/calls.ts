@@ -347,19 +347,19 @@ export class CallController {
     const proof = `Signed on ${name}'s enrolled phone (key ${approval.proof.keyFingerprint}). Bound to ${approval.proof.boundTo}.`;
 
     if (approval.decision === "deny") {
-      store.step(call, "verify_decision", "family", `${name} answered: NOT ME`, "bad", proof);
+      store.step(call, "verify_decision", "family", `${name} answered: not me`, "bad", proof);
       store.step(call, "block", "hilde", `Call ended. ${household.protectedName}'s phone never rang.`, "bad");
       household.lastNotice = {
         at: store.now(),
         tone: "good",
-        text: `Hilde hat einen Anruf gestoppt. ${name} hat bestätigt: Das war nicht ${name}. · Hilde stopped a call. ${name} confirmed it was not them.`,
+        text: `Hilde hat einen Anruf gestoppt. ${name} hat bestätigt: Das war jemand anderer. · Hilde stopped a call. ${name} confirmed it was someone else.`,
       };
       this.finalize();
       this.changed();
       await this.speak("denied");
       this.hangUpLine();
     } else {
-      store.step(call, "verify_decision", "family", `${name} answered: THAT IS ME`, "good", proof);
+      store.step(call, "verify_decision", "family", `${name} answered: that is me`, "good", proof);
       store.step(call, "connect", "hilde", `Ringing ${household.protectedName}'s phone`, "good", "Her phone rings for the first time in this call.");
       this.changed();
       await this.speak("confirmed");
