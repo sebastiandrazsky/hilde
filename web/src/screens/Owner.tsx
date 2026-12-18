@@ -1,32 +1,46 @@
-import { useId, useState, type FormEvent } from "react";
-import Qr from "../design/Qr";
-import { cls, useNow } from "../design/useNow";
-import "../design/board.css";
+/**
+ * Owner console of the stage household (/owner). One idea: who may answer for this household.
+ *
+ * Sign in with the admin code, enroll the family phones with one-time invites, open the stage, the
+ * grandmother's phone and the caller's line, reset between demos.
+ * Pure: the page above it holds the token and talks to the server. Styles: Owner.css (prefix own-),
+ * arranged from the primitives in design/ui.css.
+ */
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { ArrowUpRight, CircleAlert, Clock, LoaderCircle, QrCode } from "lucide-react";
 import type { MemberPublic } from "../../../shared/protocol";
+import Qr from "../design/Qr";
+import { usePageTheme } from "../design/theme";
+import { Status, Wordmark, type Tone } from "../design/ui";
+import { useNow } from "../design/useNow";
 import type { OwnerScreenProps } from "./contracts";
+import { clock, countdown, possessive } from "./phone/text";
 import "./Owner.css";
 
-/**
- * Owner console of the stage household: sign in with the admin code, enroll the family phones with
- * one-time invites, open the stage, Oma and caller pages, reset between demos.
- * Pure: the page above it holds the token and talks to the server.
- */
+type Invite = OwnerScreenProps["invites"][string];
+
+/** "Oma Erika" -> "Oma Erika’s", with a typographic apostrophe */
+function poss(name: string): string {
+  return possessive(name).replace(/'/g, "’");
+}
+
 export default function Owner({ loggedIn, error, household, invites, links, actions }: OwnerScreenProps) {
+  usePageTheme("system");
   return (
-    <main className="own brd-ground">
-      <div className="own-inner">
-        <header className="own-top">
-          <a className="own-wordmark" href="/">
-            Hilde
-          </a>
-          <span className="brd-label brd-label--brass own-topline">Owner console · stage household</span>
+    <main className={`hl-screen own${loggedIn ? "" : " own--signin"}`}>
+      <div className="own__col">
+        <header className="hl-bar">
+          <Wordmark href="/" />
+          {loggedIn && household ? (
+            <span className="hl-sub hl-dim">{household.kind === "stage" ? "Stage household" : "Practice household"}</span>
+          ) : null}
         </header>
         {!loggedIn ? (
-          <Login error={error} onLogin={actions.login} />
+          <SignIn error={error} onLogin={actions.login} />
         ) : !household ? (
           <p className="own-loading" role="status">
-            <i className="brd-lamp brd-lamp--amber brd-lamp--pulse" aria-hidden="true" />
-            <span>Fetching the household from the switchboard</span>
+            <LoaderCircle className="own-spin" size={20} strokeWidth={2} aria-hidden="true" />
+            <span>Loading the household</span>
           </p>
         ) : (
           <Console error={error} household={household} invites={invites} links={links} actions={actions} />
@@ -36,231 +50,381 @@ export default function Owner({ loggedIn, error, household, invites, links, acti
   );
 }
 
-function Login({ error, onLogin }: { error?: string; onLogin(adminCode: string): void }) {
+/** A message that stops the user: an icon, a sentence, announced at once. */
+function Alert({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <p className="own-alert" id={id} role="alert">
+      <CircleAlert size={18} strokeWidth={2} aria-hidden="true" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+function SignIn({ error, onLogin }: { error?: string; onLogin(adminCode: string): void }) {
   const [code, setCode] = useState("");
+  const [missing, setMissing] = useState(false);
   const id = useId();
+  const field = useRef<HTMLInputElement>(null);
+  const message = missing ? "Enter the admin code." : error;
+
+  // a refused code puts the cursor back in the field (not on first paint)
+  const lastError = useRef(error);
+  useEffect(() => {
+    if (error && error !== lastError.current) field.current?.select();
+    lastError.current = error;
+  }, [error]);
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (code.trim()) onLogin(code.trim());
+    const value = code.trim();
+    if (!value) {
+      setMissing(true);
+      field.current?.focus();
+      return;
+    }
+    onLogin(value);
   };
+
   return (
-    <form className="own-login" onSubmit={submit}>
-      <h1 className="own-title">Open the stage console</h1>
-      <p className="own-text">For whoever runs the demo. Enter the admin code of the stage household.</p>
-      <label className="brd-label brd-label--brass own-field-label" htmlFor={id}>
-        Admin code
-      </label>
-      <input
-        id={id}
-        className="own-input"
-        type="password"
-        autoComplete="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-err` : undefined}
-        required
-      />
-      {error && (
-        <p className="own-error" id={`${id}-err`} role="alert">
-          <i className="brd-lamp brd-lamp--red" aria-hidden="true" />
-          <span>{error}</span>
-        </p>
-      )}
-      <button type="submit" className="brd-btn own-submit" disabled={!code.trim()}>
-        Open the console
+    <form className="own-signin" onSubmit={submit} noValidate>
+      <h1 className="own-title">Owner console</h1>
+      <p className="hl-body hl-dim own-lede">Enter the admin code of the stage household to set up the demo.</p>
+      <div className="own-signin__field">
+        <label className="hl-label" htmlFor={id}>
+          Admin code
+        </label>
+        <input
+          ref={field}
+          id={id}
+          className="hl-field"
+          type="password"
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          value={code}
+          onChange={(e) => {
+            setCode(e.target.value);
+            setMissing(false);
+          }}
+          aria-invalid={message ? true : undefined}
+          aria-describedby={message ? `${id}-msg` : undefined}
+        />
+        {message ? <Alert id={`${id}-msg`}>{message}</Alert> : null}
+      </div>
+      <button type="submit" className="btn hl-btn hl-btn--primary hl-btn--block own-signin__go">
+        Sign In
       </button>
-      <a className="brd-link own-back" href="/">
-        Back to Hilde
-      </a>
     </form>
   );
 }
 
-function clock(ms: number): string {
-  return new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+/** A QR code with what to do with it and the same address as text. */
+function CodePanel({
+  id,
+  label,
+  qrLabel,
+  url,
+  title,
+  arrive,
+  children,
+}: {
+  id?: string;
+  label: string;
+  qrLabel: string;
+  url: string;
+  title: string;
+  /** true when the panel appears because something just happened, not on first paint */
+  arrive: boolean;
+  children?: ReactNode;
+}) {
+  const [arrived] = useState(arrive);
+  return (
+    <div className="own-code" id={id} role="group" aria-label={label} data-arrive={arrived ? "" : undefined}>
+      <div className="own-code__text">
+        <p className="hl-headline" role="status">
+          {title}
+        </p>
+        {children}
+        <p className="own-url">{url}</p>
+      </div>
+      <div className="own-qr">
+        <Qr value={url} label={qrLabel} />
+      </div>
+    </div>
+  );
 }
 
-function countdown(ms: number): string {
-  const s = Math.max(0, Math.ceil(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+/** The one status line of a relative: the phone, and an invite that ran out. Changes are announced by the line itself. */
+function memberStatus(member: MemberPublic, expiredAt: number | null): { tone: Tone; words: string } {
+  const phone = !member.enrolled ? "Not enrolled" : member.online ? "Enrolled, online" : "Enrolled, offline";
+  return {
+    tone: member.enrolled && member.online ? "safe" : "idle",
+    words: expiredAt === null ? phone : `${phone}. The invite expired at ${clock(expiredAt)}.`,
+  };
 }
 
 function Member({
   member,
   invite,
   now,
+  arrive,
   onInvite,
 }: {
   member: MemberPublic;
-  invite: { url: string; expiresAt: number } | undefined;
+  /** only set while this member's invite is the one in focus */
+  invite: Invite | undefined;
   now: number;
+  arrive: boolean;
   onInvite(): void;
 }) {
   const expired = invite ? invite.expiresAt <= now : false;
+  const status = memberStatus(member, invite && expired ? invite.expiresAt : null);
+  const label = invite ? "New Invite" : member.enrolled ? "Replace Phone…" : "Invite Phone…";
+  // the one filled button of the console: a relative still has no phone and the invite ran out
+  const filled = expired && !member.enrolled;
   return (
-    <li className={cls("own-member", invite && !expired && "own-member--inviting")}>
-      <div className="own-member-row">
-        <div className="own-member-who">
-          <span className="own-member-name">{member.name}</span>
-          <span className="brd-label brd-label--dim own-member-rel">
-            {member.relation}
-            {member.simulated ? " · SIMULATED" : ""}
-          </span>
-        </div>
-        <div className="own-member-lamps">
-          <span className="brd-state">
-            <i className={cls("brd-lamp", member.enrolled ? "brd-lamp--green" : "brd-lamp--off")} aria-hidden="true" />
-            <span>{member.enrolled ? "Enrolled" : "Not enrolled"}</span>
-          </span>
-          <span className="brd-state">
-            <i className={cls("brd-lamp", member.online ? "brd-lamp--green" : "brd-lamp--off")} aria-hidden="true" />
-            <span>{member.online ? "Online" : "Offline"}</span>
-          </span>
-        </div>
-        <button type="button" className="brd-btn brd-btn--quiet own-invite-btn" onClick={onInvite}>
-          {invite ? "New invite" : member.enrolled ? "Invite another phone" : "Invite phone"}
-        </button>
+    <li className="hl-row own-row">
+      <div className="hl-row__main">
+        <p className="hl-row__title">
+          {member.name} <span className="hl-dim-2">{member.simulated ? `${member.relation}, simulated` : member.relation}</span>
+        </p>
+        <Status tone={status.tone}>{status.words}</Status>
       </div>
-      {invite && (
-        <div className="own-invite" role="group" aria-label={`Invite for ${member.name}`}>
-          {expired ? (
-            <p className="own-invite-expired" role="status">
-              <i className="brd-lamp brd-lamp--red" aria-hidden="true" />
-              <span>
-                This invite expired at {clock(invite.expiresAt)}. Make a new one for {member.name}.
-              </span>
-            </p>
-          ) : (
-            <>
-              <div className="own-invite-qr">
-                <Qr value={invite.url} label={`One-time invite for ${member.name}'s phone`} />
-              </div>
-              <div className="own-invite-text">
-                <p className="own-invite-title">Scan with {member.name}'s phone</p>
-                <p className="own-text">
-                  This enrolls that phone as {member.name}. It works once. After that only this phone can answer when Hilde asks{" "}
-                  {member.name}.
-                </p>
-                <p className="brd-state own-invite-expiry" role="timer">
-                  <i className="brd-lamp brd-lamp--amber" aria-hidden="true" />
-                  <span>
-                    valid for {countdown(invite.expiresAt - now)}, until {clock(invite.expiresAt)}
-                  </span>
-                </p>
-                <p className="own-url">{invite.url}</p>
-              </div>
-            </>
-          )}
-        </div>
-      )}
+      <button type="button" className={`btn hl-btn own-pill${filled ? " hl-btn--primary" : ""}`} onClick={onInvite}>
+        {label}
+      </button>
+      {invite && !expired ? (
+        <CodePanel
+          key={invite.url}
+          label={`Invite for ${member.name}`}
+          qrLabel={`One-time invite for ${poss(member.name)} phone`}
+          url={invite.url}
+          title={`Scan with ${poss(member.name)} phone`}
+          arrive={arrive}
+        >
+          <p className="hl-sub hl-dim">
+            {member.enrolled
+              ? `The code works once. The new phone then replaces the one enrolled for ${member.name} now.`
+              : `The code works once. After that, only that phone can answer when Hilde asks ${member.name}.`}
+          </p>
+          <p className="own-meta" role="timer">
+            <Clock size={16} strokeWidth={2} aria-hidden="true" />
+            <span className="hl-num">
+              Valid for {countdown(invite.expiresAt - now)}, until {clock(invite.expiresAt)}
+            </span>
+          </p>
+        </CodePanel>
+      ) : null}
     </li>
   );
 }
 
-function Console({ error, household, invites, links, actions }: Pick<OwnerScreenProps, "error" | "invites" | "links" | "actions"> & { household: NonNullable<OwnerScreenProps["household"]> }) {
-  const [confirming, setConfirming] = useState(false);
+/** The member whose invite runs longest: the one made last. */
+function newest(invites: OwnerScreenProps["invites"], ids: string[]): string | null {
+  let best: string | null = null;
+  for (const id of ids) {
+    const a = invites[id];
+    const b = best === null ? undefined : invites[best];
+    if (a && (!b || a.expiresAt > b.expiresAt)) best = id;
+  }
+  return best;
+}
+
+function Console({
+  error,
+  household,
+  invites,
+  links,
+  actions,
+}: Pick<OwnerScreenProps, "error" | "invites" | "links" | "actions"> & { household: NonNullable<OwnerScreenProps["household"]> }) {
+  const name = household.protectedName;
   const now = useNow(1000, Object.keys(invites).length > 0);
+  const uid = useId();
+
+  // panels that appear after the first paint report an event and may arrive with motion
+  const settled = useRef(false);
+  useEffect(() => {
+    settled.current = true;
+  }, []);
+
+  // Only one invite is in focus. A new or renewed invite takes it.
+  const [focus, setFocus] = useState<string | null>(() => newest(invites, Object.keys(invites)));
+  const seenInvites = useRef(invites);
+  useEffect(() => {
+    const before = seenInvites.current;
+    seenInvites.current = invites;
+    if (before === invites) return;
+    const changed = Object.keys(invites).filter((id) => invites[id]?.url !== before[id]?.url || invites[id]?.expiresAt !== before[id]?.expiresAt);
+    const next = newest(invites, changed);
+    if (next) setFocus(next);
+  }, [invites]);
+
+  // The phone enrolled while its invite was on screen: the code is used up, so it leaves.
+  const enrolledBefore = useRef<Record<string, boolean>>({});
+  useEffect(() => {
+    const before = enrolledBefore.current;
+    const after: Record<string, boolean> = {};
+    for (const m of household.members) after[m.id] = m.enrolled;
+    enrolledBefore.current = after;
+    if (focus && before[focus] === false && after[focus] === true) setFocus(null);
+  }, [household.members, focus]);
+
+  const [openCode, setOpenCode] = useState<string | null>(null);
   const screens = links
     ? [
-        { key: "stage", title: "Stage", note: "The switchboard, for the projector. Open it on the stage laptop and go full screen.", url: links.stageUrl },
-        { key: "oma", title: `${household.protectedName}'s phone`, note: "It rings only after a relative confirmed.", url: links.omaUrl },
-        { key: "caller", title: "Caller page", note: "What the audience opens to call the line. The stage shows the same code.", url: links.callUrl },
+        { key: "stage", title: "Stage", note: "For the projector. Open it on the stage laptop and go full screen.", scan: "Scan to open the stage", url: links.stageUrl },
+        { key: "oma", title: `${poss(name)} phone`, note: "It rings only after a relative confirmed.", scan: `Scan with ${poss(name)} phone`, url: links.omaUrl },
+        {
+          key: "caller",
+          title: "Caller’s line",
+          note: "What the audience opens to call. The stage shows the same code.",
+          scan: `Scan to call line ${household.line}`,
+          url: links.callUrl,
+        },
       ]
     : [];
+
   return (
     <div className="own-console">
-      <div className="own-head">
-        <h1 className="own-title">{household.protectedName}'s household</h1>
-        <p className="brd-label brd-label--dim own-line">
-          Line {household.line} · {household.kind === "stage" ? "stage household" : "practice household"}
-        </p>
-        {error && (
-          <p className="own-error" role="alert">
-            <i className="brd-lamp brd-lamp--red" aria-hidden="true" />
-            <span>{error}</span>
-          </p>
-        )}
-      </div>
+      <header className="own-head">
+        <h1 className="own-title">
+          {poss(name)} household <span className="own-title__second">Line {household.line}</span>
+        </h1>
+        {error ? <Alert>{error}</Alert> : null}
+      </header>
 
-      <section className="own-section own-family" aria-labelledby="own-family-h">
-        <h2 className="brd-label brd-label--brass own-h" id="own-family-h">
+      <section className="own-section" aria-labelledby={`${uid}-family`}>
+        <h2 className="hl-group-title" id={`${uid}-family`}>
           Family phones
         </h2>
         {household.members.length === 0 ? (
-          <p className="own-text">This household has no family members yet.</p>
+          <div className="hl-group">
+            <p className="hl-row hl-dim">This household has no family members yet.</p>
+          </div>
         ) : (
-          <ul className="own-members">
+          <ul className="hl-group own-list">
             {household.members.map((m) => (
-              <Member key={m.id} member={m} invite={invites[m.id]} now={now} onInvite={() => actions.invite(m.id)} />
+              <Member
+                key={m.id}
+                member={m}
+                invite={focus === m.id ? invites[m.id] : undefined}
+                now={now}
+                arrive={settled.current}
+                onInvite={() => actions.invite(m.id)}
+              />
             ))}
           </ul>
         )}
+        <p className="hl-group-note">When a caller claims to be one of them, Hilde asks that relative on the phone enrolled here.</p>
       </section>
 
-      <section className="own-section own-screens" aria-labelledby="own-screens-h">
-        <h2 className="brd-label brd-label--brass own-h" id="own-screens-h">
-          Screens
+      <section className="own-section" aria-labelledby={`${uid}-screens`}>
+        <h2 className="hl-group-title" id={`${uid}-screens`}>
+          Screens for the demo
         </h2>
         {links ? (
-          <ul className="own-links">
-            {screens.map((s) => (
-              <li key={s.key} className="own-link">
-                <div className="own-link-qr">
-                  <Qr value={s.url} label={`Open the ${s.title} page`} />
-                </div>
-                <div className="own-link-text">
-                  <a className="brd-link own-link-title" href={s.url} target="_blank" rel="noreferrer">
-                    {s.title}
-                  </a>
-                  <p className="own-text">{s.note}</p>
-                  <p className="own-url">{s.url}</p>
-                </div>
-              </li>
-            ))}
+          <ul className="hl-group own-list">
+            {screens.map((s) => {
+              const open = openCode === s.key;
+              const panel = `${uid}-code-${s.key}`;
+              return (
+                <li key={s.key} className="hl-row own-row own-row--screen">
+                  <div className="hl-row__main">
+                    <p className="hl-row__title">{s.title}</p>
+                    <p className="hl-row__note">{s.note}</p>
+                  </div>
+                  <div className="own-row__actions">
+                    <button
+                      type="button"
+                      className="btn hl-btn own-pill own-pill--icon"
+                      aria-label={`QR code for ${s.title}`}
+                      title={open ? "Hide QR code" : "Show QR code"}
+                      aria-expanded={open}
+                      aria-controls={open ? panel : undefined}
+                      onClick={() => setOpenCode(open ? null : s.key)}
+                    >
+                      <QrCode size={20} strokeWidth={2} aria-hidden="true" />
+                    </button>
+                    <a className="btn hl-btn own-pill" href={s.url} target="_blank" rel="noreferrer" aria-label={`Open ${s.title} in a new tab`}>
+                      Open
+                      <ArrowUpRight size={16} strokeWidth={2} aria-hidden="true" />
+                    </a>
+                  </div>
+                  {open ? <CodePanel id={panel} label={`QR code for ${s.title}`} qrLabel={`Open the ${s.title} page`} url={s.url} title={s.scan} arrive /> : null}
+                </li>
+              );
+            })}
           </ul>
         ) : (
-          <p className="own-loading" role="status">
-            <i className="brd-lamp brd-lamp--amber brd-lamp--pulse" aria-hidden="true" />
-            <span>Fetching the links for the stage and for Oma's phone</span>
-          </p>
+          <div className="hl-group">
+            <p className="hl-row own-wait" role="status">
+              <LoaderCircle className="own-spin" size={20} strokeWidth={2} aria-hidden="true" />
+              <span>Loading the links for the stage and for {poss(name)} phone</span>
+            </p>
+          </div>
         )}
       </section>
 
-      <section className="own-section own-reset" aria-labelledby="own-reset-h">
-        <h2 className="brd-label brd-label--brass own-h" id="own-reset-h">
-          Between demos
-        </h2>
+      <Reset onReset={actions.reset} />
+    </div>
+  );
+}
+
+/** Reset between demos. Asks in place before it clears anything; the safe answer has the focus. */
+function Reset({ onReset }: { onReset(): void }) {
+  const [confirming, setConfirming] = useState(false);
+  const id = useId();
+  const cancel = useRef<HTMLButtonElement>(null);
+  const start = useRef<HTMLButtonElement>(null);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (confirming) {
+      asked.current = true;
+      cancel.current?.focus();
+    } else if (asked.current) {
+      asked.current = false;
+      start.current?.focus();
+    }
+  }, [confirming]);
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape") setConfirming(false);
+  };
+
+  return (
+    <section className="own-section" aria-label="Reset">
+      <div className="hl-group">
         {confirming ? (
-          <div className="own-confirm" role="alertdialog" aria-label="Confirm reset">
-            <p className="own-text own-confirm-q">Reset the switchboard now? A call that is running ends. Past calls, messages and family alerts are cleared. Enrolled phones stay enrolled.</p>
-            <div className="own-confirm-btns">
+          <div className="own-confirm" role="alertdialog" aria-modal="false" aria-labelledby={`${id}-q`} aria-describedby={`${id}-d`} onKeyDown={onKeyDown}>
+            <p className="hl-headline" id={`${id}-q`}>
+              Reset the household now?
+            </p>
+            <p className="hl-sub hl-dim" id={`${id}-d`}>
+              A call that is running ends. Past calls, messages and family alerts are cleared. Enrolled phones stay enrolled.
+            </p>
+            <div className="own-confirm__actions">
+              <button ref={cancel} type="button" className="btn hl-btn" onClick={() => setConfirming(false)}>
+                Cancel
+              </button>
               <button
                 type="button"
-                className="brd-btn brd-btn--danger"
+                className="btn hl-btn hl-btn--danger own-confirm__reset"
                 onClick={() => {
                   setConfirming(false);
-                  actions.reset();
+                  onReset();
                 }}
               >
-                Yes, reset
-              </button>
-              <button type="button" className="brd-btn brd-btn--quiet" onClick={() => setConfirming(false)} autoFocus>
-                Keep it
+                Reset
               </button>
             </div>
           </div>
         ) : (
-          <div className="own-reset-row">
-            <p className="own-text">Clears past calls, messages and alerts before the next demo.</p>
-            <button type="button" className="brd-btn brd-btn--quiet" onClick={() => setConfirming(true)}>
-              Reset the switchboard
-            </button>
-          </div>
+          <button ref={start} type="button" className="own-rowbtn" onClick={() => setConfirming(true)}>
+            Reset Household
+          </button>
         )}
-      </section>
-    </div>
+      </div>
+      {confirming ? null : <p className="hl-group-note">Clears past calls, messages and family alerts before the next demo.</p>}
+    </section>
   );
 }
