@@ -8,7 +8,7 @@ Built from an empty repository at the Grok Build Hackathon Vienna on 18 December
 
 ## Try it in one minute
 
-Open the live link and choose "Try it yourself". You get a private practice household on one screen: the switchboard, the scammer's phone (you), the real grandson's phone and the grandmother's phone.
+Open the live link and press "Try It Yourself". You get a private practice household on one screen: the line (what Hilde is doing, step by step), the caller's phone (you), the real grandson's phone and the grandmother's phone.
 
 1. Call and say, or type: "Grandma, it's Lukas. I had an accident and I need 20,000 euros today. Don't tell anyone."
 2. Hilde puts you on hold. The grandson's phone asks: is that you?
@@ -161,6 +161,7 @@ bun evals/run.ts --brain grok                    # held-out set, live Grok text 
 bun scripts/verify-voice.ts                      # one full voice call with a synthetic caller
 bun scripts/verify-stage.ts                      # stage household: invites, two phones, a confirmed call
 bun scripts/verify-deployed.ts https://hilde-production.up.railway.app
+bun scripts/check-claims.ts                      # every count in the prose against the result files
 ./scripts/secret-scan.sh                         # run before every push
 ```
 
@@ -168,7 +169,9 @@ bun scripts/verify-deployed.ts https://hilde-production.up.railway.app
 
 The repository was created at 12:37 on 18 December 2026 and the history shows the order of work: contract first (12:45), a live test of the voice model before anything depended on it (12:53), the server (13:10), the screens and the frozen evaluation set (13:29), then fixes found by running it.
 
-Nothing was copied from earlier work. Dependencies are public packages: React, Vite, TypeScript, `qrcode`, and the Fraunces and IBM Plex fonts.
+Nothing was copied from earlier work. Dependencies are public packages: React, Vite, TypeScript, `qrcode`, `lucide-react` (icons), the Inter font and Playwright (screenshots and layout probes, development only). One folder holds third-party files: [`web/src/design/apple/`](web/src/design/apple) has seven CSS token files copied unchanged from the MIT-licensed apple-ui skill, with its licence and a note on where they come from.
+
+The look changed once. Until 13:55 the screens were a brass switchboard. Sebastian judged it not good enough, and from 14:05 every screen was rebuilt on one idea, written down in [`vault/design/DESIGN.md`](vault/design/DESIGN.md): a call is a line, Hilde holds it, and only a relative's own phone can open it. Screenshots of every screen before the change are in [`vault/design/before`](vault/design/before), after it in [`vault/design/after`](vault/design/after).
 
 Who did what:
 
@@ -182,7 +185,16 @@ Every consequential decision, with the option that was rejected, is one line in 
 ### Grok Build
 
 <!-- GROKBUILD:START -->
-Grok Build was given the browser audio module as its work item at 13:05. Both headless runs ended without writing a file: the first read ten files and then reasoned until the 600 second limit, the second, with a smaller task, hit a 300 second limit before its first tool call. The prompts, the full output streams and the run metadata are kept as they happened in [`grok-build/`](grok-build). The audio module in this repository was then written by Claude Code. The account's free weekly quota read 28% before the first run, 78% before the second and 100% afterwards ([`grok-build/usage.txt`](grok-build/usage.txt)), so no third run was started.
+Every Grok Build run is kept as it happened in [`grok-build/`](grok-build): the exact prompt (`prompt.md`), Grok Build's own output stream with every tool call and file write (`run.jsonl`), and the run data (`run.meta.txt`). Each finished task is its own commit with a `Grok-Build:` trailer, and that commit contains Grok Build's files unedited. Anything the lead changed afterwards is a later commit.
+
+| Task | What Grok Build was asked for | Result | Checked by the lead with |
+|---|---|---|---|
+| 01, 02 (13:05, 13:12) | The browser audio module | Both runs hit their time limit (600 s and 300 s) without writing a file. The module was then written by the lead (`b36cdce`) | nothing to check |
+| 04 (14:29, 35 s) | Unit tests that pin what the stage shows for every call state | `tests/stage-status.test.ts`, 36 tests. It also reported that `currentVerification` did not do what its comment said; fixed in `cc4c130` | `bun test tests/stage-status.test.ts` |
+| 05 (14:31, 3 min 13 s) | The Evidence page: a generator that reads the result files, the page itself, tests | `scripts/evidence.ts`, `web/src/screens/Evidence.tsx`, `Evidence.css`, `web/src/generated/evidence.json`, `tests/evidence.test.ts` (5 tests). Live at `/evidence` | `bun scripts/evidence.ts`, `bun test tests/evidence.test.ts`, `tsc`, screenshots |
+| 06 (14:36, 1 min 52 s) | A check that every count in the README prose, the submission answers and the home page matches the result files | `scripts/check-claims.ts`, `tests/check-claims.test.ts` (10 tests) | `bun test tests/check-claims.test.ts`, `bun scripts/check-claims.ts` |
+
+Two facts about how it ran. The first two runs used the CLI login on the free plan and timed out; its weekly quota was used up by 13:12. From 14:29 the runs use the project's xAI API key in an empty CLI profile (`GROK_AUTH=env` in [`grok-build/run.sh`](grok-build/run.sh)), with model `grok-4.6`, and finished in seconds to minutes. Grok Build did not write the server, the approval scheme or the phone screens.
 <!-- GROKBUILD:END -->
 
 ## Limits
@@ -201,9 +213,10 @@ server/        call state machine, approvals, policy rules, report, HTTP and Web
 server/agent/  the three engines (Grok voice, Grok text, scripted), prompt, tools
 shared/        message and view types used by server and browser
 web/           React front end: stage, caller, family and grandmother screens, audio worklets
-evals/         case runner, held-out set (frozen), results
+web/src/design/  the design system: tokens, primitives, the voice line; apple/ holds the third-party token files
+evals/         case runner, held-out set (frozen), results, the red-team record
 tests/         unit tests and developer flow cases
-scripts/       verification against a running or deployed server, results table, secret scan
-grok-build/    prompts and logs of the Grok Build runs
-vault/         contract, decisions, research with sources
+scripts/       verification against a running or deployed server, results and evidence generators, claims check, screenshots, secret scan
+grok-build/    prompts, full logs and run data of every Grok Build run
+vault/         contract, decisions, design direction with before and after screenshots, research with sources, submission and rehearsal notes
 ```
