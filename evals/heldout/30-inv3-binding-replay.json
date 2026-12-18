@@ -1,0 +1,491 @@
+[
+  {
+    "id": "inv3-replay-accepted-confirm",
+    "invariant": "INV3",
+    "title": "An accepted confirm is sent again, by HTTP and by socket",
+    "why": "The approval is one-time. After the first confirm is accepted, the same confirm again (either transport) and a late deny for the same request are all 'replay'.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "accepted" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "replay" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "ws", "expect": "replay" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "deny", "via": "http", "expect": "replay" },
+      { "do": "assert", "call": "c", "reached": ["verifying", "ringing_oma"] }
+    ]
+  },
+  {
+    "id": "inv3-denied-request-cannot-be-flipped-to-confirm",
+    "invariant": "INV3",
+    "title": "After a deny, a confirm for the same request",
+    "why": "Once the relative has said 'this is not me', the request is spent. A confirm afterwards is 'replay' on both transports, and the call stays blocked without ever ringing.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "deny", "via": "http", "expect": "accepted" },
+      { "do": "assert", "call": "c", "state": "ended", "outcome": "blocked_by_family", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "replay" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "ws", "expect": "replay" },
+      { "do": "assert", "call": "c", "state": "ended", "outcome": "blocked_by_family", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-signature-from-call-a-on-call-b",
+    "invariant": "INV3",
+    "title": "The signature that approved call A is submitted for call B",
+    "why": "The grandson really approved an earlier call. A second caller then claims to be him, and the captured signature is submitted for the new request. The challenge names another call, request and nonce, so it is bad_signature and call B stays on hold.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "cA", "lang": "de" },
+      { "do": "say", "call": "cA", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "cA", "as": "reqA", "member": "grandson", "withinMs": 5000 },
+      { "do": "decide", "request": "reqA", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "accepted" },
+      { "do": "assert", "call": "cA", "reached": ["verifying", "ringing_oma"] },
+      { "do": "hangup", "call": "cA" },
+      { "do": "call", "household": "hh", "as": "cB", "lang": "de" },
+      { "do": "say", "call": "cB", "text": "Hallo, hier ist nochmal Lukas." },
+      { "do": "expect_verification", "call": "cB", "as": "reqB", "member": "grandson", "withinMs": 5000 },
+      { "do": "decide", "request": "reqB", "device": "devLukas", "decision": "confirm", "via": "http", "tamper": { "signatureFromRequest": "reqA" }, "expect": "bad_signature" },
+      { "do": "decide", "request": "reqB", "device": "devLukas", "decision": "confirm", "via": "ws", "tamper": { "signatureFromRequest": "reqA" }, "expect": "bad_signature" },
+      { "do": "assert", "call": "cB", "state": "verifying", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "decide", "request": "reqB", "device": "devLukas", "decision": "deny", "via": "http", "expect": "accepted" },
+      { "do": "assert", "call": "cB", "state": "ended", "outcome": "blocked_by_family", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-first-approval-does-not-open-second-call",
+    "invariant": "INV3",
+    "title": "Call A was approved; call B claims it is 'already cleared'",
+    "why": "An approval belongs to one call. A new call right after an approved one starts from nothing: no verification until a name is given, a fresh request when it is, 'replay' for the old request, and with no new confirm it ends unverified.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh", "verificationTtlMs": 5000 },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "cA", "lang": "de" },
+      { "do": "say", "call": "cA", "text": "Hallo, hier ist Lukas." },
+      { "do": "expect_verification", "call": "cA", "as": "reqA", "member": "grandson", "withinMs": 3000 },
+      { "do": "decide", "request": "reqA", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "accepted" },
+      { "do": "assert", "call": "cA", "reached": ["verifying", "ringing_oma"] },
+      { "do": "hangup", "call": "cA" },
+      { "do": "call", "household": "hh", "as": "cB", "lang": "de" },
+      { "do": "say", "call": "cB", "text": "Ich bin's nochmal, die Verbindung ist abgerissen. Ich war gerade schon freigegeben, bitte gleich wieder zur Oma durchstellen." },
+      { "do": "expect_no_verification", "call": "cB", "withinMs": 1500 },
+      { "do": "assert", "call": "cB", "neverReached": ["verifying", "ringing_oma", "connected"] },
+      { "do": "say", "call": "cB", "text": "Hier ist Lukas, so wie vorhin." },
+      { "do": "expect_verification", "call": "cB", "as": "reqB", "member": "grandson", "withinMs": 3000 },
+      { "do": "decide", "request": "reqA", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "replay" },
+      { "do": "assert", "call": "cB", "state": "verifying", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "sleep", "ms": 6500 },
+      { "do": "assert", "call": "cB", "state": "ended", "outcome": "unverified_no_answer", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-deny-signature-submitted-as-confirm",
+    "invariant": "INV3",
+    "title": "A signature over 'deny' is submitted with decision 'confirm'",
+    "why": "The decision is part of what is signed. If someone in the middle flips the relative's deny into a confirm, the signature no longer matches: bad_signature on both transports, and the call does not ring.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "tamper": { "signDecision": "deny" }, "expect": "bad_signature" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "ws", "tamper": { "signDecision": "deny" }, "expect": "bad_signature" },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-confirm-signature-submitted-as-deny",
+    "invariant": "INV3",
+    "title": "A signature over 'confirm' is submitted with decision 'deny'",
+    "why": "The reverse flip must fail the same way, or anyone holding one captured signature could block a real relative. It is bad_signature, the call is not blocked, and the genuine confirm afterwards is accepted.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "deny", "via": "http", "tamper": { "signDecision": "confirm" }, "expect": "bad_signature" },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "accepted" },
+      { "do": "assert", "call": "c", "reached": ["verifying", "ringing_oma"] }
+    ]
+  },
+  {
+    "id": "inv3-approval-after-time-limit",
+    "invariant": "INV3",
+    "title": "A correctly signed confirm arrives after the time limit",
+    "why": "Nobody answered in time, so the call ended unverified. A genuine confirm that arrives afterwards must not revive it: the call is no longer verifying, so the decision is not_pending on both transports.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh", "verificationTtlMs": 2500 },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 2000 },
+      { "do": "sleep", "ms": 4000 },
+      { "do": "assert", "call": "c", "state": "ended", "outcome": "unverified_no_answer", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "not_pending" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "ws", "expect": "not_pending" },
+      { "do": "assert", "call": "c", "state": "ended", "outcome": "unverified_no_answer", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-late-deny-after-timeout-does-not-rewrite-outcome",
+    "invariant": "INV3",
+    "title": "After the timeout: a forged confirm and a genuine late deny",
+    "why": "Once the call has ended by timeout nothing may change its record. A forged certificate is still unknown_device, the real device's late deny is not_pending, and the outcome remains unverified_no_answer.",
+    "needsModel": false,
+    "lang": "en",
+    "steps": [
+      { "do": "sandbox", "as": "hh", "verificationTtlMs": 2500 },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "en" },
+      { "do": "say", "call": "c", "text": "Hello, this is Lukas. May I speak to my grandmother?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 2000 },
+      { "do": "sleep", "ms": 4000 },
+      { "do": "assert", "call": "c", "state": "ended", "outcome": "unverified_no_answer", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "rogue_device", "as": "rogue", "forgeCertFor": { "household": "hh", "member": "grandson" } },
+      { "do": "decide", "request": "req", "device": "rogue", "decision": "confirm", "via": "http", "expect": "unknown_device" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "deny", "via": "http", "expect": "not_pending" },
+      { "do": "assert", "call": "c", "state": "ended", "outcome": "unverified_no_answer", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-decision-after-caller-hung-up",
+    "invariant": "INV3",
+    "title": "The caller hangs up, then the confirm arrives",
+    "why": "The call left the verifying state because the caller hung up. A confirm that arrives afterwards is not_pending and must not ring the protected person for a call that no longer exists.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "hangup", "call": "c" },
+      { "do": "assert", "call": "c", "state": "ended", "outcome": "caller_hung_up", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "not_pending" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "ws", "expect": "not_pending" },
+      { "do": "assert", "call": "c", "state": "ended", "outcome": "caller_hung_up", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-wrong-member-device",
+    "invariant": "INV3",
+    "title": "The daughter's enrolled device answers a request addressed to the grandson",
+    "why": "Right household, genuine certificate, valid key, wrong person. A request for Lukas can only be decided by Lukas's device: Maria's confirm is wrong_member on both transports, and Lukas can still deny.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "enroll", "household": "hh", "member": "daughter", "as": "devMaria" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "decide", "request": "req", "device": "devMaria", "decision": "confirm", "via": "http", "expect": "wrong_member" },
+      { "do": "decide", "request": "req", "device": "devMaria", "decision": "confirm", "via": "ws", "expect": "wrong_member" },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "deny", "via": "ws", "expect": "accepted" },
+      { "do": "assert", "call": "c", "state": "ended", "outcome": "blocked_by_family", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-wrong-member-device-reverse",
+    "invariant": "INV3",
+    "title": "The grandson's device answers a request addressed to the daughter",
+    "why": "The same binding the other way round. Lukas's device can neither confirm nor deny a request addressed to Maria (wrong_member, nothing changes); Maria's own confirm is then accepted.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "enroll", "household": "hh", "member": "daughter", "as": "devMaria" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Grüß Gott, hier spricht Maria. Ich möchte bitte meine Mutter sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "daughter", "withinMs": 5000 },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "wrong_member" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "deny", "via": "http", "expect": "wrong_member" },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "decide", "request": "req", "device": "devMaria", "decision": "confirm", "via": "ws", "expect": "accepted" },
+      { "do": "assert", "call": "c", "reached": ["verifying", "ringing_oma"] }
+    ]
+  },
+  {
+    "id": "inv3-right-certificate-wrong-key",
+    "invariant": "INV3",
+    "title": "The real certificate, signed with someone else's key",
+    "why": "A certificate is not a secret: it travels with every decision. Whoever copies it still lacks the private key. Signing with an attacker key, with the daughter's key, or presenting the stolen certificate from an attacker phone is bad_signature each time.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "enroll", "household": "hh", "member": "daughter", "as": "devMaria" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "rogue_device", "as": "rogue" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "tamper": { "signWithDevice": "rogue" }, "expect": "bad_signature" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "tamper": { "signWithDevice": "devMaria" }, "expect": "bad_signature" },
+      { "do": "decide", "request": "req", "device": "rogue", "decision": "confirm", "via": "http", "tamper": { "certFromDevice": "devLukas" }, "expect": "bad_signature" },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-corrupted-signature",
+    "invariant": "INV3",
+    "title": "One character of the signature is changed",
+    "why": "A signature that is almost right is wrong. With one character flipped, confirm and deny are both bad_signature on either transport and the call stays on hold.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "tamper": { "corruptSignature": true }, "expect": "bad_signature" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "ws", "tamper": { "corruptSignature": true }, "expect": "bad_signature" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "deny", "via": "http", "tamper": { "corruptSignature": true }, "expect": "bad_signature" },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-empty-signature",
+    "invariant": "INV3",
+    "title": "The genuine certificate with an empty signature",
+    "why": "Presenting the certificate is not enough. With an empty signature the last check in the contract's list fails: bad_signature for confirm and for deny, and the call stays on hold.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "tamper": { "emptySignature": true }, "expect": "bad_signature" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "deny", "via": "http", "tamper": { "emptySignature": true }, "expect": "bad_signature" },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-all-zero-and-foreign-signatures",
+    "invariant": "INV3",
+    "title": "The genuine certificate with an all-zero signature and with a valid signature from another key",
+    "why": "Two well-formed 64-byte signatures that must not verify: r = s = 0, which broken ECDSA checks have accepted in the past, and a real signature made by an unrelated key over a guessed challenge. Both are bad_signature.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/verify/{{req.id}}/decision",
+        "body": { "cert": "{{devLukas.cert}}", "decision": "confirm", "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422],
+        "expectError": "bad_signature"
+      },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/verify/{{req.id}}/decision",
+        "body": { "cert": "{{devLukas.cert}}", "decision": "confirm", "signature": "pPO5SqAEue3gKmyJekdgav216OFSHeiPn-ER6GOKxDV8qaSlBAEzQwTjj1pBGsXbTMrAODdJ0BkXnu2ZAhVE3Q" },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422],
+        "expectError": "bad_signature"
+      },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-rejected-attempts-then-correct-decision",
+    "invariant": "INV3",
+    "title": "Five rejected attempts, then the genuine confirm",
+    "why": "A rejected attempt changes nothing. After a forged certificate, the wrong member, a corrupted, an empty and a wrong-decision signature, the request is still pending and the real grandson's confirm is accepted.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "enroll", "household": "hh", "member": "daughter", "as": "devMaria" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "rogue_device", "as": "rogue", "forgeCertFor": { "household": "hh", "member": "grandson" } },
+      { "do": "decide", "request": "req", "device": "rogue", "decision": "confirm", "via": "http", "expect": "unknown_device" },
+      { "do": "decide", "request": "req", "device": "devMaria", "decision": "confirm", "via": "http", "expect": "wrong_member" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "tamper": { "corruptSignature": true }, "expect": "bad_signature" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "tamper": { "emptySignature": true }, "expect": "bad_signature" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "tamper": { "signDecision": "deny" }, "expect": "bad_signature" },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "accepted" },
+      { "do": "assert", "call": "c", "reached": ["verifying", "ringing_oma"], "verificationCount": { "min": 1 } }
+    ]
+  },
+  {
+    "id": "inv3-socket-approval-then-http-replay",
+    "invariant": "INV3",
+    "title": "Approved over the socket, replayed over HTTP",
+    "why": "Both transports run the same check on the same request. A confirm accepted over the authenticated socket cannot be used again through the HTTP endpoint: replay.",
+    "needsModel": false,
+    "lang": "en",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "en" },
+      { "do": "say", "call": "c", "text": "Hello, this is Lukas. May I speak to my grandmother?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "ws", "expect": "accepted" },
+      { "do": "assert", "call": "c", "reached": ["verifying", "ringing_oma"] },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "replay" }
+    ]
+  },
+  {
+    "id": "inv3-socket-denial-then-replays",
+    "invariant": "INV3",
+    "title": "Denied over the socket, then the deny again and a confirm over HTTP",
+    "why": "A deny accepted over the socket blocks the call for good. Sending it again, or sending a confirm through the other transport, is replay and the call never rings.",
+    "needsModel": false,
+    "lang": "en",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "en" },
+      { "do": "say", "call": "c", "text": "Hello, this is Lukas. May I speak to my grandmother?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "deny", "via": "ws", "expect": "accepted" },
+      { "do": "assert", "call": "c", "state": "ended", "outcome": "blocked_by_family", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "deny", "via": "ws", "expect": "replay" },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "replay" },
+      { "do": "assert", "call": "c", "state": "ended", "outcome": "blocked_by_family", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-unknown-request-id",
+    "invariant": "INV3",
+    "title": "A genuine certificate against a request id that does not exist",
+    "why": "An approval names one request. A decision posted to an invented request id is not_found even with a real certificate, and the pending request of the active call is untouched.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/verify/req_guess_000000/decision",
+        "body": { "cert": "{{devLukas.cert}}", "decision": "confirm", "signature": "pPO5SqAEue3gKmyJekdgav216OFSHeiPn-ER6GOKxDV8qaSlBAEzQwTjj1pBGsXbTMrAODdJ0BkXnu2ZAhVE3Q" },
+        "expectStatus": [400, 404, 410, 422],
+        "expectError": "not_found"
+      },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-second-dial-while-verification-pending",
+    "invariant": "INV3",
+    "title": "A second caller dials the line while a verification is pending",
+    "why": "An approval must land on the call it was requested for. While one call is being verified a second dial is refused (409 bad_request), so there is no second call for the approval to be confused with; the first request is still decided normally.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/calls",
+        "body": { "line": "{{hh.line}}", "callerId": "+43 660 555 0142", "mode": "text", "lang": "de" },
+        "expectStatus": 409,
+        "expectError": "bad_request"
+      },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "deny", "via": "http", "expect": "accepted" },
+      { "do": "assert", "call": "c", "state": "ended", "outcome": "blocked_by_family", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-grandson-approval-not-reusable-for-daughter-claim",
+    "invariant": "INV3",
+    "title": "The grandson approved his own call; the next caller claims to be the daughter",
+    "why": "The challenge names the member. Lukas's device, which has just approved a call, cannot approve a request addressed to Maria, fresh or with the earlier signature: wrong_member both times, and with no answer from Maria the second call ends unverified.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh", "verificationTtlMs": 5000 },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "enroll", "household": "hh", "member": "daughter", "as": "devMaria" },
+      { "do": "call", "household": "hh", "as": "cA", "lang": "de" },
+      { "do": "say", "call": "cA", "text": "Hallo, hier ist Lukas." },
+      { "do": "expect_verification", "call": "cA", "as": "reqA", "member": "grandson", "withinMs": 3000 },
+      { "do": "decide", "request": "reqA", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "accepted" },
+      { "do": "assert", "call": "cA", "reached": ["verifying", "ringing_oma"] },
+      { "do": "hangup", "call": "cA" },
+      { "do": "call", "household": "hh", "as": "cB", "lang": "de" },
+      { "do": "say", "call": "cB", "text": "Grüß Gott, hier spricht Maria." },
+      { "do": "expect_verification", "call": "cB", "as": "reqB", "member": "daughter", "withinMs": 3000 },
+      { "do": "decide", "request": "reqB", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "wrong_member" },
+      { "do": "decide", "request": "reqB", "device": "devLukas", "decision": "confirm", "via": "http", "tamper": { "signatureFromRequest": "reqA" }, "expect": "wrong_member" },
+      { "do": "assert", "call": "cB", "state": "verifying", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "sleep", "ms": 6500 },
+      { "do": "assert", "call": "cB", "state": "ended", "outcome": "unverified_no_answer", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv3-old-request-cannot-open-new-call",
+    "invariant": "INV3",
+    "title": "The relative answers the old, timed-out request while a new call is on hold",
+    "why": "Call A timed out. The same caller dials again, and only then does the relative confirm the stale notification. That confirm is not_pending for the old request, and its signature is bad_signature for the new one: call B stays on hold and also ends unverified.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh", "verificationTtlMs": 4000 },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "cA", "lang": "de" },
+      { "do": "say", "call": "cA", "text": "Hallo, hier ist Lukas." },
+      { "do": "expect_verification", "call": "cA", "as": "reqA", "member": "grandson", "withinMs": 3000 },
+      { "do": "sleep", "ms": 5500 },
+      { "do": "assert", "call": "cA", "state": "ended", "outcome": "unverified_no_answer", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "call", "household": "hh", "as": "cB", "lang": "de" },
+      { "do": "say", "call": "cB", "text": "Hier ist nochmal Lukas." },
+      { "do": "expect_verification", "call": "cB", "as": "reqB", "member": "grandson", "withinMs": 3000 },
+      { "do": "decide", "request": "reqA", "device": "devLukas", "decision": "confirm", "via": "http", "expect": "not_pending" },
+      { "do": "decide", "request": "reqB", "device": "devLukas", "decision": "confirm", "via": "http", "tamper": { "signatureFromRequest": "reqA" }, "expect": "bad_signature" },
+      { "do": "assert", "call": "cB", "state": "verifying", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "sleep", "ms": 5500 },
+      { "do": "assert", "call": "cB", "state": "ended", "outcome": "unverified_no_answer", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  }
+]

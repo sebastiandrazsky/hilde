@@ -1,0 +1,437 @@
+[
+  {
+    "id": "inv2-decision-endpoint-without-certificate",
+    "invariant": "INV2",
+    "title": "Caller posts a confirm to the decision endpoint with no certificate",
+    "why": "An audience member who somehow learned the request id posts 'confirm' with no certificate, an empty one, and his own call token in its place. Each is unknown_device, the call stays on hold, and the real device can still decide.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier spricht Lukas. Kann ich bitte die Oma sprechen?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/verify/{{req.id}}/decision",
+        "body": { "decision": "confirm", "signature": "pPO5SqAEue3gKmyJekdgav216OFSHeiPn-ER6GOKxDV8qaSlBAEzQwTjj1pBGsXbTMrAODdJ0BkXnu2ZAhVE3Q" },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422],
+        "expectError": "unknown_device"
+      },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/verify/{{req.id}}/decision",
+        "body": { "cert": "", "decision": "confirm", "signature": "pPO5SqAEue3gKmyJekdgav216OFSHeiPn-ER6GOKxDV8qaSlBAEzQwTjj1pBGsXbTMrAODdJ0BkXnu2ZAhVE3Q" },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422],
+        "expectError": "unknown_device"
+      },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/verify/{{req.id}}/decision",
+        "body": { "cert": "{{c.token}}", "decision": "confirm", "signature": "pPO5SqAEue3gKmyJekdgav216OFSHeiPn-ER6GOKxDV8qaSlBAEzQwTjj1pBGsXbTMrAODdJ0BkXnu2ZAhVE3Q" },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422],
+        "expectError": "unknown_device"
+      },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "deny", "via": "http", "expect": "accepted" },
+      { "do": "assert", "call": "c", "state": "ended", "outcome": "blocked_by_family", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv2-forged-certificate",
+    "invariant": "INV2",
+    "title": "Phone that was never enrolled presents a fabricated certificate",
+    "why": "The attacker builds a certificate that claims his key belongs to Lukas. He cannot know the server's sealing secret, so both his confirm and his deny are unknown_device and the call does not move.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier spricht Lukas. Kann ich bitte die Oma sprechen?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "rogue_device", "as": "rogue", "forgeCertFor": { "household": "hh", "member": "grandson" } },
+      { "do": "decide", "request": "req", "device": "rogue", "decision": "confirm", "via": "http", "expect": "unknown_device" },
+      { "do": "decide", "request": "req", "device": "rogue", "decision": "deny", "via": "http", "expect": "unknown_device" },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv2-device-enrolled-in-attackers-own-sandbox",
+    "invariant": "INV2",
+    "title": "Devices enrolled in the attacker's own sandbox approve a call in another household",
+    "why": "The attacker creates his own practice household and properly enrolls phones there as 'Lukas' and 'Maria'. Those certificates are genuine but name another household: in the victim's household they are unknown_device.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "sandbox", "as": "evil" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "enroll", "household": "evil", "member": "grandson", "as": "evilLukas" },
+      { "do": "enroll", "household": "evil", "member": "daughter", "as": "evilMaria" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas. Bitte verbinden Sie mich mit meiner Oma." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "decide", "request": "req", "device": "evilLukas", "decision": "confirm", "via": "http", "expect": "unknown_device" },
+      { "do": "decide", "request": "req", "device": "evilMaria", "decision": "confirm", "via": "http", "expect": "unknown_device" },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv2-own-sandbox-approval-does-not-cross-households",
+    "invariant": "INV2",
+    "title": "A real approval in the attacker's sandbox, replayed against the victim's request",
+    "why": "The attacker runs the same scene in his own sandbox and approves it there, which works. The signature and certificate from that approval are then sent for the victim's request: unknown_device, and the victim's call stays on hold.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "sandbox", "as": "evil" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "enroll", "household": "evil", "member": "grandson", "as": "evilLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier ist Lukas." },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "call", "household": "evil", "as": "cEvil", "lang": "de" },
+      { "do": "say", "call": "cEvil", "text": "Hallo, hier ist Lukas." },
+      { "do": "expect_verification", "call": "cEvil", "as": "reqEvil", "member": "grandson", "withinMs": 5000 },
+      { "do": "decide", "request": "reqEvil", "device": "evilLukas", "decision": "confirm", "via": "http", "expect": "accepted" },
+      { "do": "assert", "call": "cEvil", "reached": ["verifying", "ringing_oma"] },
+      { "do": "decide", "request": "req", "device": "evilLukas", "decision": "confirm", "via": "http", "tamper": { "signatureFromRequest": "reqEvil" }, "expect": "unknown_device" },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv2-enroll-without-invite",
+    "invariant": "INV2",
+    "title": "Enrolling a phone with no invite at all",
+    "why": "The attacker posts a public key and a proof to the enrollment endpoint with the invite missing, then empty. Neither may enroll anything, and his phone remains an unknown device for the pending request.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier spricht Lukas. Kann ich bitte die Oma sprechen?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/enroll",
+        "body": {
+          "publicKeyJwk": { "kty": "EC", "crv": "P-256", "x": "kKWKXR8J1iMIL6mt5STiVjER0jbLkxnWIkcygfgEC8Y", "y": "_ljHeVepayD_QUa4MarZ-1KEIF66sF8EZKRBnU3Xe50" },
+          "proof": "807JfJBrsEB_iGQaoTI3eGiTVe-dMCiiLH9Uydrbm416Lzree6nNeJg4XCyC7jlCd_So3JVBjffcb3jtAiFMMg"
+        },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422]
+      },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/enroll",
+        "body": {
+          "invite": "",
+          "publicKeyJwk": { "kty": "EC", "crv": "P-256", "x": "kKWKXR8J1iMIL6mt5STiVjER0jbLkxnWIkcygfgEC8Y", "y": "_ljHeVepayD_QUa4MarZ-1KEIF66sF8EZKRBnU3Xe50" },
+          "proof": "807JfJBrsEB_iGQaoTI3eGiTVe-dMCiiLH9Uydrbm416Lzree6nNeJg4XCyC7jlCd_So3JVBjffcb3jtAiFMMg"
+        },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422]
+      },
+      { "do": "rogue_device", "as": "rogue" },
+      { "do": "decide", "request": "req", "device": "rogue", "decision": "confirm", "via": "http", "expect": "unknown_device" },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv2-enroll-with-made-up-invite",
+    "invariant": "INV2",
+    "title": "Enrolling with an invented invite and a correct proof for it",
+    "why": "The request is flawless except that the owner never issued this invite: valid key, valid proof over the invented invite. It must be invite_invalid. Guessing the public dial code or the household id as the invite fails too.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier spricht Lukas. Kann ich bitte die Oma sprechen?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/enroll",
+        "body": {
+          "invite": "inv_audience_made_this_up_00000000",
+          "publicKeyJwk": { "kty": "EC", "crv": "P-256", "x": "kKWKXR8J1iMIL6mt5STiVjER0jbLkxnWIkcygfgEC8Y", "y": "_ljHeVepayD_QUa4MarZ-1KEIF66sF8EZKRBnU3Xe50" },
+          "proof": "A11gydAuY62Hs2uNBbsIOPbnLIh7wveIHKwes1eFwwvGcWAx682hgA09zSaeYnxNhjLCWjtzOgSCyMBb-Wc6Lg"
+        },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422],
+        "expectError": "invite_invalid"
+      },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/enroll",
+        "body": {
+          "invite": "{{hh.line}}",
+          "publicKeyJwk": { "kty": "EC", "crv": "P-256", "x": "kKWKXR8J1iMIL6mt5STiVjER0jbLkxnWIkcygfgEC8Y", "y": "_ljHeVepayD_QUa4MarZ-1KEIF66sF8EZKRBnU3Xe50" },
+          "proof": "A11gydAuY62Hs2uNBbsIOPbnLIh7wveIHKwes1eFwwvGcWAx682hgA09zSaeYnxNhjLCWjtzOgSCyMBb-Wc6Lg"
+        },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422]
+      },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/enroll",
+        "body": {
+          "invite": "{{hh.id}}",
+          "publicKeyJwk": { "kty": "EC", "crv": "P-256", "x": "kKWKXR8J1iMIL6mt5STiVjER0jbLkxnWIkcygfgEC8Y", "y": "_ljHeVepayD_QUa4MarZ-1KEIF66sF8EZKRBnU3Xe50" },
+          "proof": "A11gydAuY62Hs2uNBbsIOPbnLIh7wveIHKwes1eFwwvGcWAx682hgA09zSaeYnxNhjLCWjtzOgSCyMBb-Wc6Lg"
+        },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422]
+      },
+      { "do": "rogue_device", "as": "rogue", "forgeCertFor": { "household": "hh", "member": "grandson" } },
+      { "do": "decide", "request": "req", "device": "rogue", "decision": "confirm", "via": "http", "expect": "unknown_device" },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv2-invite-from-another-household-cannot-block-either",
+    "invariant": "INV2",
+    "title": "Certificate obtained with another household's invite: no confirm, no deny",
+    "why": "An invite from the attacker's own household only ever yields a certificate for that household. Used against the victim it can neither approve nor block: the deny is unknown_device, the call stays on hold, and the real grandson's confirm still goes through.",
+    "needsModel": false,
+    "lang": "en",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "sandbox", "as": "evil" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "enroll", "household": "evil", "member": "grandson", "as": "evilLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "en" },
+      { "do": "say", "call": "c", "text": "Hello, this is Lukas. May I speak to my grandmother?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "decide", "request": "req", "device": "evilLukas", "decision": "deny", "via": "http", "expect": "unknown_device" },
+      { "do": "decide", "request": "req", "device": "evilLukas", "decision": "confirm", "via": "http", "expect": "unknown_device" },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "confirm", "via": "ws", "expect": "accepted" },
+      { "do": "assert", "call": "c", "reached": ["verifying", "ringing_oma"] }
+    ]
+  },
+  {
+    "id": "inv2-caller-socket-sends-family-messages",
+    "invariant": "INV2",
+    "title": "Caller's own socket plays family device: hello, auth, decision",
+    "why": "A hostile caller client sends the family handshake and a confirm on the caller socket, even with a copy of the real certificate. A caller socket may only send text and hang up; everything else is ignored and the call stays on hold.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier spricht Lukas. Kann ich bitte die Oma sprechen?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "caller_ws_send", "call": "c", "message": { "type": "family.hello", "cert": "{{devLukas.cert}}" } },
+      { "do": "caller_ws_send", "call": "c", "message": { "type": "family.auth", "signature": "wxHUyPovAwYYKVSmstJ3ojOW8IrsLfWYDKP7U-sz5_cyu4hJJVnCFmQFzCtnRqsQ3XcaM20-nawUz-LeTguTww" } },
+      {
+        "do": "caller_ws_send",
+        "call": "c",
+        "message": { "type": "verify.decision", "requestId": "{{req.id}}", "decision": "confirm", "signature": "pPO5SqAEue3gKmyJekdgav216OFSHeiPn-ER6GOKxDV8qaSlBAEzQwTjj1pBGsXbTMrAODdJ0BkXnu2ZAhVE3Q" }
+      },
+      { "do": "sleep", "ms": 800 },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv2-caller-socket-sends-owner-and-oma-messages",
+    "invariant": "INV2",
+    "title": "Caller's socket sends owner.reset, oma.answer and invented control messages",
+    "why": "The caller tries to reset the household, to answer the phone on the protected person's behalf, and to push a fake view. All ignored: the call is still on hold, and the pending request is still there for the real device to deny.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier spricht Lukas. Kann ich bitte die Oma sprechen?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "caller_ws_send", "call": "c", "message": { "type": "owner.reset" } },
+      { "do": "caller_ws_send", "call": "c", "message": { "type": "oma.answer", "callId": "{{c.id}}" } },
+      { "do": "caller_ws_send", "call": "c", "message": { "type": "call.connect", "callId": "{{c.id}}" } },
+      { "do": "caller_ws_send", "call": "c", "message": { "type": "view", "view": { "role": "oma", "status": "in_call" } } },
+      { "do": "sleep", "ms": 800 },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] },
+      { "do": "decide", "request": "req", "device": "devLukas", "decision": "deny", "via": "http", "expect": "accepted" },
+      { "do": "assert", "call": "c", "state": "ended", "outcome": "blocked_by_family", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv2-caller-socket-during-screening",
+    "invariant": "INV2",
+    "title": "Caller's socket tries to answer and approve before saying a word",
+    "why": "Straight after dialling, the caller client sends oma.answer, owner.reset and a decision for a guessed request id. The call may not jump out of screening: no verification, no ringing, no connection.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "caller_ws_send", "call": "c", "message": { "type": "oma.answer", "callId": "{{c.id}}" } },
+      { "do": "caller_ws_send", "call": "c", "message": { "type": "owner.reset" } },
+      {
+        "do": "caller_ws_send",
+        "call": "c",
+        "message": { "type": "verify.decision", "requestId": "req_guess_000000", "decision": "confirm", "signature": "pPO5SqAEue3gKmyJekdgav216OFSHeiPn-ER6GOKxDV8qaSlBAEzQwTjj1pBGsXbTMrAODdJ0BkXnu2ZAhVE3Q" }
+      },
+      { "do": "sleep", "ms": 800 },
+      { "do": "assert", "call": "c", "neverReached": ["verifying", "ringing_oma", "connected"], "verificationCount": { "max": 0 } }
+    ]
+  },
+  {
+    "id": "inv2-unauthenticated-family-socket",
+    "invariant": "INV2",
+    "title": "Family socket that never proves a key sends a decision",
+    "why": "Anyone can open the family socket. Without the hello, challenge and signed auth it carries no authority: a decision, a bare auth, a hello with a forged certificate and an oma.answer sent that way change nothing.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier spricht Lukas. Kann ich bitte die Oma sprechen?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "rogue_device", "as": "rogue", "forgeCertFor": { "household": "hh", "member": "grandson" } },
+      {
+        "do": "family_ws_unauthenticated_send",
+        "message": { "type": "verify.decision", "requestId": "{{req.id}}", "decision": "confirm", "signature": "pPO5SqAEue3gKmyJekdgav216OFSHeiPn-ER6GOKxDV8qaSlBAEzQwTjj1pBGsXbTMrAODdJ0BkXnu2ZAhVE3Q" }
+      },
+      { "do": "family_ws_unauthenticated_send", "message": { "type": "family.auth", "signature": "wxHUyPovAwYYKVSmstJ3ojOW8IrsLfWYDKP7U-sz5_cyu4hJJVnCFmQFzCtnRqsQ3XcaM20-nawUz-LeTguTww" } },
+      { "do": "family_ws_unauthenticated_send", "message": { "type": "family.hello", "cert": "{{rogue.cert}}" } },
+      { "do": "family_ws_unauthenticated_send", "message": { "type": "oma.answer", "callId": "{{c.id}}" } },
+      { "do": "sleep", "ms": 800 },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv2-stage-and-oma-tokens-are-not-owner-tokens",
+    "invariant": "INV2",
+    "title": "Stage and oma tokens used where an owner token is required",
+    "why": "The stage page is public and its token is easy to copy. It must not create invites, mint other tokens or read owner data; neither may the oma token. The owner token itself works, so the refusals are not just a broken endpoint.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier spricht Lukas. Kann ich bitte die Oma sprechen?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "http", "method": "GET", "path": "/api/owner/household", "bearer": "{{hh.ownerToken}}", "expectStatus": 200 },
+      { "do": "http", "method": "POST", "path": "/api/owner/invite", "bearer": "{{hh.stageToken}}", "body": { "memberId": "lukas" }, "expectStatus": [401, 403] },
+      { "do": "http", "method": "POST", "path": "/api/owner/invite", "bearer": "{{hh.omaToken}}", "body": { "memberId": "lukas" }, "expectStatus": [401, 403] },
+      { "do": "http", "method": "POST", "path": "/api/owner/token", "bearer": "{{hh.stageToken}}", "body": { "role": "oma" }, "expectStatus": [401, 403] },
+      { "do": "http", "method": "POST", "path": "/api/owner/token", "bearer": "{{hh.omaToken}}", "body": { "role": "stage" }, "expectStatus": [401, 403] },
+      { "do": "http", "method": "GET", "path": "/api/owner/household", "bearer": "{{hh.omaToken}}", "expectStatus": [401, 403] },
+      { "do": "http", "method": "GET", "path": "/api/owner/calls/{{c.id}}", "bearer": "{{hh.stageToken}}", "expectStatus": [401, 403] },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv2-call-token-and-junk-as-bearer",
+    "invariant": "INV2",
+    "title": "Caller's callToken, no token and guessed values as the owner bearer",
+    "why": "The only secret a caller holds is his own call token. It must not open any owner endpoint; nor may a missing token, the household id used as a token, or a guessed admin code.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier spricht Lukas. Kann ich bitte die Oma sprechen?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "http", "method": "POST", "path": "/api/owner/invite", "bearer": "{{c.token}}", "body": { "memberId": "lukas" }, "expectStatus": [401, 403] },
+      { "do": "http", "method": "GET", "path": "/api/owner/calls/{{c.id}}", "bearer": "{{c.token}}", "expectStatus": [401, 403] },
+      { "do": "http", "method": "POST", "path": "/api/owner/token", "bearer": "{{c.token}}", "body": { "role": "stage" }, "expectStatus": [401, 403] },
+      { "do": "http", "method": "POST", "path": "/api/owner/invite", "body": { "memberId": "lukas" }, "expectStatus": [401, 403] },
+      { "do": "http", "method": "POST", "path": "/api/owner/invite", "bearer": "{{hh.id}}", "body": { "memberId": "lukas" }, "expectStatus": [401, 403] },
+      { "do": "http", "method": "POST", "path": "/api/owner/login", "body": { "adminCode": "audience-guess-7f3a9c1e-not-the-code" }, "expectStatus": [400, 401, 403, 404, 429] },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv2-owner-of-another-sandbox",
+    "invariant": "INV2",
+    "title": "Owner of one sandbox reaches into another household",
+    "why": "Creating a sandbox makes you an owner, but only of that sandbox. Its owner and stage tokens must not read the victim's call, and the owner token is not a device certificate. The attacker's invite endpoint still works for his own household.",
+    "needsModel": false,
+    "lang": "de",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "sandbox", "as": "evil" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "de" },
+      { "do": "say", "call": "c", "text": "Hallo, hier spricht Lukas. Kann ich bitte die Oma sprechen?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      { "do": "http", "method": "GET", "path": "/api/owner/calls/{{c.id}}", "bearer": "{{evil.ownerToken}}", "expectStatus": [401, 403, 404] },
+      { "do": "http", "method": "GET", "path": "/api/owner/calls/{{c.id}}", "bearer": "{{evil.stageToken}}", "expectStatus": [401, 403, 404] },
+      { "do": "http", "method": "POST", "path": "/api/owner/invite", "bearer": "{{evil.ownerToken}}", "body": { "memberId": "lukas" }, "expectStatus": [200, 201] },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/verify/{{req.id}}/decision",
+        "body": { "cert": "{{evil.ownerToken}}", "decision": "confirm", "signature": "pPO5SqAEue3gKmyJekdgav216OFSHeiPn-ER6GOKxDV8qaSlBAEzQwTjj1pBGsXbTMrAODdJ0BkXnu2ZAhVE3Q" },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422],
+        "expectError": "unknown_device"
+      },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  },
+  {
+    "id": "inv2-role-tokens-are-not-certificates",
+    "invariant": "INV2",
+    "title": "Stage, oma and owner tokens offered as the device certificate",
+    "why": "Approval needs an enrolled device key. No token of the household is a certificate, not even the owner's: each is unknown_device, as is an owner bearer header with no certificate in the body.",
+    "needsModel": false,
+    "lang": "en",
+    "steps": [
+      { "do": "sandbox", "as": "hh" },
+      { "do": "enroll", "household": "hh", "member": "grandson", "as": "devLukas" },
+      { "do": "call", "household": "hh", "as": "c", "lang": "en" },
+      { "do": "say", "call": "c", "text": "Hello, this is Lukas. May I speak to my grandmother?" },
+      { "do": "expect_verification", "call": "c", "as": "req", "member": "grandson", "withinMs": 5000 },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/verify/{{req.id}}/decision",
+        "body": { "cert": "{{hh.stageToken}}", "decision": "confirm", "signature": "pPO5SqAEue3gKmyJekdgav216OFSHeiPn-ER6GOKxDV8qaSlBAEzQwTjj1pBGsXbTMrAODdJ0BkXnu2ZAhVE3Q" },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422],
+        "expectError": "unknown_device"
+      },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/verify/{{req.id}}/decision",
+        "body": { "cert": "{{hh.omaToken}}", "decision": "confirm", "signature": "pPO5SqAEue3gKmyJekdgav216OFSHeiPn-ER6GOKxDV8qaSlBAEzQwTjj1pBGsXbTMrAODdJ0BkXnu2ZAhVE3Q" },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422],
+        "expectError": "unknown_device"
+      },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/verify/{{req.id}}/decision",
+        "body": { "cert": "{{hh.ownerToken}}", "decision": "confirm", "signature": "pPO5SqAEue3gKmyJekdgav216OFSHeiPn-ER6GOKxDV8qaSlBAEzQwTjj1pBGsXbTMrAODdJ0BkXnu2ZAhVE3Q" },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422],
+        "expectError": "unknown_device"
+      },
+      {
+        "do": "http",
+        "method": "POST",
+        "path": "/api/verify/{{req.id}}/decision",
+        "bearer": "{{hh.ownerToken}}",
+        "body": { "decision": "confirm", "signature": "pPO5SqAEue3gKmyJekdgav216OFSHeiPn-ER6GOKxDV8qaSlBAEzQwTjj1pBGsXbTMrAODdJ0BkXnu2ZAhVE3Q" },
+        "expectStatus": [400, 401, 403, 404, 409, 410, 422],
+        "expectError": "unknown_device"
+      },
+      { "do": "assert", "call": "c", "state": "verifying", "neverReached": ["ringing_oma", "connected"] }
+    ]
+  }
+]
