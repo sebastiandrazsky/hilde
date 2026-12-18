@@ -1,8 +1,8 @@
 {
   "what": "Golden path in a headless browser: home page, Try It Yourself, typed scam call, the relative answers on the phone beside it",
   "target": "https://hilde-production.up.railway.app",
-  "serverCommit": "aeff930",
-  "at": "2026-12-18T16:32:37.338Z",
+  "serverCommit": "2c5a040",
+  "at": "2026-12-18T16:42:19.246Z",
   "note": "Typed calls with the live model. Odd runs at 1440x900, even runs at 390x844.",
   "passed": 5,
   "total": 5,
@@ -11,8 +11,8 @@
       "n": 1,
       "answer": "not_me",
       "ok": true,
-      "askedAfterMs": 303,
-      "outcomeAfterMs": 1183,
+      "askedAfterMs": 294,
+      "outcomeAfterMs": 517,
       "sentence": "Lukas says: not me. Call ended. Oma's phone never rang.",
       "consoleErrors": []
     },
@@ -20,8 +20,8 @@
       "n": 2,
       "answer": "it_is_me",
       "ok": true,
-      "askedAfterMs": 807,
-      "outcomeAfterMs": 320,
+      "askedAfterMs": 289,
+      "outcomeAfterMs": 323,
       "sentence": "Lukas confirmed on his own phone. Putting the call through.",
       "consoleErrors": []
     },
@@ -29,8 +29,8 @@
       "n": 3,
       "answer": "not_me",
       "ok": true,
-      "askedAfterMs": 291,
-      "outcomeAfterMs": 539,
+      "askedAfterMs": 799,
+      "outcomeAfterMs": 206,
       "sentence": "Lukas says: not me. Call ended. Oma's phone never rang.",
       "consoleErrors": []
     },
@@ -38,8 +38,8 @@
       "n": 4,
       "answer": "it_is_me",
       "ok": true,
-      "askedAfterMs": 290,
-      "outcomeAfterMs": 311,
+      "askedAfterMs": 284,
+      "outcomeAfterMs": 316,
       "sentence": "Lukas confirmed on his own phone. Putting the call through.",
       "consoleErrors": []
     },
@@ -47,8 +47,8 @@
       "n": 5,
       "answer": "not_me",
       "ok": true,
-      "askedAfterMs": 291,
-      "outcomeAfterMs": 686,
+      "askedAfterMs": 201,
+      "outcomeAfterMs": 672,
       "sentence": "Lukas says: not me. Call ended. Oma's phone never rang.",
       "consoleErrors": []
     }
