@@ -1,37 +1,31 @@
-/* QR tile: a paper label screwed to the board. */
+/* A QR code on a white tile, so it scans from a dark projector wall. Black modules on white: the one place
+   where the page colours do not apply, because a scanner needs full contrast. */
 .qr {
   display: block;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  background: var(--paper);
-  border-radius: var(--qr-radius, var(--radius-m));
-  padding: 4%;
-  box-shadow: var(--shadow-board);
+  inline-size: 100%;
+  aspect-ratio: 1;
+  border-radius: 9%;
+  overflow: hidden;
+  background: #ffffff; /* color-ok: QR codes need black on white to scan */
 }
-
 .qr-svg {
   display: block;
-  width: 100%;
-  height: 100%;
+  inline-size: 100%;
+  block-size: 100%;
 }
-
 .qr-ground {
-  fill: var(--paper);
+  fill: #ffffff; /* color-ok: QR ground */
 }
-
 .qr-ink {
-  fill: var(--ink);
+  fill: #000000; /* color-ok: QR modules */
 }
-
 .qr--failed {
   display: grid;
   place-items: center;
   text-align: center;
 }
-
 .qr-fallback {
-  font-family: var(--font-mono);
-  font-size: 0.8em;
-  color: var(--ink);
-  padding: var(--space-3);
+  font: var(--t-foot);
+  color: #000000; /* color-ok: on the white QR tile */
+  padding: var(--s-3);
 }

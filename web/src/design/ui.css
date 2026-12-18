@@ -1,0 +1,354 @@
+/*
+ * Hilde primitives. Every screen is built from these; a screen's own CSS only arranges them.
+ * Class prefix hl-. Buttons, glass and feedback classes come from design/apple (third-party tokens).
+ */
+
+/* ---------- screens ---------- */
+.hl-screen {
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+  color: var(--ink);
+  font: var(--t-body);
+  letter-spacing: var(--track-body);
+}
+
+/* A phone screen. Fills the browser on a real phone and its frame inside the practice household. */
+.hl-phone {
+  container-type: inline-size;
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+  color: var(--ink);
+  font: var(--t-body);
+  letter-spacing: var(--track-body);
+  padding: max(var(--s-3), env(safe-area-inset-top, 0px)) max(var(--edge-pad), env(safe-area-inset-right, 0px))
+    max(var(--s-5), env(safe-area-inset-bottom, 0px)) max(var(--edge-pad), env(safe-area-inset-left, 0px));
+}
+/* inside a frame (a drawn device, a preview frame) the screen fits the frame and scrolls inside it */
+.hl-frame {
+  position: relative;
+  overflow: hidden;
+}
+.hl-frame .hl-phone {
+  min-block-size: 100%;
+  block-size: 100%;
+  overflow-y: auto;
+  padding-block-start: var(--s-3);
+  padding-block-end: var(--s-5);
+}
+.hl-phone__body {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  max-inline-size: var(--col-phone);
+  margin-inline: auto;
+}
+
+/* ---------- type ---------- */
+.hl-hero {
+  font: var(--t-hero);
+  letter-spacing: var(--track-hero);
+  text-wrap: balance;
+}
+.hl-display {
+  font: var(--t-display);
+  letter-spacing: var(--track-display);
+  text-wrap: balance;
+}
+/* inside a phone the display size follows the phone's width, not the window's */
+.hl-phone .hl-display {
+  font-size: clamp(2rem, 9.6cqi, 2.875rem);
+}
+.hl-title {
+  font: var(--t-title);
+  letter-spacing: var(--track-title);
+  text-wrap: balance;
+}
+.hl-title-2 {
+  font: var(--t-title-2);
+  letter-spacing: -0.02em;
+}
+.hl-headline {
+  font: var(--t-headline);
+  letter-spacing: -0.012em;
+}
+.hl-body {
+  font: var(--t-body);
+}
+.hl-sub {
+  font: var(--t-sub);
+}
+.hl-foot {
+  font: var(--t-foot);
+}
+/* emphasis is tone, not colour: the second line of a headline, a description, a footnote */
+.hl-dim {
+  color: var(--ink-2);
+}
+.hl-dim-2 {
+  color: var(--ink-3);
+}
+.hl-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- top bar, wordmark, status ---------- */
+.hl-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-block-size: 44px;
+}
+.hl-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 1.0625rem/1 var(--font);
+  letter-spacing: -0.022em;
+  color: var(--ink);
+}
+.hl-wordmark svg {
+  flex: none;
+}
+a.hl-wordmark:hover {
+  text-decoration: none;
+}
+
+/* Status is dot-sized: a dot and a word, never a banner. The word carries the meaning; the dot only adds the hue. */
+.hl-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-sub);
+  color: var(--ink-2);
+}
+.hl-status__dot {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+}
+.hl-status[data-tone="safe"] .hl-status__dot {
+  background: var(--safe);
+}
+.hl-status[data-tone="ask"] .hl-status__dot {
+  background: var(--ask);
+}
+.hl-status[data-tone="danger"] .hl-status__dot {
+  background: var(--danger);
+}
+.hl-status[data-live="true"] .hl-status__dot {
+  animation: hl-breathe 1.6s ease-in-out infinite;
+}
+
+/* ---------- groups and rows ---------- */
+.hl-group {
+  background: var(--surface);
+  border-radius: var(--r-group);
+  box-shadow: var(--shadow-group), var(--edge);
+  overflow: hidden;
+}
+.hl-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-block-size: 52px;
+  padding: var(--s-3) var(--s-4);
+}
+.hl-row + .hl-row::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: var(--s-4) 0;
+  block-size: 1px;
+  background: var(--hairline);
+}
+.hl-row__main {
+  flex: 1;
+  min-inline-size: 0;
+}
+.hl-row__title {
+  font: var(--t-body);
+}
+.hl-row__note {
+  font: var(--t-foot);
+  color: var(--ink-3);
+}
+.hl-row__trail {
+  flex: none;
+  font: var(--t-sub);
+  color: var(--ink-2);
+}
+.hl-group-title {
+  font: var(--t-headline);
+  letter-spacing: -0.012em;
+  margin-block-end: var(--s-2);
+}
+.hl-group-note {
+  font: var(--t-foot);
+  color: var(--ink-3);
+  padding: var(--s-2) var(--s-4) 0;
+}
+
+/* a squircle tile that carries the one icon of a screen */
+.hl-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 60px;
+  block-size: 60px;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--ink);
+}
+.hl-tile--s {
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 8px;
+}
+.hl-tile[data-tone="safe"] {
+  background: var(--safe-wash);
+  color: var(--safe);
+}
+.hl-tile[data-tone="ask"] {
+  background: var(--ask-wash);
+  color: var(--ask);
+}
+.hl-tile[data-tone="danger"] {
+  background: var(--danger-wash);
+  color: var(--danger);
+}
+
+/* ---------- buttons (on top of .btn from design/apple) ---------- */
+.hl-btn {
+  min-block-size: 50px;
+  padding-inline: 1.375rem;
+  font: 600 1.0625rem/1.2 var(--font);
+  letter-spacing: -0.012em;
+  cursor: pointer;
+}
+/* the one filled button of a screen: black on light, white on dark */
+.hl-btn--primary {
+  --btn-bg: var(--cta);
+  --btn-bg-hover: var(--cta);
+  --btn-bg-active: var(--cta);
+  --btn-fg: var(--cta-ink);
+}
+@media (hover: hover) {
+  .hl-btn--primary:hover:not(:disabled) {
+    opacity: 0.86;
+  }
+}
+/* large actions for a moment that matters: answer, decide */
+.hl-btn--xl {
+  min-block-size: 64px;
+  font-size: 1.1875rem;
+}
+.hl-btn--block {
+  display: flex;
+  inline-size: 100%;
+}
+.hl-btn svg {
+  flex: none;
+}
+/* a text action: back, cancel, a second way */
+.hl-btn--text {
+  --btn-bg: transparent;
+  --btn-bg-hover: var(--fill);
+  --btn-bg-active: var(--fill-strong);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+/* destructive stays a label colour on a neutral fill, never a filled red button */
+.hl-btn--danger {
+  --btn-fg: var(--btn-destructive-fg);
+}
+
+/* actions sit at the bottom of a phone screen, in reach of the thumb */
+.hl-actions {
+  margin-block-start: auto;
+  padding-block-start: var(--s-6);
+  display: grid;
+  gap: var(--s-2);
+}
+
+/* ---------- inputs ---------- */
+.hl-field {
+  inline-size: 100%;
+  min-block-size: 50px;
+  padding: 0 var(--s-4);
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--ink);
+  font: var(--t-body);
+}
+.hl-field::placeholder {
+  color: var(--ink-3);
+}
+.hl-label {
+  display: block;
+  font: var(--t-sub);
+  color: var(--ink-2);
+  margin-block-end: var(--s-2);
+}
+
+/* ---------- a device drawn around a phone screen (practice household, home page) ---------- */
+.hl-device {
+  position: relative;
+  border-radius: var(--r-device);
+  padding: 9px;
+  background: #0b0b0d;
+  box-shadow: var(--shadow-device), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+.hl-device__screen {
+  position: relative;
+  block-size: 100%;
+  border-radius: calc(var(--r-device) - 9px);
+  overflow: hidden;
+  background: var(--canvas);
+  isolation: isolate;
+}
+
+/* ---------- motion ---------- */
+@keyframes hl-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes hl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes hl-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+/* content that arrives because something happened in the call */
+.hl-enter {
+  animation: hl-rise var(--d-slow) var(--ease-out) both;
+}
+.hl-pop {
+  animation: hl-pop var(--d-slow) var(--spring) both;
+}
+
+.hl-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

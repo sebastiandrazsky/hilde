@@ -82,7 +82,7 @@ export function PreviewFrame<N extends string>(props: {
       ) : null}
       <div className="ph-preview__stage">
         <div
-          className={`ph-preview__screen${params.frame ? " ph-preview__screen--framed" : ""}`}
+          className={`ph-preview__screen${params.frame ? " ph-preview__screen--framed hl-frame" : ""}`}
           style={params.frame ? { width: params.frame.width, height: params.frame.height } : undefined}
         >
           {props.children}

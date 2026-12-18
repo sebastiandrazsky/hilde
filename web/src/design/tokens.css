@@ -1,54 +1,235 @@
-/* Hilde design tokens. The single source for colour, type and spacing. See vault/spec/design-direction.md. */
+/*
+ * Hilde design tokens. One source for colour, type, shape, depth and motion.
+ * Direction and rules: vault/design/DESIGN.md.
+ *
+ * Colour values are Apple's published system colours and neutrals (see design/apple/apple-system-colors.css,
+ * third-party, unchanged). Hilde adds no hue of its own: chrome is neutral, and colour means one of three things:
+ *   danger (red)   a caller the family has not confirmed is asking for money or was refused
+ *   ask (orange)   a relative is being asked right now
+ *   safe (green)   a relative confirmed on their own phone, or the phone is protected and quiet
+ *
+ * Themes: the page follows the system. Any element can force one with data-theme="light" | "dark"
+ * (the stage and the home page are dark; the phones inside the practice household are light).
+ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --canvas: #f5f5f7;
+  --surface: #ffffff;
+  --surface-2: rgb(0 0 0 / 0.04);
+  --fill: rgb(120 120 128 / 0.12);
+  --fill-strong: rgb(120 120 128 / 0.2);
+  --hairline: rgb(0 0 0 / 0.08);
+
+  --ink: #1d1d1f;
+  --ink-2: rgb(0 0 0 / 0.62);
+  --ink-3: rgb(0 0 0 / 0.56);
+  --ink-faint: rgb(0 0 0 / 0.28);
+
+  --cta: #1d1d1f;
+  --cta-ink: #ffffff;
+
+  /* hues: icons, dots, lines and display type only. Running text stays in --ink. */
+  --danger: #ff383c;
+  --ask: #ff8d28;
+  --safe: #34c759;
+  --link: #0088ff;
+  /* the same meanings, dark enough for small text on the light canvas (Apple's increased-contrast values) */
+  --danger-text: #e9152d;
+  --ask-text: #c55300;
+  --safe-text: #008932;
+  --link-text: #1e6ef4;
+  /* quiet tinted grounds behind a signal */
+  --danger-wash: rgb(255 56 60 / 0.1);
+  --ask-wash: rgb(255 141 40 / 0.14);
+  --safe-wash: rgb(52 199 89 / 0.14);
+
+  --shadow-group: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -16px rgb(0 0 0 / 0.3);
+  --shadow-device: 0 2px 4px rgb(0 0 0 / 0.06), 0 30px 60px -30px rgb(0 0 0 / 0.45);
+  --edge: 0 0 0 0 transparent;
+
+  /* third-party button and material variables, repeated so a forced theme on a subtree is complete */
+  --btn-neutral: rgb(120 120 128 / 0.16);
+  --btn-neutral-hover: rgb(120 120 128 / 0.24);
+  --btn-neutral-active: rgb(120 120 128 / 0.34);
+  --btn-destructive-fg: #c4132a;
+  --glass-bg: rgb(250 250 252 / 0.68);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.65), inset 0 0 0 1px rgb(255 255 255 / 0.3);
+  --glass-shadow: 0 8px 32px -8px rgb(0 0 0 / 0.18);
+  --on-material-label: #1d1d1f;
+  --on-material-secondary: #6e6e73;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --canvas: #000000;
+    --surface: #1c1c1e;
+    --surface-2: rgb(255 255 255 / 0.06);
+    --fill: rgb(120 120 128 / 0.24);
+    --fill-strong: rgb(120 120 128 / 0.36);
+    --hairline: rgb(255 255 255 / 0.1);
+    --ink: #f5f5f7;
+    --ink-2: rgb(255 255 255 / 0.66);
+    --ink-3: rgb(255 255 255 / 0.56);
+    --ink-faint: rgb(255 255 255 / 0.3);
+    --cta: #ffffff;
+    --cta-ink: #000000;
+    --danger: #ff4245;
+    --ask: #ff9230;
+    --safe: #30d158;
+    --link: #0091ff;
+    --danger-text: #ff6165;
+    --ask-text: #ffa056;
+    --safe-text: #4ad968;
+    --link-text: #5cb8ff;
+    --danger-wash: rgb(255 66 69 / 0.16);
+    --ask-wash: rgb(255 146 48 / 0.18);
+    --safe-wash: rgb(48 209 88 / 0.16);
+    --shadow-group: none;
+    --shadow-float: 0 12px 32px -16px rgb(0 0 0 / 0.9);
+    --shadow-device: 0 30px 60px -30px rgb(0 0 0 / 1);
+    --edge: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    --btn-neutral: rgb(120 120 128 / 0.32);
+    --btn-neutral-hover: rgb(120 120 128 / 0.42);
+    --btn-neutral-active: rgb(120 120 128 / 0.54);
+    --btn-destructive-fg: #ff6b70;
+    --glass-bg: rgb(22 22 23 / 0.62);
+    --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    --glass-shadow: 0 8px 32px -8px rgb(0 0 0 / 0.6);
+    --on-material-label: #f5f5f7;
+    --on-material-secondary: rgb(235 235 245 / 0.6);
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #000000;
+  --surface: #1c1c1e;
+  --surface-2: rgb(255 255 255 / 0.06);
+  --fill: rgb(120 120 128 / 0.24);
+  --fill-strong: rgb(120 120 128 / 0.36);
+  --hairline: rgb(255 255 255 / 0.1);
+  --ink: #f5f5f7;
+  --ink-2: rgb(255 255 255 / 0.66);
+  --ink-3: rgb(255 255 255 / 0.56);
+  --ink-faint: rgb(255 255 255 / 0.3);
+  --cta: #ffffff;
+  --cta-ink: #000000;
+  --danger: #ff4245;
+  --ask: #ff9230;
+  --safe: #30d158;
+  --link: #0091ff;
+  --danger-text: #ff6165;
+  --ask-text: #ffa056;
+  --safe-text: #4ad968;
+  --link-text: #5cb8ff;
+  --danger-wash: rgb(255 66 69 / 0.16);
+  --ask-wash: rgb(255 146 48 / 0.18);
+  --safe-wash: rgb(48 209 88 / 0.16);
+  --shadow-group: none;
+  --shadow-float: 0 12px 32px -16px rgb(0 0 0 / 0.9);
+  --shadow-device: 0 30px 60px -30px rgb(0 0 0 / 1);
+  --edge: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --btn-neutral: rgb(120 120 128 / 0.32);
+  --btn-neutral-hover: rgb(120 120 128 / 0.42);
+  --btn-neutral-active: rgb(120 120 128 / 0.54);
+  --btn-destructive-fg: #ff6b70;
+  --glass-bg: rgb(22 22 23 / 0.62);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --glass-shadow: 0 8px 32px -8px rgb(0 0 0 / 0.6);
+  --on-material-label: #f5f5f7;
+  --on-material-secondary: rgb(235 235 245 / 0.6);
+}
+
+/* Increase Contrast: hues step to the values Apple publishes for it; hairlines become visible edges. */
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme="light"] {
+    --danger: #e9152d;
+    --ask: #c55300;
+    --safe: #008932;
+    --link: #1e6ef4;
+    --ink-2: rgb(0 0 0 / 0.78);
+    --ink-3: rgb(0 0 0 / 0.72);
+    --hairline: rgb(0 0 0 / 0.3);
+  }
+  [data-theme="dark"] {
+    --danger: #ff6165;
+    --ask: #ffa056;
+    --safe: #4ad968;
+    --link: #5cb8ff;
+    --ink-2: rgb(255 255 255 / 0.82);
+    --ink-3: rgb(255 255 255 / 0.76);
+    --hairline: rgb(255 255 255 / 0.36);
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --danger: #ff6165;
+    --ask: #ffa056;
+    --safe: #4ad968;
+    --link: #5cb8ff;
+    --ink-2: rgb(255 255 255 / 0.82);
+    --ink-3: rgb(255 255 255 / 0.76);
+    --hairline: rgb(255 255 255 / 0.36);
+  }
+}
+
 :root {
-  /* board (stage, dark) */
-  --board: #1a1411;
-  --board-raised: #261d18;
-  --board-line: #3a2d25;
+  /* Type. The system face on Apple devices, Inter elsewhere. Sizes in rem so text size settings apply. */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  /* paper (phones, light) */
-  --paper: #f4ecdd;
-  --paper-raised: #fbf6ec;
-  --paper-line: #dccfb8;
-  --paper-dim: #cfc3ae;
+  --t-hero: 600 clamp(2.75rem, 6.4vw, 6rem) / 1.02 var(--font);
+  --t-display: 600 clamp(2.125rem, 5.2vw, 3.5rem) / 1.05 var(--font);
+  --t-title: 600 1.75rem/1.14 var(--font);
+  --t-title-2: 600 1.375rem/1.2 var(--font);
+  --t-headline: 600 1.0625rem/1.3 var(--font);
+  --t-body: 400 1.0625rem/1.45 var(--font);
+  --t-sub: 400 0.9375rem/1.4 var(--font);
+  --t-foot: 400 0.8125rem/1.4 var(--font);
 
-  --ink: #17120f;
-  --ink-soft: #5a4e44;
+  --track-hero: -0.032em;
+  --track-display: -0.028em;
+  --track-title: -0.022em;
+  --track-body: -0.01em;
 
-  --brass: #c9a24a;
-  --brass-deep: #8f6f2a;
-  --cord: #b5382b;
+  /* Shape */
+  --r-tile: 12px;
+  --r-group: 20px;
+  --r-card: 28px;
+  --r-device: 44px;
+  --r-pill: 999px;
 
-  --lamp-green: #3fbf7f;
-  --lamp-amber: #f2a93b;
-  --lamp-red: #e5483a;
-  --lamp-off: #4a3d34;
+  /* Space: 4 point rhythm. Between sections use two to three times the space inside one. */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --edge-pad: 1.25rem;
+  --col-phone: 26rem;
+  --col-form: 38rem;
+  --col-page: 980px;
 
-  /* the same lamp colours, darkened for text on paper (contrast at least 4.5:1 on --paper) */
-  --green-ink: #14693f;
-  --amber-ink: #8a5300;
-  --red-ink: #a52619;
-
-  --font-display: "Fraunces Variable", "Fraunces", Georgia, "Times New Roman", serif;
-  --font-text: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-
-  --radius-s: 6px;
-  --radius-m: 14px;
-  --radius-l: 28px;
-
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-  --space-8: 72px;
-
-  --shadow-board: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 40px rgba(0, 0, 0, 0.45);
-  --shadow-paper: 0 1px 2px rgba(23, 18, 15, 0.08), 0 8px 24px rgba(23, 18, 15, 0.08);
-
+  /* Motion. Every animation reports an event of the call; none delays a tap. */
+  --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-page: cubic-bezier(0.28, 0.11, 0.32, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* a soft spring (one small overshoot), for things that arrive: a button, a mark, a station lighting up */
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  --d-fast: 140ms;
+  --d-base: 260ms;
+  --d-slow: 520ms;
+  --d-scene: 900ms;
 }
 
 *,
@@ -57,39 +238,69 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 html,
 body,
 #root {
-  height: 100%;
   margin: 0;
+  min-block-size: 100%;
 }
 
 body {
-  font-family: var(--font-text);
-  background: var(--paper);
+  background: var(--canvas);
   color: var(--ink);
+  font: var(--t-body);
+  letter-spacing: var(--track-body);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
-button {
+[data-theme] {
+  color: var(--ink);
+}
+
+button,
+input,
+select,
+textarea {
   font: inherit;
+  letter-spacing: inherit;
   color: inherit;
 }
 
-.label {
-  font-family: var(--font-mono);
-  font-size: 0.8em;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+
+a {
+  color: var(--link-text);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
+    animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }
