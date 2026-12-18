@@ -6,8 +6,27 @@ import { TOOLS } from "./tools";
 import type { BrainHost, BrainSession } from "./brain";
 
 const BASE = process.env.XAI_BASE_URL ?? "https://api.x.ai/v1";
-const MODEL = process.env.HILDE_TEXT_MODEL ?? "grok-4.3";
-const EFFORT = process.env.HILDE_TEXT_EFFORT ?? "none";
+/**
+ * Models to use, in order. If one answers "at capacity" (HTTP 429), fails or is too slow, the next is tried
+ * and stays in use for the rest of the call. Measured on 18 Dec 2026, 13:25: one-word answer in
+ * grok-4.5 1.0 s, grok-4.7 1.2 s, grok-4.20-0309-non-reasoning 1.3 s, grok-4.3 6.0 s (and 429s under load).
+ */
+const MODELS = (process.env.HILDE_TEXT_MODELS ?? "grok-4.5,grok-4.7,grok-4.20-0309-non-reasoning")
+  .split(",")
+  .map((m) => m.trim())
+  .filter(Boolean);
+/** sent only when set: not every model accepts an effort level */
+const EFFORT = process.env.HILDE_TEXT_EFFORT ?? "";
+const REQUEST_TIMEOUT_MS = 12_000;
+
+class ApiFailure extends Error {
+  constructor(
+    message: string,
+    readonly retryable: boolean,
+  ) {
+    super(message);
+  }
+}
 
 interface OutputItem {
   type: string;
@@ -25,6 +44,11 @@ export class GrokTextBrain implements BrainSession {
   private ended = false;
   private n = 0;
   private queue: Promise<void> = Promise.resolve();
+  private modelIndex = 0;
+  /** caller turns the model never saw because every request failed; handed over with the next turn */
+  private missed: string[] = [];
+  /** the model that answered last, for the record */
+  model = MODELS[0] ?? "";
 
   constructor(
     private host: BrainHost,
@@ -48,47 +72,88 @@ export class GrokTextBrain implements BrainSession {
     return run;
   }
 
-  private async request(input: unknown[]): Promise<{ id: string; output: OutputItem[] }> {
-    const body: Record<string, unknown> = { model: MODEL, input, tools: TOOLS, parallel_tool_calls: false };
+  private async once(model: string, input: unknown[]): Promise<{ id: string; output: OutputItem[] }> {
+    const body: Record<string, unknown> = { model, input, tools: TOOLS, parallel_tool_calls: false };
     if (EFFORT) body.reasoning = { effort: EFFORT };
     if (this.previousResponseId) body.previous_response_id = this.previousResponseId;
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 25_000);
+    let res: Response;
     try {
-      const res = await fetch(`${BASE}/responses`, {
+      res = await fetch(`${BASE}/responses`, {
         method: "POST",
         headers: { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify(body),
-        signal: ctrl.signal,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
-      if (!res.ok) throw new Error(`xAI responses ${res.status}: ${(await res.text()).slice(0, 300)}`);
-      return (await res.json()) as { id: string; output: OutputItem[] };
-    } finally {
-      clearTimeout(timer);
+    } catch (e) {
+      throw new ApiFailure(`${model}: no answer (${e instanceof Error ? e.name : "network error"})`, true);
+    }
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => "")).slice(0, 200);
+      throw new ApiFailure(`${model}: HTTP ${res.status} ${detail}`, res.status === 429 || res.status >= 500 || res.status === 408);
+    }
+    return (await res.json()) as { id: string; output: OutputItem[] };
+  }
+
+  /** one request, with fallback through the model list */
+  private async request(input: unknown[]): Promise<{ id: string; output: OutputItem[] }> {
+    let last: unknown;
+    for (let attempt = 0; attempt < MODELS.length + 1; attempt++) {
+      const index = (this.modelIndex + attempt) % MODELS.length;
+      try {
+        const res = await this.once(MODELS[index]!, input);
+        this.modelIndex = index;
+        this.model = MODELS[index]!;
+        return res;
+      } catch (e) {
+        last = e;
+        if (!(e instanceof ApiFailure) || !e.retryable || this.closed) break;
+        console.warn(`[hilde] text model fallback: ${e.message.slice(0, 160)}`);
+        await new Promise((r) => setTimeout(r, 200 * (attempt + 1)));
+      }
+    }
+    throw last;
+  }
+
+  /**
+   * Every model failed. The call must not hang and must stay safe, so Hilde says the fixed line that
+   * the server's policy asks for. The rules run on the server and never depended on the model.
+   */
+  private async fallbackLine() {
+    const step = this.host.policyStep();
+    const key = step.next === "hold_for_check" ? "hold" : step.next === "take_message" ? "offerMessage" : step.next === "refuse_and_end" ? "refused" : "askName";
+    this.host.onHildeText(`gt${++this.n}`, line(key, this.host.lang), true);
+    if (step.next === "refuse_and_end") {
+      this.ended = true;
+      await this.host.onToolCall("end_call", { reason: "refused" });
     }
   }
 
   private async turn(text: string) {
     if (this.closed || this.ended) return;
+    const said = this.missed.length ? `${this.missed.join(" ")} ${text}` : text;
     let input: unknown[] = this.previousResponseId
-      ? [{ role: "user", content: text }]
+      ? [{ role: "user", content: said }]
       : [
           {
             role: "system",
             content: `${hildeInstructions({ lang: this.host.lang })}\n\nThis call is by text. Reply in plain sentences, no markdown.`,
           },
           { role: "assistant", content: line("greeting", this.host.lang) },
-          { role: "user", content: text },
+          { role: "user", content: said },
         ];
 
     try {
       for (let round = 0; round < 5 && !this.closed; round++) {
         const res = await this.request(input);
         this.previousResponseId = res.id;
+        this.missed = [];
         const outputs: unknown[] = [];
         let spoke = false;
+        // words written in the same breath as a report are filler ("one moment"); Hilde speaks after the tool answers
+        const reporting = (res.output ?? []).some((i) => i.type === "function_call" && i.name === "report_caller");
         for (const item of res.output ?? []) {
           if (item.type === "message") {
+            if (reporting) continue;
             const said = (item.content ?? [])
               .map((c) => c.text ?? "")
               .join("")
@@ -116,7 +181,9 @@ export class GrokTextBrain implements BrainSession {
         input = outputs;
       }
     } catch (e) {
+      this.missed.push(text);
       this.host.onError(e instanceof Error ? e.message : String(e));
+      if (!this.closed && !this.ended) await this.fallbackLine();
     }
   }
 }

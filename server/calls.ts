@@ -37,6 +37,7 @@ export class CallController {
   private finalized = false;
   private greeted = false;
   private violations = 0;
+  private degraded = false;
   private get lang() {
     return this.call.lang ?? "de";
   }
@@ -479,8 +480,10 @@ export class CallController {
       store.step(call, "end", "server", "The voice engine dropped out", "bad", "The call was ended. It was not connected.");
       this.end("error");
       this.env.releaseCaller(call.id);
-    } else if (this.brain.kind === "grok-text" && (call.state === "screening" || call.state === "verifying")) {
-      store.say(call, "hilde", this.lang === "de" ? "Einen Moment, bitte. Könnten Sie das wiederholen?" : "One moment, please. Could you say that again?");
+    } else if (this.brain.kind === "grok-text" && !this.degraded) {
+      // the text engine answers with a fixed line from the policy when the model is unreachable; say so on the record
+      this.degraded = true;
+      store.step(call, "rule", "server", "The language model did not answer: Hilde used a fixed line", "warn", "The rules run on the server and do not depend on the model.");
       this.changed();
     }
   }
