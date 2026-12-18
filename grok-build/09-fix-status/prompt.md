@@ -27,6 +27,14 @@ Do not edit any other file. Do not add dependencies. Do not run git. No network.
 3. Claims checker. Add one rule, `redteam-fixed`: in a sentence that mentions fixes of red-team findings, the counts must match `redteam.fixes`. It must catch at least these forms: "25 fixed", "25 are fixed", "25 were fixed", "9 partly fixed", "4 stated as limits", "4 documented". A sentence qualifies only if it or the sentence before it contains "red team", "red-team" or "findings". When `redteam.fixes` is null and such a claim appears, report it as unverifiable (same treatment as your other rules give a missing file).
 4. Tests. Extend both test files: the generator's counts for the real files, the thrown error when totals disagree (use a temporary directory, as your existing tests do), the `open` status, the new rule with a right and a wrong sentence, and the null case.
 
+5. Page, from an independent review of the rendered page (amended at 15:10, before the run). All text comes from the data, no number is typed in by hand:
+   - The red-team section opens with what held, then what was found. First sentence: "N attacks held." (the count of attacks the red team tried that did not get through, already in your data). Then "N findings, N confirmed on review." Then the sentence about the fixes from point 2. A reader who stops after one line must not conclude that 38 holes are open.
+   - The summary of the collapsed list reads "27medium and low findings" on screen: the number and the words touch. Give them a normal space, and give the summary a visible sign that it opens (the browser's own marker or a chevron drawn in CSS, no icon package).
+   - The page's navigation (`.ev-nav`) gains a first link "Try It Yourself" to `/`, before "Source". Every link in the navigation and in the file lists has a pointer target at least 44px high.
+   - The browser tab says "Evidence · Hilde" while this page is shown (set `document.title` in an effect and restore the old title on unmount).
+   - In the voice-call section the time until Hilde's first word says what it was measured from, for example "751 ms after the caller stopped speaking", only if the data says so; do not claim a reference point the result file does not state. If it does not state one, leave the sentence as it is.
+   - The three or four counts that carry the page (held-out cases passed, attacks held, findings fixed) may be set one step larger than body text with the existing type classes (`hl-title-2`, `hl-num`). No new sizes, no boxes.
+
 ## Finish
 
 Run and fix until all pass:
