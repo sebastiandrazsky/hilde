@@ -44,7 +44,11 @@ export interface CallerScreenProps {
   connection: Connection;
   /** false when the server has no voice engine: offer text only */
   voiceAvailable: boolean;
+  /** language Hilde starts the call in. She switches if the caller speaks the other one. */
+  lang?: "de" | "en";
   actions: {
+    /** shown as a choice on the idle screen when present */
+    setLang?(lang: "de" | "en"): void;
     startCall(mode: "voice" | "text", callerId?: string): void;
     hangup(): void;
     sendText(text: string): void;

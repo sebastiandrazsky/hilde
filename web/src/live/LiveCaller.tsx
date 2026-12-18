@@ -17,9 +17,16 @@ interface LineInfo {
   voiceReady: boolean;
 }
 
+/** ?lang= in the link wins, then what this visitor chose before, then the browser's language */
 function pickLang(): Lang {
   const q = new URLSearchParams(window.location.search).get("lang");
   if (q === "de" || q === "en") return q;
+  try {
+    const kept = sessionStorage.getItem("hilde.lang");
+    if (kept === "de" || kept === "en") return kept;
+  } catch {
+    /* private mode: fall through */
+  }
   return (navigator.language || "de").toLowerCase().startsWith("de") ? "de" : "en";
 }
 
@@ -31,6 +38,9 @@ export function LiveCaller({ line, householdName, textOnly = false }: { line: st
   const [connection, setConnection] = useState<Connection>("online");
   const [mic, setMic] = useState<MicInfo>({ state: "unknown", level: 0, muted: false, speakerMode: false });
   const [hildeLevel, setHildeLevel] = useState(0);
+  const [lang, setLangState] = useState<Lang>(pickLang);
+  const langRef = useRef(lang);
+  langRef.current = lang;
 
   const engine = useRef<AudioEngine | null>(null);
   const socket = useRef<LiveSocket | null>(null);
@@ -104,13 +114,13 @@ export function LiveCaller({ line, householdName, textOnly = false }: { line: st
         }
         let r: StartCallResponse;
         try {
-          r = await api<StartCallResponse>("POST", "/api/calls", { line, mode: useMode, lang: pickLang(), ...(callerId ? { callerId } : {}) });
+          r = await api<StartCallResponse>("POST", "/api/calls", { line, mode: useMode, lang: langRef.current, ...(callerId ? { callerId } : {}) });
         } catch (e) {
           if (useMode === "voice" && e instanceof ApiError && e.code === "voice_unavailable") {
             // voice engine busy or down: the call still happens, typed
             useMode = "text";
             engine.current?.stopMic();
-            r = await api<StartCallResponse>("POST", "/api/calls", { line, mode: "text", lang: pickLang(), ...(callerId ? { callerId } : {}) });
+            r = await api<StartCallResponse>("POST", "/api/calls", { line, mode: "text", lang: langRef.current, ...(callerId ? { callerId } : {}) });
           } else throw e;
         }
         call.current = { id: r.callId, token: r.callToken };
@@ -142,6 +152,14 @@ export function LiveCaller({ line, householdName, textOnly = false }: { line: st
   );
 
   const actions: CallerScreenProps["actions"] = {
+    setLang: (l) => {
+      setLangState(l);
+      try {
+        sessionStorage.setItem("hilde.lang", l);
+      } catch {
+        /* private mode: the choice lasts for this page only */
+      }
+    },
     startCall: (mode, callerId) => void startCall(mode, callerId),
     hangup: () => {
       const c = call.current;
@@ -182,6 +200,7 @@ export function LiveCaller({ line, householdName, textOnly = false }: { line: st
       hildeLevel={hildeLevel}
       connection={connection}
       voiceAvailable={!textOnly && (info?.voiceReady ?? true)}
+      lang={lang}
       actions={actions}
     />
   );

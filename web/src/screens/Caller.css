@@ -624,3 +624,51 @@
     min-height: 64px;
   }
 }
+
+
+/* language Hilde answers in: a two-way switch on the idle screen */
+.cl-lang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.cl-lang__label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cl-lang__opts {
+  display: inline-flex;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.cl-lang__opt {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  min-height: 44px;
+  padding: 0 18px;
+  cursor: pointer;
+}
+
+.cl-lang__opt.is-on {
+  background: var(--ink);
+  color: var(--paper-raised);
+}
+
+.cl-lang__opt:focus-visible {
+  outline: 3px solid var(--brass-deep);
+  outline-offset: -3px;
+}

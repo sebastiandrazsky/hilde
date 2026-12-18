@@ -900,10 +900,15 @@
   font-weight: 600;
 }
 
+/* the banner takes the place of the line label while the connection is down */
+.stg--lost .stg-topline {
+  visibility: hidden;
+}
+
 .stg-banner-note {
   font-family: var(--font-mono);
   font-size: calc(20 * var(--stg-u));
-  color: var(--ink-soft);
+  color: var(--ink);
 }
 
 .stg-chip-voice {

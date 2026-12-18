@@ -56,7 +56,7 @@ export default function Stage({ view, connection, compact = false }: StageScreen
 
   return (
     <div className={cls("stg-frame", compact ? "stg-frame--compact" : "stg-frame--full", "brd-ground")} data-tone={status.tone}>
-      <div className={cls("stg", compact ? "stg--compact" : "stg--full", idle && "stg--idle")}>
+      <div className={cls("stg", compact ? "stg--compact" : "stg--full", idle && "stg--idle", connection !== "online" && "stg--lost")}>
         <header className="stg-top">
           <div className="stg-brand">
             <span className="stg-wordmark">Hilde</span>

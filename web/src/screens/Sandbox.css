@@ -19,8 +19,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 48px;
-  padding: var(--space-1) var(--space-4);
+  min-height: 56px;
+  padding: 0 var(--space-4);
 }
 
 .sbx-wordmark {
@@ -32,6 +32,9 @@
   color: var(--paper);
   text-decoration: none;
   border-radius: var(--radius-s);
+  display: inline-flex;
+  align-items: center;
+  min-height: 56px;
 }
 
 .sbx-wordmark:focus-visible,
@@ -185,7 +188,7 @@
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 56px;
   font-family: var(--font-display);
   font-weight: 560;
   font-size: 1.15rem;
@@ -237,7 +240,8 @@
 /* laptop: everything at once */
 @media (min-width: 900px) {
   .sbx {
-    grid-template-rows: auto auto auto minmax(0, 1fr);
+    position: relative;
+    grid-template-rows: auto auto minmax(0, 1fr);
     row-gap: var(--space-3);
     padding: 0 var(--space-4) var(--space-4);
     min-height: 620px;
@@ -267,15 +271,21 @@
     display: none;
   }
 
+  /* a drawer over the board, so the phones keep their height while it is open */
   .sbx .sbx-devices {
-    grid-row: 2;
-    grid-column: 1;
+    position: absolute;
+    z-index: 10;
+    top: 64px;
+    left: var(--space-4);
+    right: var(--space-4);
     display: none;
-    max-height: 46vh;
-    padding: var(--space-4);
+    max-height: calc(100vh - 96px);
+    padding: var(--space-5);
     border-radius: var(--radius-m);
     background: var(--board-raised);
-    box-shadow: inset 0 0 0 1px var(--brass-deep);
+    box-shadow:
+      inset 0 0 0 1px var(--brass-deep),
+      var(--shadow-board);
   }
 
   .sbx[data-devices="open"] .sbx-devices {
@@ -288,11 +298,19 @@
   }
 
   .sbx-device-qr {
-    max-width: 150px;
+    max-width: 170px;
+  }
+
+  .sbx-device-title {
+    min-height: 44px;
+  }
+
+  .sbx-wordmark {
+    min-height: 44px;
   }
 
   .sbx .sbx-stage {
-    grid-row: 3;
+    grid-row: 2;
     display: block;
     height: clamp(176px, 25vh, 300px);
     border-radius: var(--radius-m);
@@ -300,7 +318,7 @@
   }
 
   .sbx .sbx-phones {
-    grid-row: 4;
+    grid-row: 3;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: var(--space-5);

@@ -59,7 +59,7 @@ function speaker(line: TranscriptLine, householdName: string): string {
 }
 
 export default function Caller(props: CallerScreenProps) {
-  const { line, householdName, status, view, mic, hildeLevel, connection, voiceAvailable, actions } = props;
+  const { line, householdName, status, view, mic, hildeLevel, connection, voiceAvailable, actions, lang } = props;
 
   const [callerId, setCallerId] = useState("");
   const [draft, setDraft] = useState("");
@@ -176,6 +176,19 @@ export default function Caller(props: CallerScreenProps) {
               Scammers can show any number: try the grandson's.
             </p>
           </div>
+
+          {actions.setLang ? (
+            <div className="cl-lang" role="group" aria-label="Language Hilde answers in">
+              <span className="cl-lang__label">Hilde answers in</span>
+              <div className="cl-lang__opts">
+                {(["de", "en"] as const).map((l) => (
+                  <button key={l} type="button" className={`cl-lang__opt${lang === l ? " is-on" : ""}`} aria-pressed={lang === l} onClick={() => actions.setLang?.(l)}>
+                    {l === "de" ? "Deutsch" : "English"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           {voiceAvailable ? (
             <div className="cl-dial">
