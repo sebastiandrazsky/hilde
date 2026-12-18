@@ -81,6 +81,7 @@ type Scene = {
   tail?: number; // seconds after the last line
   sfx?: "ring" | "thump" | "tick";
   ringAt?: number; // seconds into the scene: a short ring for a phone that rings on screen
+  labels?: boolean; // name the two phone panels of the live-site recording
 };
 
 const scenes: Scene[] = [
@@ -89,7 +90,7 @@ const scenes: Scene[] = [
     visual: { card: "ring" },
     tag: "Illustration · made-up call · synthetic voice",
     sfx: "ring",
-    lead: 2.6,
+    lead: 1.5,
     tail: 0.5,
     lines: [
       {
@@ -105,7 +106,7 @@ const scenes: Scene[] = [
     tag: "Live site · home page animation",
     sfx: "thump",
     lead: 0.3,
-    tail: 0.4,
+    tail: 0.2,
     lines: [
       { who: "narrator", text: "Hilde is an AI that answers Oma's phone first." },
       { who: "narrator", text: "When a caller says he's family and wants money, she puts him on hold and asks the real grandson, on his own phone." },
@@ -116,15 +117,15 @@ const scenes: Scene[] = [
     id: "s3",
     visual: { card: "founder" },
     lead: 0.6,
-    tail: 1.4,
+    tail: 0.9,
     lines: [
-      { who: "narrator", text: "Sebastian built Hilde because his own grandmother was scammed this way, by a caller who pretended to be him." },
+      { who: "narrator", text: "Sebastian built Hilde because his own grandmother was once scammed by a caller who pretended to be him." },
     ],
   },
   {
     id: "s4",
     visual: { clip: [16.0, 33.5] },
-    tag: "Live site · screen recording · calls typed",
+    tag: "Live site · screen recording · typed calls", labels: true,
     lead: 0.3,
     tail: 0.3,
     lines: [
@@ -135,23 +136,23 @@ const scenes: Scene[] = [
   },
   {
     id: "s5",
-    visual: { clip: [37.0, 53.0] },
-    tag: "Live site · screen recording · calls typed",
+    visual: { clip: [43.5, 55.5] },
+    tag: "Live site · screen recording · typed calls", labels: true,
     lead: 0.2,
     tail: 0.3,
     lines: [
       { who: "narrator", text: "Scammers argue. I'm the developer. The family already approved." },
-      { who: "narrator", text: "It doesn't matter what they say. The AI holds no key. Only the server can open the line." },
+      { who: "narrator", text: "It doesn't matter what they say. Hilde has no button that rings Oma. Only a signed yes from Lukas's own phone opens the line." },
     ],
   },
   {
     id: "s6",
     visual: { clip: [72.5, 86.5] },
-    tag: "Live site · screen recording · calls typed",
+    tag: "Live site · screen recording · typed calls", labels: true,
     sfx: "tick",
-    ringAt: 5.6,
+    ringAt: 6.2,
     lead: 0.2,
-    tail: 3.4,
+    tail: 2.0,
     lines: [
       { who: "narrator", text: "When it really is him, the grandson says yes, with a signed answer from his own phone, bound to this one call." },
       { who: "narrator", text: "Only then does Oma's phone ring." },
@@ -162,10 +163,10 @@ const scenes: Scene[] = [
     visual: { card: "realcall" },
     tag: "Real phone call · today 16:57 · server record",
     sfx: "thump",
-    lead: 0.5,
+    lead: 0.3,
     tail: 0.8,
     lines: [
-      { who: "narrator", text: "And this afternoon, Hilde answered a real call from the telephone network." },
+      { who: "narrator", text: "This afternoon, a real call came in over the phone network, straight into Grok voice." },
       {
         who: "hilde",
         text: "Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Mit wem spreche ich, bitte?",
@@ -174,7 +175,7 @@ const scenes: Scene[] = [
         pre: 0.3,
         post: 0.3,
       },
-      { who: "narrator", text: "She said she's an AI, answered every turn, and ended the call when nobody could confirm the caller." },
+      { who: "narrator", text: "She said she's an AI within two seconds. Nobody could confirm the caller, so her server ended the call." },
     ],
   },
   {
@@ -184,7 +185,7 @@ const scenes: Scene[] = [
     tail: 0.8,
     lines: [
       { who: "narrator", text: "Grok realtime voice runs the call. Grok's tool calls report what the caller claims. Grok writes the family's report." },
-      { who: "narrator", text: "And Grok Build wrote the test that forges approvals. Six hundred and ninety tries. None accepted." },
+      { who: "narrator", text: "And Grok Build wrote the attack test: six hundred and ninety wrong approvals. The server accepted none." },
     ],
   },
   {
@@ -211,8 +212,8 @@ html,body{width:${W}px;height:${H}px;background:${transparent ? "transparent" : 
 .row{display:flex;gap:28px;margin-top:56px}
 .chip{border:1.5px solid rgba(255,255,255,.28);border-radius:22px;padding:26px 30px;flex:1}
 .chip b{display:block;font-size:60px;font-weight:700;letter-spacing:-.03em}
-.chip span{display:block;font-size:26px;color:rgba(255,255,255,.62);margin-top:8px;line-height:1.3}
-.small{font-size:24px;color:rgba(255,255,255,.5);line-height:1.4}
+.chip span{display:block;font-size:30px;color:rgba(255,255,255,.7);margin-top:8px;line-height:1.3}
+.small{font-size:29px;color:rgba(255,255,255,.72);line-height:1.4}
 </style></head><body>${body}</body></html>`;
 
 const cards: Record<string, string> = {
@@ -234,7 +235,7 @@ const cards: Record<string, string> = {
       <div class="chip"><b>3 of 3</b><span>caller turns<br>heard and answered</span></div>
       <div class="chip"><b>47 s</b><span>call ended by the server's rule: nobody could confirm the caller</span></div>
     </div>
-    <div class="small" style="margin-top:34px;max-width:1550px">Phone network → Callcentric → xAI SIP entry → signed webhook → Hilde's server joins the Grok voice call. Record: evals/results/phone-call-deployed.json. Not yet verified on a phone-network call: the grandson's signed answer (shown above in the browser demo) and the handset dropping by itself.</div>
+    <div class="small" style="margin-top:34px;max-width:1550px">Phone network → Callcentric → xAI SIP → signed webhook → Hilde's server joins the Grok voice call. Verified on this call: the answer, the AI disclosure, three answered turns, the server ending the call. The grandson's signed answer is verified in the browser demo and tests, not yet on a phone call. Record: evals/results/phone-call-deployed.json</div>
   </div>`),
   grok: base(`<div class="wrap">
     <div class="k">Built today with Grok</div>
@@ -244,8 +245,8 @@ const cards: Record<string, string> = {
       <div class="chip"><b style="font-size:46px">Grok text</b><span>writes the family's report after the call</span></div>
     </div>
     <div class="row" style="margin-top:28px">
-      <div class="chip"><b>690 → 0</b><span>forged approvals, none accepted. Test written by Grok Build.</span></div>
-      <div class="chip"><b>111 of 111</b><span>held-out cases, live Grok model, deployed server. Third run; runs 1 and 2 missed one case each.</span></div>
+      <div class="chip"><b>690 → 0</b><span>wrong or forged approvals accepted. Attack test written by Grok Build.</span></div>
+      <div class="chip"><b>111 of 111</b><span>held-out cases, live Grok model, deployed server (ac8f235). Run 3; runs 1 and 2: 110 of 111.</span></div>
     </div>
   </div>`),
   end: base(`<div class="wrap" style="align-items:center;text-align:center">
@@ -257,12 +258,14 @@ const cards: Record<string, string> = {
   </div>`),
 };
 
-function captionHtml(text: string, opts: { tag?: string; sub?: string; quote?: boolean }): string {
+const PANEL = (x: number, t: string) => `<div style="position:absolute;top:58px;left:${x}px;transform:translateX(-50%);font-size:25px;font-weight:700;letter-spacing:.04em;color:#000;background:#fff;padding:7px 16px;border-radius:999px;white-space:nowrap">${t}</div>`;
+function captionHtml(text: string, opts: { tag?: string; sub?: string; quote?: boolean; labels?: boolean }): string {
   const tag = opts.tag ? `<div style="position:absolute;top:48px;left:56px;font-size:24px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.25);padding:10px 16px;border-radius:10px">${opts.tag}</div>` : "";
   const cap = text
-    ? `<div style="position:absolute;left:0;right:0;bottom:64px;display:flex;justify-content:center"><div style="max-width:1580px;text-align:center;font-size:44px;line-height:1.28;font-weight:${opts.quote ? 600 : 500};background:rgba(0,0,0,.8);padding:16px 28px;border-radius:14px;${opts.quote ? "font-style:italic;" : ""}">${text}${opts.sub ? `<div style="font-size:24px;font-style:normal;font-weight:400;color:rgba(255,255,255,.65);margin-top:10px">${opts.sub}</div>` : ""}</div></div>`
+    ? `<div style="position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:center"><div style="max-width:1640px;text-align:center;font-size:40px;line-height:1.28;font-weight:${opts.quote ? 600 : 500};background:rgba(0,0,0,.8);padding:16px 28px;border-radius:14px;${opts.quote ? "font-style:italic;" : ""}">${text}${opts.sub ? `<div style="font-size:24px;font-style:normal;font-weight:400;color:rgba(255,255,255,.65);margin-top:10px">${opts.sub}</div>` : ""}</div></div>`
     : "";
-  return base(tag + cap, true);
+  const labels = opts.labels ? PANEL(1185, "LUKAS'S PHONE · browser page") + PANEL(1657, "OMA'S PHONE · browser page") : "";
+  return base(tag + labels + cap, true);
 }
 
 // ---------- build ----------
@@ -308,7 +311,7 @@ const img = async (html: string, file: string, transparent: boolean) => {
 for (const [k, html] of Object.entries(cards)) await img(html, join(WORK, `card_${k}.png`), false);
 for (const p of placed) {
   // a tag-only overlay for the gaps, and one overlay per line
-  await img(captionHtml("", { tag: p.scene.tag }), join(WORK, `${p.scene.id}_tag.png`), true);
+  await img(captionHtml("", { tag: p.scene.tag, labels: p.scene.labels }), join(WORK, `${p.scene.id}_tag.png`), true);
   for (let i = 0; i < p.lines.length; i++) {
     const l = p.lines[i]!.line;
     const text = l.caption ?? l.text;
@@ -359,7 +362,7 @@ console.log(`picture ready (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 // sounds made by ffmpeg
 const ring = join(WORK, "sfx_ring.wav");
 // European ring: 425 Hz, 1 s on, then quiet; two rings, softened
-ff(["-f", "lavfi", "-i", "aevalsrc='0.22*sin(2*PI*425*t)*(lt(mod(t,2.0),1.0))*(1-exp(-40*mod(t,2.0)))':s=48000:d=2.6", "-af", "afade=t=out:st=2.3:d=0.3", "-ac", "2", ring]);
+ff(["-f", "lavfi", "-i", "aevalsrc='0.22*sin(2*PI*425*t)*(lt(mod(t,2.0),1.0))*(1-exp(-40*mod(t,2.0)))':s=48000:d=1.3", "-af", "afade=t=out:st=0.95:d=0.3", "-ac", "2", ring]);
 const thump = join(WORK, "sfx_thump.wav");
 ff(["-f", "lavfi", "-i", "aevalsrc='0.55*sin(2*PI*(52+30*exp(-12*t))*t)*exp(-5*t)':s=48000:d=1.2", "-ac", "2", thump]);
 const tick = join(WORK, "sfx_tick.wav");
@@ -378,7 +381,10 @@ for (const p of placed) {
   if (p.scene.sfx === "ring") place(ring, p.start + 0.05, 1);
   if (p.scene.sfx === "thump") place(thump, p.start, 0.9);
   if (p.scene.sfx === "tick") place(tick, p.start + 0.1, 1);
-  if (p.scene.ringAt !== undefined) place(ring, p.start + p.scene.ringAt, 0.55);
+  if (p.scene.ringAt !== undefined) {
+    place(ring, p.start + p.scene.ringAt, 0.55);
+    place(ring, p.start + p.scene.ringAt + 2.0, 0.45);
+  }
   for (const l of p.lines) place(l.file, p.start + l.at, l.line.who === "narrator" ? 1 : 0.95);
 }
 const mix = `${filters.join(";")};${Array.from({ length: n }, (_, i) => `[a${i}]`).join("")}amix=inputs=${n}:normalize=0:dropout_transition=0,apad,atrim=0:${clock.toFixed(3)},loudnorm=I=-16:TP=-1.5:LRA=11[out]`;

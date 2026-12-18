@@ -4,6 +4,8 @@ Hilde is a Grok voice agent that answers unknown calls on an older person's phon
 
 Live: **https://hilde-production.up.railway.app**
 
+The submission video, 1 minute 46 seconds: [video.mp4](https://hilde-production.up.railway.app/video.mp4). It is built by [`video/build.ts`](video/build.ts) from the screen recording below, a labelled illustrated opening call, and the server record of the real phone call. The narration is a Grok text-to-speech voice, not Sebastian.
+
 A 99-second screen recording of one run on that address: [demo.mp4](https://hilde-production.up.railway.app/demo.mp4). A script drives the real pages against the real server and the live model ([`scripts/record-demo.ts`](scripts/record-demo.ts)); calls are typed, so it has no sound.
 
 Last full check of that address (16:04, server commit `ac8f235`): 111 of 111 held-out cases with the live Grok model, and a full voice call with 14 of 14 checks. Every run, including the two before it that missed one case each, is under [Results](#results); the same numbers are on the site at [/evidence](https://hilde-production.up.railway.app/evidence).
