@@ -9,7 +9,16 @@ import { Scene } from "./stage/Scene";
 import { BRAIN_WORDS, SIGNAL_WORDS, bareUrl, currentVerification, shownCall, signalKinds, splitSentence, stageStatus, visibleSteps } from "./stage/status";
 import "./stage/stage.css";
 
-const STEP_TONE: Record<TimelineStep["tone"], Tone> = { neutral: "idle", good: "safe", warn: "ask", bad: "danger" };
+/**
+ * The dot beside a step. Orange means one thing on this screen, "someone is being asked", so it belongs to the
+ * question and its delivery only. What a caller claims is grey (the red "Warning signs" line names it), and an
+ * answer that is not a yes is red.
+ */
+function stepTone(s: TimelineStep): Tone {
+  if (s.kind === "verify_request" || s.kind === "verify_delivered") return "ask";
+  if (s.kind === "verify_decision" || s.kind === "verify_rejected") return s.tone === "good" ? "safe" : s.tone === "neutral" ? "idle" : "danger";
+  return s.tone === "good" ? "safe" : s.tone === "bad" ? "danger" : "idle";
+}
 
 function memberState(m: MemberPublic, v: VerificationView | null): { tone: Tone; word: string; live: boolean } {
   if (v && v.memberId === m.id) {
@@ -43,7 +52,7 @@ function Heard({ call, oma }: { call: CallView; oma: string }) {
       )}
       {signs.length > 0 ? (
         <p className="stg-signs">
-          <Status tone="danger">Warning signs: {signs.map((k) => SIGNAL_WORDS[k].toLowerCase()).join(", ")}.</Status>
+          <Status tone={currentVerification(call)?.status === "confirmed" ? "idle" : "danger"}>Warning signs: {signs.map((k) => SIGNAL_WORDS[k].toLowerCase()).join(", ")}.</Status>
         </p>
       ) : null}
     </section>
@@ -92,7 +101,7 @@ function Steps({ call, max }: { call: CallView; max: number }) {
       </h2>
       <ol className="stg-steps">
         {steps.map((s, i) => (
-          <li key={s.id} className="stg-step" data-tone={STEP_TONE[s.tone]} data-last={i === steps.length - 1 ? "true" : undefined}>
+          <li key={s.id} className="stg-step" data-tone={stepTone(s)} data-last={i === steps.length - 1 ? "true" : undefined}>
             <span className="stg-step__dot" aria-hidden="true" />
             <span className="stg-step__title">{s.title}</span>
           </li>

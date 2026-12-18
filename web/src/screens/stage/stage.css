@@ -49,9 +49,9 @@
 .scn-call {
   stroke: var(--ink);
   stroke-dasharray: 100 100;
+  /* solid and dotted swap in one frame: a dash pattern that is interpolated breaks the line into loose pieces */
   transition:
     stroke var(--d-base) var(--ease-out),
-    stroke-dasharray var(--d-scene) var(--ease-page),
     opacity var(--d-base) var(--ease-out);
 }
 .scn[data-mode="parked"] .scn-call {
@@ -67,6 +67,13 @@
 .scn[data-mode="dropped"] .scn-call {
   stroke: var(--danger);
   stroke-dasharray: 43 100;
+  animation: scn-part var(--d-slow) var(--ease-page) both;
+}
+/* the cut: one whole red line falls back to the caller, and the mark lands on its end */
+@keyframes scn-part {
+  from {
+    stroke-dasharray: 100 100;
+  }
 }
 .scn[data-mode="plugged"] .scn-call {
   stroke: var(--safe);
@@ -80,7 +87,7 @@
 }
 .scn[data-mode="dropped"] .scn-cut {
   opacity: 1;
-  animation: scn-cut var(--d-slow) var(--spring) 380ms both;
+  animation: scn-cut var(--d-slow) var(--spring) var(--d-slow) both;
 }
 @keyframes scn-cut {
   from {
@@ -220,7 +227,7 @@
   color: var(--ink-2);
 }
 .scn-st__note {
-  font: 400 clamp(0.6875rem, 1.3cqi, 1.75rem) / 1.3 var(--font);
+  font: 400 clamp(0.8125rem, 1.5cqi, 1.75rem) / 1.3 var(--font);
   color: var(--ink-3);
 }
 .scn-st__below {
@@ -233,7 +240,7 @@
   inline-size: max-content;
   white-space: pre-line;
   text-align: center;
-  font: 400 clamp(0.6875rem, 1.3cqi, 1.75rem) / 1.3 var(--font);
+  font: 400 clamp(0.8125rem, 1.5cqi, 1.75rem) / 1.3 var(--font);
   color: var(--ink-3);
 }
 .scn--tall .scn-st__note,
@@ -244,10 +251,10 @@
   font-size: clamp(0.8125rem, 3.3cqi, 1rem);
 }
 .scn--tall .scn-st--family .scn-st__name {
-  font-size: clamp(0.78rem, 3.1cqi, 1rem);
+  font-size: clamp(0.8125rem, 3.1cqi, 1rem);
 }
 .scn--tall .scn-st__word {
-  font-size: clamp(0.75rem, 3.2cqi, 0.9375rem);
+  font-size: clamp(0.8125rem, 3.2cqi, 0.9375rem);
 }
 
 /* in the tall drawing the outer labels start and end with their discs, so they never leave the picture */
@@ -320,6 +327,9 @@
 
 /* ---------- full board ---------- */
 .stg--full {
+  /* on a projector the quiet greys wash out: rings, idle line and small notes get more light here only */
+  --ink-faint: rgb(255 255 255 / 0.44);
+  --ink-3: rgb(255 255 255 / 0.68);
   position: fixed;
   inset: 0;
   container-type: size;
