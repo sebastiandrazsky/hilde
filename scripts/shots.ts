@@ -35,6 +35,11 @@ const add = (group: string, page: string, states: string[], size: { width: numbe
 
 add("home", "home", ["ready", "text_only", "error"], { width: 1440, height: 900 });
 add("home-phone", "home", ["ready", "creating"], phone);
+// the replay on the home page, held at one picture each: quiet, the claim, asking, cut
+for (const [n, frame] of [["claim", 6], ["asking", 8], ["cut", 12]] as const) {
+  shots.push({ group: "home", name: `home-replay-${n}`, path: `/preview/home?state=ready&chrome=0&frame=${frame}`, width: 1440, height: 900, settle: 1500 });
+  shots.push({ group: "home-phone", name: `home-replay-${n}`, path: `/preview/home?state=ready&chrome=0&frame=${frame}`, ...phone, settle: 1500 });
+}
 add("caller", "caller", ["idle", "micPrompt", "micDenied", "connecting", "voiceTalking", "voiceOnHold", "voiceRingingThrough", "voiceConnected", "textTalking", "textOnHold", "ended", "error"], phone);
 add("family", "family", ["notEnrolled", "readyUnarmed", "ready", "pending", "pendingLastSeconds", "pendingDecidingDeny", "decidedDeny", "decidedConfirm", "decisionTooLate", "offline"], phone);
 add("oma", "oma", ["quiet", "quietMessages", "hildeOnCall", "ringing", "inCall", "offline"], phone);

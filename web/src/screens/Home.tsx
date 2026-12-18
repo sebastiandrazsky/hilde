@@ -1,99 +1,120 @@
-import { CordRail } from "../design/Cord";
-import "../design/board.css";
+import { ArrowRight, Play } from "lucide-react";
+import { usePageTheme } from "../design/theme";
+import { Status, Wordmark, type Tone } from "../design/ui";
+import proof from "../generated/proof.json";
+import { REPO_URL, RESULTS_URL, SOURCES_URL, VIDEO_URL } from "../lib/links";
 import type { HomeScreenProps } from "./contracts";
+import { Replay } from "./home/Replay";
+import "./stage/stage.css";
 import "./Home.css";
 
 /**
- * The front door: the problem, what Hilde is, and one button that opens a private practice household.
+ * The front door. A first visitor reads the problem and the answer in the headline, sees the call play out
+ * as the line, and has one button: it opens a private practice household.
  * Pure: it shows the health it is given and calls createSandbox.
  */
 export default function Home({ health, creating, error, actions }: HomeScreenProps) {
-  const status = !health
-    ? { lamp: "off", word: "Checking the switchboard", pulse: true }
-    : !health.textReady
-      ? { lamp: "amber", word: "No model connected: Hilde's answers are SIMULATED", pulse: false }
-      : !health.voiceReady
-        ? { lamp: "amber", word: "voice engine offline: text calls only", pulse: false }
-        : { lamp: "green", word: "Switchboard online", pulse: false };
+  usePageTheme("dark");
 
-  const rail = {
-    mode: "hold" as const,
-    lamp: "amber" as const,
-    still: true,
-    peg: false,
-    word: "Checking",
-    label: "A patch cord runs from the caller's jack to a hold jack at Hilde's lamp. It does not reach Oma's jack.",
-    left: <span className="hom-plate">A caller</span>,
-    right: <span className="hom-plate">Oma</span>,
-  };
+  const state: { tone: Tone; live: boolean; word: string } = error
+    ? { tone: "danger", live: false, word: `The practice household did not open. ${error}` }
+    : !health
+      ? { tone: "idle", live: true, word: "Checking the line" }
+      : !health.textReady
+        ? { tone: "ask", live: false, word: "No model connected right now. Hilde's answers are simulated." }
+        : !health.voiceReady
+          ? { tone: "ask", live: false, word: "Voice engine offline right now. Typed calls work." }
+          : { tone: "safe", live: false, word: "Live now, with Grok voice. Typing works too." };
 
   return (
-    <main className="hom brd-ground">
-      <div className="hom-inner">
-        <header className="hom-top">
-          <span className="hom-wordmark">Hilde</span>
-          <span className="hom-health" role="status">
-            <i className={`brd-lamp brd-lamp--${status.lamp}${status.pulse ? " brd-lamp--pulse" : ""}`} aria-hidden="true" />
-            <span>{status.word}</span>
-          </span>
-        </header>
+    <main className="hom">
+      <header className="hom-bar">
+        <Wordmark />
+        <nav className="hom-nav" aria-label="More">
+          {VIDEO_URL ? <a href={VIDEO_URL}>Video</a> : null}
+          <a href="/owner">Stage demo</a>
+          <a href={REPO_URL}>Source</a>
+        </nav>
+      </header>
 
-        <div className="hom-rail">
-          <CordRail size="compact" className="hom-rail-wide" {...rail} />
-          <CordRail size="narrow" className="hom-rail-narrow" holdLabel={false} {...rail} />
-        </div>
-
-        <div className="hom-main">
-          <section className="hom-pitch">
-            <p className="hom-problem">
-              <span className="brd-label brd-label--brass hom-kicker">The problem</span>
-              In a shock call, a stranger pretends to be a grandchild in trouble and pressures a grandparent into handing over
-              money the same day.
-            </p>
-            <h1 className="hom-title">Hilde answers unknown calls on Oma's phone.</h1>
-            <p className="hom-lead">
-              When a caller says he is family and needs money, she asks the real relative on their own phone, and only their
-              yes lets the call through.
-            </p>
-          </section>
-
-          <section className="hom-actions" aria-label="Try Hilde">
-            <button
-              type="button"
-              className="brd-btn hom-try"
-              onClick={actions.createSandbox}
-              disabled={creating}
-              aria-busy={creating}
-            >
-              {creating ? "Setting up your practice household…" : error ? "Try again" : "Try it yourself"}
-            </button>
-            {error ? (
-              <p className="hom-error" role="alert">
-                <i className="brd-lamp brd-lamp--red" aria-hidden="true" />
-                <span>The practice household did not open. {error}</span>
-              </p>
-            ) : (
-              <p className="hom-note">
-                Opens a private practice household. You play the scammer, the real grandson and Oma, side by side on one screen.
-              </p>
-            )}
-            <a className="brd-link hom-owner" href="/owner">
-              Running the stage demo
+      <div className="hom-top">
+      <section className="hom-hero">
+        <h1 className="hom-h1">
+          <span>A stranger calls Oma and says he is her grandson.</span>{" "}
+          <span className="hom-h1__answer">Hilde asks the real one.</span>
+        </h1>
+        <p className="hom-lead">
+          Hilde is an AI that answers unknown calls on an older person's phone. A caller who claims to be family and wants
+          money waits on hold while the real relative is asked on their own phone. Without their yes, her phone never rings.
+        </p>
+        <div className="hom-cta">
+          <button type="button" className="btn hl-btn hl-btn--primary hl-btn--xl" onClick={actions.createSandbox} disabled={creating} aria-busy={creating}>
+            {creating ? "Opening…" : error ? "Try Again" : "Try It Yourself"}
+            {creating ? null : <ArrowRight size={20} strokeWidth={2.25} aria-hidden="true" />}
+          </button>
+          {VIDEO_URL ? (
+            <a className="btn hl-btn hl-btn--text hl-btn--xl" href={VIDEO_URL}>
+              <Play size={18} strokeWidth={2.25} aria-hidden="true" />
+              Watch the 2-Minute Video
             </a>
-          </section>
+          ) : null}
         </div>
+        <p className="hom-note">Opens a practice household in this browser. You play the caller, the grandson and Oma. No sign-up.</p>
+        <p className="hom-health" role={error ? "alert" : "status"}>
+          <Status tone={state.tone} live={state.live}>
+            {state.word}
+          </Status>
+        </p>
+      </section>
 
-        <footer className="hom-foot">
-          <p>
-            Built on 18 Dec 2026 at the Grok Build Hackathon Vienna. Hilde says she is an AI on every call. No audio is stored.
-          </p>
-          {health && (
-            <p className="hom-build">
-              version {health.version} · {health.commit}
-            </p>
-          )}
-        </footer>
+      <section className="hom-replay" aria-label="A scam call, replayed: the caller is held, the real grandson says no on his own phone, and Oma's phone never rings.">
+        <Replay />
+        <p className="hom-replay__label">Simulated replay. The practice household runs the real thing.</p>
+      </section>
       </div>
+
+      <section className="hom-facts" aria-label="Why, how, and the evidence">
+        <div className="hom-fact">
+          <h2>About 700 shock calls in Austria in 2025.</h2>
+          <p>
+            A stranger plays a grandchild in trouble, or a police officer speaking about one, and wants money the same day.
+            Registered damage that year: about EUR 10 million.
+          </p>
+          <a href={SOURCES_URL}>Interior Ministry magazine Öffentliche Sicherheit, 7-8/2026</a>
+        </div>
+        <div className="hom-fact">
+          <h2>One way through, and the AI does not hold it.</h2>
+          <p>
+            A phone number proves nothing, and nothing a caller says changes the rule. Only a yes signed on an enrolled
+            phone, for that one call, opens the line. The model that talks to the caller has no tool that connects anyone.
+          </p>
+          <a href={`${REPO_URL}#why-a-caller-cannot-talk-her-round`}>How the server enforces it</a>
+        </div>
+        <div className="hom-fact">
+          {proof.heldout ? (
+            <h2>
+              {proof.heldout.pass} of {proof.heldout.run} held-out cases pass.
+            </h2>
+          ) : (
+            <h2>Tested against a held-out set.</h2>
+          )}
+          <p>
+            Attacks and ordinary calls, written before any tuning and never edited, run against this server with the live
+            Grok model.
+            {proof.voice ? ` A full voice call passes ${proof.voice.pass} of ${proof.voice.run} checks.` : ""}
+          </p>
+          <a href={RESULTS_URL}>Every result file</a>
+        </div>
+      </section>
+
+      <footer className="hom-foot">
+        <p>Built on 18 Dec 2026 at the Grok Build Hackathon Vienna. Hilde says she is an AI at the start of every call. No audio is stored.</p>
+        {health ? (
+          <p className="hl-num">
+            Version {health.version} · {health.commit}
+          </p>
+        ) : null}
+      </footer>
     </main>
   );
 }
