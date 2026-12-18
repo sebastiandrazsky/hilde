@@ -228,21 +228,21 @@ const cards: Record<string, string> = {
     <div class="p" style="margin-top:48px">He built Hilde so the next caller has to get past someone who checks.</div>
   </div>`),
   realcall: base(`<div class="wrap" style="justify-content:flex-start;padding-top:150px">
-    <div class="k">A real call from the telephone network · 18 December 2026, 16:57 · Vienna</div>
-    <div class="h" style="margin-top:22px;font-size:92px">Hilde answered a real phone call.</div>
+    <div class="k">18 December 2026, 16:57 · Vienna</div>
+    <div class="h" style="margin-top:18px;font-size:96px">Hilde answered a real phone call.</div>
     <div class="row">
       <div class="chip"><b>1.3 s</b><span>until she said<br>she is an AI</span></div>
       <div class="chip"><b>3 of 3</b><span>caller turns<br>heard and answered</span></div>
       <div class="chip"><b>47 s</b><span>call ended by the server's rule: nobody could confirm the caller</span></div>
     </div>
-    <div class="small" style="margin-top:34px;max-width:1550px">Phone network → Callcentric → xAI SIP → signed webhook → Hilde's server joins the Grok voice call. Verified on this call: the answer, the AI disclosure, three answered turns, the server ending the call. The grandson's signed answer is verified in the browser demo and tests, not yet on a phone call. Record: evals/results/phone-call-deployed.json</div>
+    <div class="small" style="margin-top:34px;max-width:1550px">Phone network → Callcentric → xAI SIP → Hilde's server → Grok voice.<br>Not yet tried on a phone call: the grandson's signed answer. Record: evals/results/phone-call-deployed.json</div>
   </div>`),
   grok: base(`<div class="wrap">
-    <div class="k">Built today with Grok</div>
-    <div class="row" style="margin-top:34px">
-      <div class="chip"><b style="font-size:46px">Grok voice</b><span>answers the call in real time, in German or English</span></div>
+    <div class="h" style="font-size:84px">Built today with Grok.</div>
+    <div class="row" style="margin-top:44px">
+      <div class="chip"><b style="font-size:46px">Grok voice</b><span>answers the call live, in German or English</span></div>
       <div class="chip"><b style="font-size:46px">Grok tools</b><span>report the caller's claim. None of them can connect a call.</span></div>
-      <div class="chip"><b style="font-size:46px">Grok text</b><span>writes the family's report after the call</span></div>
+      <div class="chip"><b style="font-size:46px">Grok text</b><span>writes the family's report</span></div>
     </div>
     <div class="row" style="margin-top:28px">
       <div class="chip"><b>690 → 0</b><span>wrong or forged approvals accepted. Attack test written by Grok Build.</span></div>
