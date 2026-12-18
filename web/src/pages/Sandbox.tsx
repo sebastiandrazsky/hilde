@@ -3,8 +3,9 @@
  * the relative's phone by itself. Other devices can join through the links. It shares nothing with the stage household.
  */
 import { useEffect, useMemo, useState } from "react";
-import type { InviteResponse, SandboxResponse } from "../../../shared/protocol";
+import type { InviteResponse, SandboxResponse, StageView } from "../../../shared/protocol";
 import { api } from "../lib/api";
+import { useLiveView } from "../lib/socket";
 import { LiveCaller } from "../live/LiveCaller";
 import { LiveFamily } from "../live/LiveFamily";
 import { LiveOma } from "../live/LiveOma";
@@ -38,6 +39,10 @@ export default function SandboxPage() {
   const [box, setBox] = useState<SandboxResponse | null>(null);
   const [error, setError] = useState<string | undefined>();
   const [familyUrl, setFamilyUrl] = useState<Record<string, string>>({});
+  // which phone needs a tap right now (on a narrow screen only one phone is visible at a time)
+  const { view: board } = useLiveView<StageView>(box?.stageToken ?? null, "stage");
+  const callState = board?.activeCall?.state;
+  const attention = callState === "verifying" ? "family" : callState === "ringing_oma" ? "oma" : null;
 
   useEffect(() => {
     let cancelled = false;
@@ -105,6 +110,7 @@ export default function SandboxPage() {
       caller={<LiveCaller line={box.household.line} householdName={box.household.protectedName} />}
       family={<LiveFamily scope={`hh:${box.household.id}`} autoEnroll={{ ownerToken: box.ownerToken, memberId: firstMember.id }} />}
       oma={<LiveOma token={box.omaToken} audio={false} />}
+      attention={attention}
     />
   );
 }

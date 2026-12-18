@@ -237,6 +237,37 @@
   background: var(--board);
 }
 
+.sbx-tab--alert {
+  color: var(--board);
+  background: var(--lamp-amber);
+  font-weight: 600;
+  animation: sbx-tab-pulse 1.1s ease-in-out infinite;
+}
+
+.sbx-tab--alert[aria-current="page"] {
+  color: var(--board);
+  background: var(--lamp-amber);
+  border-top-color: var(--paper);
+}
+
+.sbx-tab__alert {
+  display: block;
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
+}
+
+@keyframes sbx-tab-pulse {
+  50% {
+    filter: brightness(0.82);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sbx-tab--alert {
+    animation: none;
+  }
+}
+
 /* laptop: everything at once */
 @media (min-width: 900px) {
   .sbx {

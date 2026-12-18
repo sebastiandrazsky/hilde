@@ -116,6 +116,11 @@ export interface SandboxScreenProps {
   caller: ReactNode;
   family: ReactNode;
   oma: ReactNode;
+  /**
+   * The phone that needs a tap right now: "family" while the relative is being asked, "oma" while her phone rings.
+   * On a narrow screen only one phone is visible, so the screen switches to it and marks its tab.
+   */
+  attention?: "family" | "oma" | null;
 }
 
 /** Owner console of the stage household: sign in with the admin code, hand out invites, open the stage and Oma screens. */

@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import Qr from "../design/Qr";
 import { cls } from "../design/useNow";
 import "../design/board.css";
@@ -16,8 +16,12 @@ type Pane = "stage" | "caller" | "family" | "oma" | "devices";
  *
  * Pure layout: the four parts arrive as ready-made nodes.
  */
-export default function Sandbox({ household, links, stage, caller, family, oma }: SandboxScreenProps) {
+export default function Sandbox({ household, links, stage, caller, family, oma, attention = null }: SandboxScreenProps) {
   const [pane, setPane] = useState<Pane>("caller");
+  // one phone at a time on a narrow screen: bring up the one that is being asked, once per request
+  useEffect(() => {
+    if (attention) setPane(attention);
+  }, [attention]);
   const [devicesOpen, setDevicesOpen] = useState(false);
   const devicesId = useId();
 
@@ -118,11 +122,12 @@ export default function Sandbox({ household, links, stage, caller, family, oma }
           <button
             key={t.key}
             type="button"
-            className="sbx-tab"
+            className={`sbx-tab${attention === t.key ? " sbx-tab--alert" : ""}`}
             aria-current={pane === t.key ? "page" : undefined}
             onClick={() => setPane(t.key)}
           >
             {t.label}
+            {attention === t.key ? <span className="sbx-tab__alert"> answer now</span> : null}
           </button>
         ))}
       </nav>
