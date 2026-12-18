@@ -10,7 +10,20 @@ import { Scene } from "../stage/Scene";
 import { currentVerification, shownCall, splitSentence, stageStatus } from "../stage/status";
 
 /** how long the last picture (the cut line) stays before the call starts again */
-const HOLD_MS = 7000;
+const HOLD_MS = 6000;
+
+/**
+ * The cut shown on the home page: quiet line, Hilde answers, the claim, the real relative is asked, the line is cut.
+ * Indexes into buildPlayScam(), each with how long it stays. A first-time visitor sees the claim after about two
+ * seconds, the question to the relative after five and the cut after eight and a half.
+ */
+const CUT: ReadonlyArray<readonly [index: number, stayMs: number]> = [
+  [0, 700],
+  [1, 1600],
+  [6, 2800],
+  [8, 3400],
+  [12, HOLD_MS],
+];
 
 function reducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -32,12 +45,12 @@ export function Replay() {
     let i = 0;
     let timer = 0;
     const show = () => {
-      const frame = frames[i];
-      if (!frame) return;
+      const step = CUT[i];
+      const frame = step ? frames[step[0]] : undefined;
+      if (!step || !frame) return;
       setView(frame.view);
       i += 1;
-      const next = frames[i];
-      timer = window.setTimeout(next ? show : () => setRound((r) => r + 1), next ? next.afterMs : HOLD_MS);
+      timer = window.setTimeout(i < CUT.length ? show : () => setRound((r) => r + 1), step[1]);
     };
     show();
     return () => window.clearTimeout(timer);

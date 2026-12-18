@@ -20,7 +20,7 @@ function memberState(m: MemberPublic, v: VerificationView | null): { tone: Tone;
   }
   if (m.simulated) return { tone: "idle", word: "simulated stand-in", live: false };
   if (!m.enrolled) return { tone: "idle", word: "no phone enrolled", live: false };
-  return m.online ? { tone: "safe", word: "phone online", live: false } : { tone: "idle", word: "phone offline", live: false };
+  return m.online ? { tone: "idle", word: "phone online", live: false } : { tone: "idle", word: "phone offline", live: false };
 }
 
 function Heard({ call, oma }: { call: CallView; oma: string }) {
@@ -68,7 +68,7 @@ function After({ call, oma }: { call: CallView; oma: string }) {
   return (
     <section className="stg-col stg-col--heard" aria-label="Incident report">
       <h2 className="stg-h">
-        Incident report <span className="stg-h__by">{r.generatedBy === "grok" ? "written by Grok after the call" : "from a template, no model"}</span>
+        Incident report <span className="stg-h__by">{r.generatedBy === "grok" ? "written by Grok after the call" : "fixed wording, not written by the AI"}</span>
       </h2>
       <p className="stg-report__head">{r.headline}</p>
       <ul className="stg-tactics">

@@ -180,14 +180,17 @@ export function Scene({ status, call, household, verification, now, className }:
           : "did not answer in time";
   const proof = v && call && (v.status === "confirmed" || v.status === "denied") ? proofParts(v, call).join(" ") : undefined;
 
-  // Orange belongs to the question and the phone it goes to. A caller on hold is only waiting.
-  const callerTone = mode === "hold" ? "on" : LAMP_TONE[status.callerLamp];
+  // Orange belongs to the question and the phone it goes to. Red belongs to the caller from the moment he asks
+  // for money, while Hilde screens and while he waits on hold: that is the picture of a shock call.
+  const wantsMoney = call !== null && (call.state === "screening" || call.state === "verifying") && call.claim?.asksForMoney === true;
+  const callerTone = wantsMoney ? "danger" : mode === "hold" ? "on" : LAMP_TONE[status.callerLamp];
   // When the line parts, the red belongs to the caller and to the relative's "no". Hilde did her job and the
   // protected phone is what stayed safe: it never rang.
   const parted = mode === "dropped" && call !== null && !call.message;
   const hildeTone = parted ? "on" : LAMP_TONE[status.lamp];
   const omaTone = parted ? "safe" : LAMP_TONE[status.omaLamp];
-  const callerId = call?.callerId ? `${call.callerId} · a number proves nothing` : undefined;
+  // two lines under the caller: the number shown, then what it is worth
+  const callerId = call?.callerId ? `${call.callerId}\na number proves nothing` : undefined;
 
   return (
     <div ref={box} className={cls("scn", narrow && "scn--tall", className)} data-mode={mode} data-ver={v ? v.status : "none"} role="img" aria-label={status.cordLabel}>

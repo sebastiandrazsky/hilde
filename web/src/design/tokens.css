@@ -241,6 +241,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* the page has its ground before the app mounts: no white flash on the dark pages (index.html sets the theme) */
+  background: var(--canvas);
 }
 
 html,

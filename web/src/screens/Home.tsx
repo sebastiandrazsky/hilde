@@ -33,7 +33,6 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
         <nav className="hom-nav" aria-label="More">
           {VIDEO_URL ? <a href={VIDEO_URL}>Video</a> : null}
           <a href="/evidence">Evidence</a>
-          <a href="/owner">Stage demo</a>
           <a href={REPO_URL}>Source</a>
         </nav>
       </header>
@@ -79,12 +78,12 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
           <h2>About 700 shock calls in Austria in 2025.</h2>
           <p>
             A stranger plays a grandchild in trouble, or a police officer speaking about one, and wants money the same day.
-            Registered damage that year: about EUR 10 million.
+            Registered damage that year: about 10 million euros.
           </p>
-          <a href={SOURCES_URL}>Interior Ministry magazine Öffentliche Sicherheit, 7-8/2026</a>
+          <a href={SOURCES_URL}>Interior Ministry magazine Öffentliche Sicherheit, 7‑8/2026</a>
         </div>
         <div className="hom-fact">
-          <h2>One way through, and the AI does not hold it.</h2>
+          <h2>Only a relative's phone opens the line.</h2>
           <p>
             A phone number proves nothing, and nothing a caller says changes the rule. Only a yes signed on an enrolled
             phone, for that one call, opens the line. The model that talks to the caller has no tool that connects anyone.
@@ -110,6 +109,9 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
 
       <footer className="hom-foot">
         <p>Built on 18 Dec 2026 at the Grok Build Hackathon Vienna. Hilde says she is an AI at the start of every call. No audio is stored.</p>
+        <p>
+          <a href="/owner">Presenter sign-in</a>
+        </p>
         {health ? (
           <p className="hl-num">
             Version {health.version} · {health.commit}

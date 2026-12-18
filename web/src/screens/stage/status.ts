@@ -211,7 +211,7 @@ export function stageStatus(view: StageView): StageStatus {
       omaLamp: "off",
       omaWord: "Phone silent",
       omaPulse: false,
-      cordLabel: `Patch cord at rest. Nobody is calling ${oma}.`,
+      cordLabel: `The line is quiet. Nobody is calling ${oma}.`,
     };
   }
 
@@ -229,7 +229,7 @@ export function stageStatus(view: StageView): StageStatus {
         callerWord: "On the line with Hilde",
         omaLamp: "off",
         omaWord: "Phone silent",
-        cordLabel: `Patch cord plugged into the caller's jack. The other end hangs loose. It does not reach ${oma}.`,
+        cordLabel: `The caller is on the line with Hilde. The line does not reach ${oma}.`,
       };
     case "verifying":
       return {
@@ -243,7 +243,7 @@ export function stageStatus(view: StageView): StageStatus {
         callerWord: "On hold",
         omaLamp: "off",
         omaWord: "Phone silent",
-        cordLabel: `Patch cord held in the hold jack while Hilde asks the family. It does not reach ${oma}.`,
+        cordLabel: `The caller is on hold while Hilde asks the family. The line does not reach ${oma}.`,
       };
     case "ringing_oma":
       return {
@@ -258,7 +258,7 @@ export function stageStatus(view: StageView): StageStatus {
         omaLamp: "green",
         omaWord: "Ringing",
         omaPulse: true,
-        cordLabel: `Patch cord plugged into ${oma}'s jack. A relative confirmed the caller.`,
+        cordLabel: `The line is open to ${oma}. A relative confirmed the caller.`,
       };
     case "connected":
       return {
@@ -272,7 +272,7 @@ export function stageStatus(view: StageView): StageStatus {
         callerWord: "Verified by family",
         omaLamp: "green",
         omaWord: "Talking",
-        cordLabel: `Patch cord plugged into ${oma}'s jack. The verified call is connected.`,
+        cordLabel: `The line is open to ${oma}. The verified call is connected.`,
       };
     case "ended":
       break;
@@ -291,7 +291,7 @@ export function stageStatus(view: StageView): StageStatus {
         lampWord: "Blocked",
         callerLamp: "red",
         callerWord: "Blocked",
-        cordLabel: `Patch cord pulled out and dropped. The call never reached ${oma}.`,
+        cordLabel: `The line is cut. The call never reached ${oma}.`,
       };
     case "unverified_no_answer":
       return {
@@ -302,7 +302,7 @@ export function stageStatus(view: StageView): StageStatus {
         lampWord: "Not verified",
         callerLamp: "red",
         callerWord: "Not connected",
-        cordLabel: `Patch cord pulled out and dropped. Nobody confirmed, so the call never reached ${oma}.`,
+        cordLabel: `The line is cut. Nobody confirmed, so the call never reached ${oma}.`,
       };
     case "ended_by_policy":
       return {
@@ -313,7 +313,7 @@ export function stageStatus(view: StageView): StageStatus {
         lampWord: "Call ended",
         callerLamp: "red",
         callerWord: "Not connected",
-        cordLabel: `Patch cord pulled out and dropped. Hilde ended the call.`,
+        cordLabel: `The line is cut. Hilde ended the call.`,
       };
     case "message_taken":
       return {
@@ -323,7 +323,7 @@ export function stageStatus(view: StageView): StageStatus {
         lamp: "paper",
         lampWord: "Message taken",
         callerWord: "Call ended",
-        cordLabel: `Patch cord back at rest. Hilde took a message for ${oma}.`,
+        cordLabel: `The line is quiet again. Hilde took a message for ${oma}.`,
       };
     case "completed":
       return {
@@ -333,7 +333,7 @@ export function stageStatus(view: StageView): StageStatus {
         lamp: "green",
         lampWord: "Verified call ended",
         callerWord: "Call ended",
-        cordLabel: `Patch cord back at rest. The verified call is over.`,
+        cordLabel: `The line is quiet again. The verified call is over.`,
       };
     case "error":
       return {
@@ -343,7 +343,7 @@ export function stageStatus(view: StageView): StageStatus {
         lamp: "red",
         lampWord: "Call broke off",
         callerWord: "Call ended",
-        cordLabel: `Patch cord dropped. The call broke off.`,
+        cordLabel: `The line broke off.`,
       };
     case "caller_hung_up":
     default:
@@ -354,7 +354,7 @@ export function stageStatus(view: StageView): StageStatus {
         lamp: "off",
         lampWord: call.outcome === "caller_hung_up" ? "Caller hung up" : "Call ended",
         callerWord: "Call ended",
-        cordLabel: `Patch cord back at rest. The call is over.`,
+        cordLabel: `The line is quiet again. The call is over.`,
       };
   }
 }
