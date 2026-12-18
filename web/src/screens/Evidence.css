@@ -130,14 +130,8 @@
   margin-block-start: var(--s-5);
 }
 
-/* what was done about a finding opens on request: the row itself stays one title and one status */
+/* a finding's title opens what was done about it: the row stays one title and one status */
 .ev-change summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
-  min-block-size: 44px;
-  font: var(--t-sub);
-  color: var(--ink-3);
   cursor: pointer;
   list-style: none;
 }
@@ -146,23 +140,26 @@
   display: none;
   content: none;
 }
-.ev-change summary::before {
+.ev-change summary::after {
   content: "";
-  flex: none;
-  inline-size: 0.38em;
-  block-size: 0.38em;
-  border-inline-end: 1.5px solid currentColor;
-  border-block-end: 1.5px solid currentColor;
-  transform: rotate(-45deg);
+  display: inline-block;
+  margin-inline-start: 0.6em;
+  inline-size: 0.36em;
+  block-size: 0.36em;
+  border-inline-end: 1.5px solid var(--ink-3);
+  border-block-end: 1.5px solid var(--ink-3);
+  transform: translateY(-0.2em) rotate(45deg);
 }
-.ev-change[open] summary::before {
-  transform: rotate(45deg);
-  translate: 0 -0.1em;
+.ev-change[open] summary::after {
+  transform: translateY(0.05em) rotate(-135deg);
 }
-@media (hover: hover) {
-  .ev-change summary:hover {
-    color: var(--ink);
-  }
+.ev-change summary:focus-visible {
+  outline: 2px solid var(--ink-faint);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.ev-change[open] summary {
+  margin-block-end: var(--s-2);
 }
 .ev-fix-change {
   margin-block-start: 0;
@@ -178,6 +175,8 @@
 
 .ev-files {
   margin-block-start: var(--s-12);
+  display: grid;
+  justify-items: start;
 }
 
 /* a link inside a sentence is as quiet as the sentence: underlined, never blue */

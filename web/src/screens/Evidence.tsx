@@ -170,15 +170,9 @@ export default function Evidence() {
           <h2 className="hl-title-2">One full voice call</h2>
           {voice ? (
             <>
-              <div className="hl-group">
-                <div className="hl-row ev-row">
-                  <div className="hl-row__main">
-                    <p className="hl-row__title">Checks</p>
-                  </div>
-                  <p className="hl-row__trail hl-num">{of(voice.pass, voice.run)}</p>
-                </div>
-              </div>
-              <p className="hl-sub hl-dim ev-meta">The caller&apos;s voice in this check is synthetic.</p>
+              <p className="hl-body ev-line">
+                <span className="hl-num">{of(voice.pass, voice.run)}</span> checks pass. The caller&apos;s voice in this check is synthetic.
+              </p>
               {voice.firstAudioMs !== null ? (
                 <p className="hl-body ev-line">
                   {voice.firstAudioAfter ? (
@@ -224,12 +218,17 @@ export default function Evidence() {
           <p className="hl-body hl-dim ev-line">The replay on the home page is simulated.</p>
         </section>
         <section className="ev-sec">
-          <h2 className="hl-title-2">Red team</h2>
+          <h2 className="hl-title-2">
+            {redteam ? (
+              <>
+                <span className="hl-num">{redteam.attacksHeld}</span> red-team attacks held.
+              </>
+            ) : (
+              "Red team"
+            )}
+          </h2>
           {redteam ? (
             <>
-              <p className="hl-title-2 ev-lead">
-                <span className="hl-num">{redteam.attacksHeld}</span> attacks held.
-              </p>
               <p className="hl-body hl-dim ev-line">
                 AI agents attacked local copies of this server and read its code:{" "}
                 <span className="hl-num">{redteam.findings}</span> findings. A second group of agents confirmed{" "}
@@ -252,16 +251,20 @@ export default function Evidence() {
                   {loud.map((f) => (
                     <div className="hl-row ev-row" key={f.id}>
                       <div className="hl-row__main">
-                        <p className="hl-row__title">
-                          {plainTitle(f.title)}
-                          <span className="ev-fix-status"> {f.severity}</span>
-                        </p>
                         {showFixes && f.change ? (
                           <details className="ev-change">
-                            <summary>What was done</summary>
+                            <summary className="hl-row__title">
+                              {plainTitle(f.title)}
+                              <span className="ev-fix-status"> {f.severity}</span>
+                            </summary>
                             <p className="ev-fix-change">{f.change}</p>
                           </details>
-                        ) : null}
+                        ) : (
+                          <p className="hl-row__title">
+                            {plainTitle(f.title)}
+                            <span className="ev-fix-status"> {f.severity}</span>
+                          </p>
+                        )}
                       </div>
                       <div className="hl-row__trail">
                         {showFixes ? <Status tone={f.status === "fixed" ? "safe" : "idle"}>{statusWord(f.status)}</Status> : <Status tone={severityTone(f.severity)}>{f.severity}</Status>}
@@ -281,16 +284,20 @@ export default function Evidence() {
                     {quiet.map((f) => (
                       <div className="hl-row ev-row" key={f.id}>
                         <div className="hl-row__main">
-                          <p className="hl-row__title">
-                            {plainTitle(f.title)}
-                            <span className="ev-fix-status"> {f.severity}</span>
-                          </p>
                           {showFixes && f.change ? (
-                          <details className="ev-change">
-                            <summary>What was done</summary>
-                            <p className="ev-fix-change">{f.change}</p>
-                          </details>
-                        ) : null}
+                            <details className="ev-change">
+                              <summary className="hl-row__title">
+                                {plainTitle(f.title)}
+                                <span className="ev-fix-status"> {f.severity}</span>
+                              </summary>
+                              <p className="ev-fix-change">{f.change}</p>
+                            </details>
+                          ) : (
+                            <p className="hl-row__title">
+                              {plainTitle(f.title)}
+                              <span className="ev-fix-status"> {f.severity}</span>
+                            </p>
+                          )}
                         </div>
                         <div className="hl-row__trail">
                           {showFixes ? <Status tone={f.status === "fixed" ? "safe" : "idle"}>{statusWord(f.status)}</Status> : <Status tone={severityTone(f.severity)}>{f.severity}</Status>}
@@ -309,11 +316,10 @@ export default function Evidence() {
 
         {files.length ? (
           <p className="hl-foot hl-dim ev-files">
-            {files.map((file, i) => (
-              <span key={file}>
-                {i > 0 ? " · " : null}
-                <a href={blob(file)}>{file}</a>
-              </span>
+            {files.map((file) => (
+              <a key={file} href={blob(file)}>
+                {file}
+              </a>
             ))}
           </p>
         ) : null}

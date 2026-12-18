@@ -132,6 +132,11 @@ export function phoneRang(call: CallView): boolean {
   );
 }
 
+function sameFirstName(a: string | undefined, b: string): boolean {
+  const x = a?.trim().toLowerCase();
+  return !!x && (x === b.toLowerCase() || x.split(/\s+/)[0] === b.toLowerCase().split(/\s+/)[0]);
+}
+
 /** The caller says he IS the relative (and not that the relative is in trouble somewhere). */
 export function claimsToBe(call: CallView, v: VerificationView): boolean {
   const claim = call.claim ?? v.claim;
@@ -154,6 +159,8 @@ export function statusSentence(view: StageView): string {
   const who = v?.memberName ?? "A relative";
   const own = p ? `${p.his} own phone` : "their own phone";
   const isCaller = v ? claimsToBe(call, v) : false;
+  // "not true" answers "your relative is in trouble". Every other question shows the buttons It Is Me and Not Me.
+  const aboutThem = v ? !isCaller && sameFirstName((call.claim ?? v.claim).personInTrouble, v.memberName) : false;
   const neverRang = `${omaShort}'s phone never rang.`;
 
   switch (call.state) {
@@ -173,7 +180,7 @@ export function statusSentence(view: StageView): string {
 
   switch (call.outcome) {
     case "blocked_by_family":
-      return `${who} says: ${isCaller || !v ? "not me" : "not true"}. Call ended. ${neverRang}`;
+      return `${who} says: ${aboutThem ? "not true" : "not me"}. Call ended. ${neverRang}`;
     case "unverified_no_answer":
       return "Nobody confirmed. Call ended. Silence is never a yes.";
     case "message_taken":

@@ -17,6 +17,8 @@ import "./stage/stage.css";
 function stepTone(s: TimelineStep): Tone {
   if (s.kind === "verify_request" || s.kind === "verify_delivered") return "ask";
   if (s.kind === "verify_decision" || s.kind === "verify_rejected") return s.tone === "good" ? "safe" : s.tone === "neutral" ? "idle" : "danger";
+  // ending a call nobody confirmed is the outcome the product exists for: green, like the phone that stayed silent
+  if (s.kind === "block") return "safe";
   return s.tone === "good" ? "safe" : s.tone === "bad" ? "danger" : "idle";
 }
 
@@ -142,7 +144,7 @@ function Steps({ call, household, max }: { call: CallView; household: HouseholdP
   return (
     <section className="stg-col stg-col--steps" aria-label="What Hilde did">
       <h2 className="stg-h">
-        What Hilde did <span className="stg-h__by">{call.timeline.length} steps</span>
+        What Hilde did
       </h2>
       <ol className="stg-steps">
         {steps.map(({ step: s, title }, i) => (

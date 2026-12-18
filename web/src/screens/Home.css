@@ -29,7 +29,13 @@
   padding-inline: var(--s-2);
 }
 .hom-nav a,
+.hom-fact {
+  display: flex;
+  flex-direction: column;
+}
 .hom-fact a {
+  margin-block-start: auto;
+  align-self: start;
   /* 44 px tall to the finger, however small the text */
   display: inline-flex;
   align-items: center;

@@ -74,6 +74,13 @@
 .sbx-board {
   min-inline-size: 0;
 }
+/* the page's own bar carries the name once: a drawn phone does not repeat it */
+.sbx-screen[data-theme="light"] .hl-bar > .hl-wordmark {
+  display: none;
+}
+.sbx-screen[data-theme="light"] .hl-bar:has(> .hl-wordmark:only-child) {
+  display: none;
+}
 /* once a call is on the board, the board explains itself and its steps need the room */
 .sbx-side:has(.stg-steps) .sbx-intro__text {
   display: none;
@@ -385,7 +392,7 @@
     --sbx-side: clamp(280px, 25cqi - 40px, 320px);
     --sbx-device-w: clamp(296px, (100cqi - 2 * var(--sbx-pad) - var(--sbx-col) - 2 * var(--sbx-gap) - var(--sbx-side)) / 3, 340px);
     /* bar, caption and margins come to 128 px: the phones take the rest of the height, in a phone's proportion */
-    --sbx-device-h: clamp(640px, min(100cqb - 128px, 2.1 * var(--sbx-device-w)), 720px);
+    --sbx-device-h: clamp(592px, min(100cqb - 128px, 2.1 * var(--sbx-device-w)), 720px);
     --sbx-max: calc(480px + var(--sbx-col) + 3 * var(--sbx-device-w) + 2 * var(--sbx-gap));
     /* spare height goes two parts above the picture and three below */
     display: grid;
