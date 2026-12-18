@@ -161,6 +161,7 @@ function controllerEnv(h: Household) {
       if (ws) setTimeout(() => ws.close(1000, "call ended"), 1500);
     },
     makeBrain: (call: Call, host: BrainHost) => makeBrain(h, call, host),
+    xaiKey: XAI_KEY || undefined,
     onEnded: (call: Call) => {
       if (call.brain === "grok-voice") voiceSessions = Math.max(0, voiceSessions - 1);
       // the controller is kept for five minutes so late messages get a clean answer, then dropped

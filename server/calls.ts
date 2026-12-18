@@ -7,7 +7,7 @@ import type { BrainHost, BrainSession } from "./agent/brain";
 import { type LineKey, line } from "./agent/prompt";
 import type { NextAction, ReportCallerArgs, TakeMessageArgs } from "./agent/tools";
 import { SIGNAL_LABEL, findNamedMember, nextAction, tripwire } from "./policy";
-import { buildReport, shouldAlert } from "./report";
+import { buildReport, grokReport, shouldAlert } from "./report";
 import type { AcceptedApproval, Call, Household, Member, Store, Verification } from "./state";
 
 const MAX_CALL_MS = 5 * 60 * 1000;
@@ -21,6 +21,8 @@ export interface ControllerEnv {
   /** close the caller's socket once the last audio has played */
   releaseCaller(callId: string): void;
   makeBrain(call: Call, host: BrainHost): BrainSession;
+  /** xAI key, when configured: the incident report is then rewritten by Grok after the call */
+  xaiKey?: string;
   onEnded(call: Call): void;
 }
 
@@ -439,6 +441,22 @@ export class CallController {
       store.step(call, "alert", "hilde", enrolled.length ? `Family alerted: ${enrolled.join(", ")}` : "Family alert stored (no phone enrolled yet)", "good", "Logged and family alerted. Nothing was reported to the police by Hilde.");
     }
     this.env.onEnded(call);
+    void this.rewriteReport();
+  }
+
+  /** After the call: Grok rewrites the report from the call record. The template stays if it cannot. */
+  private async rewriteReport() {
+    const { call, store, household } = this;
+    const key = this.env.xaiKey;
+    if (!key || call.brain === "scripted" || !call.report || !shouldAlert(call)) return;
+    const base = call.report;
+    const better = await grokReport(key, household, call, base).catch(() => null);
+    if (!better || !store.calls.has(call.id) || call.report !== base) return;
+    call.report = better;
+    const i = household.alerts.indexOf(base);
+    if (i >= 0) household.alerts[i] = better;
+    store.step(call, "report", "hilde", "Hilde wrote the incident report for the family", "good", "Written by Grok from the call record. Every quoted line was checked against what the caller said.");
+    this.changed();
   }
 
   endByPolicy(reason: string) {
