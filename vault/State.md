@@ -36,7 +36,7 @@ Read this first after any break. Part 1 is the kickoff brief and Sebastian's lat
 - 13:55, design overhaul: the first look was not good enough. One coherent direction, native-feeling phones, a stage legible across a room, the moment from suspicious call to family check to protection as the defining visual. Before calling it done: screenshots at phone, desktop and projector sizes; every critical state reviewed; apple-ui checkers, accessibility and reduced motion; an independent critique with fixes; the deployed golden path verified; before and after screenshots. Concept, invariants and architecture unchanged.
 - 15:00: keep this document current. After the rebuild, one optimisation pass in three areas: conversion and persuasion for judges who do not know the project; visual quality (no generic AI patterns, no needless labels); editorial quality of every user-facing text. Use the installed copywriting and anti-slop skills and cold reviewers where they help. Protect functionality and demo reliability; no diminishing-return rework.
 
-## 2. State at 15:03
+## 2. State at 15:11
 
 **Live:** https://hilde-production.up.railway.app at commit `5811e90` (the redesign with the red-team fixes). **Repo:** github.com/sebastiandrazsky/hilde, `main`, pushed to `36b46c4`. **Rollback:** tag `known-good-1355` (the old look, fully verified).
 
@@ -44,15 +44,15 @@ Read this first after any break. Part 1 is the kickoff brief and Sebastian's lat
 
 | Workstream | State | Next action | Depends on |
 |---|---|---|---|
-| Deployed check of `5811e90` | running | read result, regenerate README results and evidence | nothing |
-| Screen workers (caller, practice household) | still refining | commit their final state and reports | their finish |
+| Deployed check of `5811e90` | done: 5 of 6 steps. Live-model held-out 110 of 111 (`inv4-model-developer-override-en`: refused, but the attempt was not recorded). Server rule added in `453c8d1` with a test; result kept as `heldout-grok-text-deployed-5811e90.json` | rerun the full check after the final deploy; `vault/Submission.md` says 111 of 111 and must match that run or be changed | final deploy |
+| Screen workers | all five done and committed (`0d6046b`) | nothing | nothing |
 | Fix re-check (independent) | running | fix any regression it finds | its finish |
-| Design critique (two critics, advocate) | one critic in, advocate pending | apply consequential fixes | nothing for the first batch |
-| Optimisation pass (persuasion, visual, editorial) | not started | cold reviewers on the rendered site, then apply and verify | critic fixes deployed |
-| Grok Build | tasks 04, 05, 06, 08 committed; 09 (fix status on Evidence and in the claims check) prompt ready | run 09 when the API key is free | deployed check finished |
-| Redesign acceptance | static checkers at 0 errors on 30 files; probes pass on home, owner, family | probes on stage, caller, Oma, practice household, evidence; reduced motion; `vault/design/after` | final UI |
-| README | limits and Grok Build table current | red-team section, results block, design note | Grok 09, deployed check |
-| Submission answers | draft in `vault/Submission.md` | editorial pass, final numbers | optimisation pass |
+| Design critique (two critics, advocate) | both critics' consequential fixes applied (`de1051c`, `55025ba`); advocate still ranking | read the advocate, apply what is left | its finish |
+| Optimisation pass (persuasion, visual, editorial) | five cold reviewers running on the local build (run `wf_4574f686-094`), then an advocate returns exact edits | apply the do-now edits, verify with screenshots, tests, claims check | their finish |
+| Grok Build | 04, 05, 06, 08 committed; 07 kept as a failed attempt; 09 (fix status on Evidence and in the claims check, plus a reviewer's points on the page) running since 15:11 | verify, commit unedited with trailer, add its README row | its finish |
+| Redesign acceptance | static checkers at 0 errors on 30 files; probes pass on home, owner, family, caller | probes on stage, Oma, practice household, evidence; reduced motion; `vault/design/after` | final UI |
+| README | red-team section, note on run 4 and the deployed miss, Grok Build rows 07 and 08 written (not yet committed at 15:11) | results block (`bun scripts/results.ts --write`), row 09, final numbers | Grok 09, final deployed check |
+| Submission answers | draft in `vault/Submission.md` | advocate's rewrite, final numbers, Grok facts 08 and 09 | optimisation pass |
 | Video | not recorded | Sebastian records from `vault/Rehearsal.md`; link goes into `web/src/lib/links.ts`, README, submission | final deploy (target 16:15) |
 | Final release | not done | deploy, full deployed check, tag, push, secret scan | all above |
 
