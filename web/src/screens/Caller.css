@@ -18,7 +18,7 @@
   /* the visible height of a rail (segmented control, small field); the target around it stays 44 px */
   --cl-rail-inset: 4px;
 }
-/* never squeezed below its content: the parts that may scroll (captions, chat) say so themselves */
+/* never squeezed below its content: the one part that scrolls by itself, the conversation, says so */
 .cl .cl-body {
   min-block-size: auto;
 }
@@ -210,7 +210,7 @@
   min-block-size: 1.3125rem;
 }
 .cl-status {
-  display: inline-flex;
+  display: flex;
 }
 .cl-status svg {
   flex: none;
@@ -234,9 +234,9 @@
   stroke-dasharray: 42cqi 16cqi 100cqi;
 }
 
-/* captions: what the caller hears, large enough for a loud room at arm's length */
-/* They take their share of the screen, and more when the words need it: the line gives way first, and a
-   phone that is too short for all of it scrolls. Nothing is cut off. */
+/* Captions: what the caller hears, large enough for a loud room at arm's length. They take their share of
+   the screen, and more when the words need it: the line gives way first, and a phone that is too short
+   for all of it scrolls. Nothing is cut off. */
 .cl-captions {
   flex: 1.2 1 0;
   min-block-size: auto;

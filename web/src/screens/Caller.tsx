@@ -341,7 +341,8 @@ export default function Caller(props: CallerScreenProps) {
         <div className="cl-line" data-cut={result.cut ? "true" : undefined}>
           <VoiceLine level={0} mode={result.cut ? "cut" : "idle"} height={96} />
         </div>
-        <div className="cl-captions" />
+        {/* the room the captions had: the line ends where it was during the call */}
+        <div className="cl-captions" aria-hidden="true" />
         <div className="hl-actions cl-actions">
           <button type="button" className="btn hl-btn hl-btn--primary hl-btn--block" onClick={() => actions.reset()}>
             {ACTION.done}
@@ -444,7 +445,8 @@ export default function Caller(props: CallerScreenProps) {
             >
               <ArrowUp size={22} strokeWidth={2.5} aria-hidden="true" />
             </button>
-            <span id={`${draftId}-why`} className="hl-sr">
+            {/* read as the button's description while there is nothing to send, not as text of its own */}
+            <span id={`${draftId}-why`} hidden>
               {CHAT.emptyReason}
             </span>
           </form>
@@ -460,9 +462,7 @@ export default function Caller(props: CallerScreenProps) {
           <header className="cl-who">
             <h1 className="hl-display">{HILDE}</h1>
             <p className="cl-who__role hl-dim">{ROLE}</p>
-            <p className="cl-who__status">
-              <CallStatus words={words} />
-            </p>
+            <CallStatus words={words} className="cl-who__status" />
           </header>
 
           <div className="cl-line">

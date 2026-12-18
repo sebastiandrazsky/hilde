@@ -124,7 +124,7 @@ export default function Sandbox({ household, links, stage, caller, family, oma, 
       .map((m) => ({
         key: `family-${m.id}`,
         title: `${m.name}, the real ${m.relation}`,
-      what: `the enrollment page for ${m.name}`,
+        what: `the enrollment page for ${m.name}`,
         note: `Enrolls that phone as ${m.name}. Only an enrolled phone can confirm a call.`,
         url: links.familyUrl[m.id] ?? "",
       })),

@@ -1,6 +1,6 @@
 /**
  * Pieces of the caller's phone that are not in the design system yet: the segmented control, the round
- * call controls, the status line with its announcement, and a held state for words that would flicker.
+ * call controls, the status line of a call, and a held state for words that would flicker.
  * Presentational, no call logic. Styles: ../Caller.css (prefix cl-).
  */
 import { WifiOff } from "lucide-react";
@@ -82,8 +82,9 @@ export function Segmented<T extends string>(props: {
 }
 
 /**
- * A round call control with its word under it, as on the phone's own call screen. The disc is the button;
- * the word is its label, so a tap on the word works too.
+ * A round call control with its word under it, as on the phone's own call screen. The disc is the button.
+ * The word under it is for the eye and the finger (a tap on it works too); a screen reader gets the name
+ * from the button and does not hear the word a second time.
  */
 export function Control(props: {
   icon: ReactNode;
@@ -101,6 +102,7 @@ export function Control(props: {
 }) {
   const id = useId();
   const hintId = `${id}-hint`;
+  const name = props.name ?? props.label;
   return (
     <div className="cl-ctl">
       <button
@@ -108,18 +110,19 @@ export function Control(props: {
         type="button"
         className={`btn cl-ctl__btn${props.end ? " cl-ctl__btn--end" : ""}`}
         aria-pressed={props.pressed}
-        aria-label={props.name}
+        aria-label={name}
         aria-describedby={props.hint ? hintId : undefined}
-        title={props.hint ?? props.name ?? props.label}
+        title={props.hint ?? name}
         onClick={props.onClick}
       >
         {props.icon}
       </button>
-      <label className="cl-ctl__label" htmlFor={id}>
+      <label className="cl-ctl__label" htmlFor={id} aria-hidden="true">
         {props.label}
       </label>
+      {/* read as the button's description only, not as text of its own */}
       {props.hint ? (
-        <span id={hintId} className="hl-sr">
+        <span id={hintId} hidden>
           {props.hint}
         </span>
       ) : null}
@@ -134,10 +137,10 @@ export function Control(props: {
  * talk over the call, so this picture is hidden from assistive technology; the screen's one quiet live region
  * says the sentence that matters instead (StatusWords.spoken): the phase of the call, or a lost connection.
  */
-export function CallStatus({ words }: { words: StatusWords | null }) {
+export function CallStatus({ words, className }: { words: StatusWords | null; className?: string }) {
   if (!words) return null;
   return (
-    <span className="cl-status" aria-hidden="true">
+    <p className={className ? `cl-status ${className}` : "cl-status"} aria-hidden="true">
       {words.problem ? (
         <span className="hl-status">
           <WifiOff size={16} strokeWidth={2} />
@@ -148,6 +151,6 @@ export function CallStatus({ words }: { words: StatusWords | null }) {
           {words.text}
         </Status>
       )}
-    </span>
+    </p>
   );
 }

@@ -47,7 +47,7 @@
 }
 .sbx-bar__action {
   flex: none;
-  min-block-size: 2.75rem;
+  min-block-size: 44px;
   padding-inline: var(--s-3);
   /* the label, not the pill, ends on the edge the phones end on */
   margin-inline-end: calc(-1 * var(--s-3));
@@ -231,7 +231,7 @@
   }
   .sbx[data-pane="stage"] .sbx-bar {
     justify-content: flex-start;
-    min-block-size: 2.75rem;
+    min-block-size: 44px;
     padding-block: max(var(--s-3), env(safe-area-inset-top, 0px)) 0;
   }
   .sbx[data-pane="stage"] .sbx-bar__home {
@@ -271,6 +271,7 @@
   .sbx-phone .hl-device__screen {
     border-radius: 0;
     padding-block: 0 var(--sbx-dock);
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   }
   /* a phone screen runs under the tab bar and keeps its last line clear of it */
   .sbx-phone .hl-device__screen:has(.hl-phone) {
@@ -496,7 +497,7 @@
 }
 .sbx-sheet__done {
   flex: none;
-  min-block-size: 2.75rem;
+  min-block-size: 44px;
   padding-inline: var(--s-3);
 }
 .sbx-sheet__body {
