@@ -1,0 +1,110 @@
+/* Evidence. Dark, one column, numbers from the generated file. */
+
+.ev {
+  min-block-size: 100dvh;
+  background: var(--canvas);
+  color: var(--ink);
+  padding-inline: max(var(--edge-pad), env(safe-area-inset-left)) max(var(--edge-pad), env(safe-area-inset-right));
+  padding-block-end: max(var(--s-16), env(safe-area-inset-bottom));
+}
+
+.ev-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  block-size: 3.5rem;
+  max-inline-size: var(--col-form);
+  margin-inline: auto;
+}
+
+.ev-nav {
+  display: flex;
+  gap: var(--s-5);
+  font: var(--t-sub);
+}
+
+.ev-nav a {
+  color: var(--ink-2);
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+@media (hover: hover) {
+  .ev-nav a:hover {
+    color: var(--ink);
+  }
+}
+
+.ev-col {
+  max-inline-size: var(--col-form);
+  margin-inline: auto;
+  padding-block-start: var(--s-8);
+}
+
+.ev-lead {
+  margin-block-start: var(--s-3);
+}
+
+.ev-sec {
+  margin-block-start: var(--s-12);
+}
+
+.ev-sec .hl-title-2 {
+  margin-block-end: var(--s-4);
+}
+
+.ev-meta {
+  margin-block-start: var(--s-3);
+}
+
+.ev-line {
+  margin-block-start: var(--s-3);
+}
+
+.ev-row {
+  align-items: flex-start;
+}
+
+.ev-row .hl-row__title {
+  overflow-wrap: anywhere;
+}
+
+.ev-row .hl-row__trail {
+  white-space: nowrap;
+}
+
+.ev-fail {
+  margin: var(--s-3) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--danger-text);
+}
+
+.ev-more {
+  margin-block-start: var(--s-4);
+}
+
+.ev-more summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  font: var(--t-sub);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.ev-more .hl-group {
+  margin-block-start: var(--s-3);
+}
+
+.ev-files {
+  margin-block-start: var(--s-12);
+}
+
+.ev-files a {
+  color: var(--ink-3);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-faint);
+  text-underline-offset: 0.2em;
+}
