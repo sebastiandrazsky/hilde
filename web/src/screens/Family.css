@@ -1,552 +1,334 @@
-/* Family phone. Class prefix: fm-  Sizes follow the phone shell (cqi), not the window. */
-
 /*
- * Every rule is scoped under .fm-shell. That lifts it above the shared rules of phone/phone.css
- * (.ph-btn, .ph-input, .ph-lamp ...) whatever order the bundler loads the two style sheets in.
+ * The relative's phone. This file only arranges: colour, type, shape and motion come from
+ * design/tokens.css and design/ui.css. Prefix fm-. Layout follows the width of the phone screen
+ * (.hl-phone is the query container), never the device.
  */
 
-.fm-shell .fm-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
+/* The column keeps its own height: on a tall screen it fills it and the actions reach the thumb,
+   in a small frame it is as tall as its content and the frame scrolls with its padding intact. */
+.fm > .hl-phone__body {
+  flex: 1 0 auto;
+}
+
+.fm-main {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-5) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+  gap: var(--s-8);
+  min-inline-size: 0;
+  padding-block-start: var(--s-5);
 }
 
-.fm-shell .fm-title {
-  font-family: var(--font-display);
-  font-size: 31px;
-  font-size: clamp(27px, 8.2cqi, 38px);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.08;
-  text-wrap: balance;
-}
-
-.fm-shell .fm-title--duty {
-  font-size: 40px;
-  font-size: clamp(34px, 10.6cqi, 50px);
-  line-height: 1.04;
-}
-
-.fm-shell .fm-lead {
-  font-size: 18px;
-  line-height: 1.4;
+.fm-main p,
+.fm .hl-row__note {
   text-wrap: pretty;
 }
-
-.fm-shell .fm-lead--row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.fm-shell .fm-problem {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1.5px solid var(--red-ink);
-  border-left-width: 6px;
-  border-radius: var(--radius-s);
-  background: color-mix(in srgb, var(--lamp-red) 12%, var(--paper-raised));
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 1.35;
-}
-
-.fm-shell .fm-problem svg {
-  flex: none;
-  margin-top: 1px;
-  color: var(--red-ink);
-}
-
-/* ---- enroll ---- */
-
-.fm-shell .fm-invite {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.fm-shell .fm-invite__input {
-  font-family: var(--font-mono);
-  font-size: 17px;
-}
-
-.fm-shell .fm-progress {
-  display: grid;
-  gap: var(--space-4);
-  padding: 0;
-  list-style: none;
-}
-
-.fm-shell .fm-progress li {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-left: 4px solid var(--brass);
-  background: var(--paper-raised);
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.3;
-}
-
-.fm-shell .fm-progress small {
-  display: block;
-  margin-top: 2px;
-  color: var(--ink-soft);
-  font-size: 15px;
-  font-weight: 400;
-}
-
-/* ---- on duty ---- */
-
-.fm-shell .fm-duty {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.fm-shell .fm-duty__small {
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 500;
-  line-height: 1.2;
-}
-
-.fm-shell .fm-duty__call {
-  display: grid;
-  gap: 6px;
-  margin-top: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-left: 4px solid var(--lamp-amber);
-  background: var(--paper-raised);
-  font-size: 16px;
-  line-height: 1.35;
-}
-
-.fm-shell .fm-armed {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-left: 4px solid var(--lamp-green);
-  background: var(--paper-raised);
-  font-size: 16px;
-  line-height: 1.35;
-}
-
-.fm-shell .fm-armed svg {
-  flex: none;
-  color: var(--green-ink);
-}
-
-.fm-shell .fm-arm {
-  display: grid;
-  gap: var(--space-3);
-}
-
-/* ---- what this phone answered ---- */
-
-.fm-shell .fm-result {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-m);
-  background: var(--paper-raised);
-  box-shadow: 0 4px 0 var(--ink);
-}
-
-.fm-shell .fm-result--blocked {
-  border-top: 8px solid var(--red-ink);
-}
-
-.fm-shell .fm-result--through {
-  border-top: 8px solid var(--green-ink);
-}
-
-.fm-shell .fm-result--problem {
-  border-top: 8px solid var(--red-ink);
-}
-
-.fm-shell .fm-result .fm-title {
-  font-size: 38px;
-  font-size: clamp(32px, 10cqi, 46px);
-}
-
-.fm-shell .fm-result__proof {
-  padding-top: var(--space-3);
-  border-top: 1px dashed var(--brass-deep);
-  color: var(--ink-soft);
-}
-
-/* ---- past alerts ---- */
-
-.fm-shell .fm-alerts {
-  display: grid;
-  gap: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--paper-line);
-}
-
-.fm-shell .fm-alerts__list {
-  display: grid;
-  gap: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.fm-shell .fm-alert {
-  border-bottom: 1px solid var(--paper-line);
-}
-
-.fm-shell .fm-alert__head {
-  display: grid;
-  gap: 6px;
-  width: 100%;
-  min-height: 72px;
-  padding: var(--space-3) 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.fm-shell .fm-alert__meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-left: 4px;
-  color: var(--ink-soft);
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-
-.fm-shell .fm-alert__headline {
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 500;
-  line-height: 1.2;
-}
-
-.fm-shell .fm-alert__more {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.fm-shell .fm-report {
-  display: grid;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  padding: var(--space-4);
-  border-left: 4px solid var(--brass);
-  background: var(--paper-raised);
-  font-size: 16px;
-  line-height: 1.4;
-}
-
-.fm-shell .fm-report h3 {
-  margin-top: var(--space-2);
-}
-
-.fm-shell .fm-report__asked {
-  font-weight: 500;
-}
-
-.fm-shell .fm-report__tactics {
-  display: grid;
-  gap: var(--space-2);
-  padding: 0;
-  list-style: none;
-}
-
-.fm-shell .fm-report__tactics li {
-  display: grid;
-  gap: 1px;
-}
-
-.fm-shell .fm-report__tactics span {
-  color: var(--ink-soft);
-  font-style: italic;
-}
-
-.fm-shell .fm-report__actions {
-  display: grid;
-  gap: 6px;
-  padding-left: 1.3em;
-}
-
-.fm-shell .fm-report__draft {
-  padding: var(--space-3);
-  border: 1px dashed var(--brass-deep);
-  border-radius: var(--radius-s);
-  background: var(--paper);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 1.5;
-  white-space: pre-wrap;
+/* a long name or a long word never pushes the screen wider than the phone, at any text size */
+.fm .hl-display,
+.fm .hl-title,
+.fm .hl-title-2 {
   overflow-wrap: anywhere;
 }
-
-.fm-shell .fm-report__foot {
-  color: var(--ink-soft);
-  font-size: 12px;
+/* words that belong together (a short name, an amount): one piece while it fits, see family/Kept.tsx */
+.fm-kept {
+  display: inline-block;
 }
 
-/* ---- HILDE IS ASKING YOU: the whole screen turns amber ---- */
-
-.ph-shell.fm-shell.fm-shell--asking {
-  background: var(--lamp-amber);
+/* A status line may wrap here. The dot then stays on the first line. */
+.fm .hl-status {
+  align-items: flex-start;
 }
-
-/* the question gets focus when it appears, for screen readers; it is not a control, so no ring */
-.ph-shell.fm-shell .fm-ask__title:focus,
-.ph-shell.fm-shell .fm-ask__title:focus-visible {
-  outline: none;
+.fm .hl-status__dot {
+  margin-block-start: calc(0.7em - var(--s-1));
 }
-
-.fm-shell.fm-shell--asking .ph-banner {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.fm-shell .fm-ask {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) var(--space-4)
-    calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
-}
-
-/* On a short screen the question scrolls. The two answers below it never leave the screen. */
-.fm-shell .fm-ask__head {
-  flex: 0 1 auto;
-  min-height: 120px;
-  overflow-y: auto;
-  scrollbar-width: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  /* room for the lamp's ring, which a scrolling box would cut off */
-  margin: -6px -6px 0;
-  padding: 6px 6px 0;
-}
-
-.fm-shell .fm-ask__top {
-  flex: none;
-  display: flex;
+.fm .hl-bar .hl-status {
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-left: 4px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+}
+.fm .hl-bar .hl-status__dot {
+  margin-block-start: 0;
 }
 
-.fm-shell .fm-ask__top .ph-lamp {
+/* two status lines in the bar (the question, and the label of a simulated relative) may take two rows on a small phone */
+.fm .hl-bar {
+  flex-wrap: wrap;
+  row-gap: var(--s-1);
+}
+
+/* ---------- asked ---------- */
+
+/* the one moment where the status is the title of the screen: it takes the label tone */
+.fm-ask__status {
+  font: var(--t-headline);
   color: var(--ink);
 }
 
-.fm-shell .fm-ask__top .ph-lamp__bulb {
-  background: var(--ink);
-  box-shadow:
-    0 0 0 2px var(--lamp-amber),
-    0 0 0 4px var(--ink);
+.fm-ask__claim {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
 }
 
-.fm-shell .fm-ask__claim {
+/* the question takes focus when it appears, for screen readers; it is not a control, so it shows no ring */
+.fm-ask__question:focus {
+  outline: none;
+}
+
+/* the gap of the column already separates the answers from the question */
+.fm-ask__decide {
+  padding-block-start: 0;
+}
+.fm-ask__time {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  margin-block-end: var(--s-4);
+}
+.fm-ask__ring {
   flex: none;
   display: grid;
-  gap: var(--space-3);
+  inline-size: 96px;
+  block-size: 96px;
+}
+.fm-ask__rule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-1);
+  min-inline-size: 0;
+}
+.fm-ask__rule p {
+  text-wrap: balance;
+}
+/* a small phone, or a phone drawn inside the practice household: the question and the ring step down one size,
+   so the two answers stay on the first screen */
+@container (max-width: 21.5rem) {
+  .fm-ask__question.hl-display {
+    font: var(--t-title);
+    letter-spacing: var(--track-title);
+  }
+  .fm-ask__ring {
+    inline-size: 80px;
+    block-size: 80px;
+  }
 }
 
-.fm-shell .fm-ask__title {
+/* the hue of "yes" lives on the glyph; the label stays in the ink colour */
+.fm-answer__yes {
+  color: var(--safe);
+}
+
+/* a button that is at work keeps its full tone (its spinner and label say so); only the other answer steps back */
+.fm .btn[aria-busy="true"] {
+  opacity: 1;
+}
+/* an answer that cannot be given right now looks the same whichever of the two it is: the plain fill, a faint label */
+.fm .fm-answer[aria-disabled="true"]:not([aria-busy="true"]) {
+  background-color: var(--fill);
+  color: var(--ink-3);
+  opacity: 1;
+}
+.fm-answer[aria-disabled="true"] .fm-answer__yes {
+  color: inherit;
+}
+
+.fm-ask__ringing {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.3em;
-  font-family: var(--font-display);
-  font-size: 30px;
-  font-size: clamp(26px, 8cqi, 34px);
-  font-weight: 500;
-  line-height: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--s-3);
+  padding-inline-start: var(--s-1);
 }
 
-.fm-shell .fm-ask__title strong {
-  font-size: 71px;
-  font-size: clamp(58px, 19cqi, 84px);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 0.9;
-}
+/* ---------- a note next to the thing it is about: an icon carries the hue, the words stay ink ---------- */
 
-.fm-shell .fm-ask__sentence {
-  font-size: 22px;
-  font-size: clamp(20px, 6cqi, 25px);
-  font-weight: 500;
-  line-height: 1.22;
-  text-wrap: pretty;
-}
-
-.fm-shell .fm-ask__sentence strong {
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 4px;
-}
-
-.fm-shell .fm-ask__extra {
-  font-size: 16px;
-  line-height: 1.3;
-}
-
-.fm-shell .fm-ask__error {
-  flex: none;
+.fm-note {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-s);
-  background: var(--paper-raised);
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.3;
+  gap: var(--s-2);
+  font: var(--t-sub);
+  color: var(--ink);
 }
-
-.fm-shell .fm-ask__error svg {
+.fm-note__icon {
   flex: none;
-  color: var(--red-ink);
+  margin-block-start: var(--s-1);
+  color: var(--danger);
+}
+.fm-ask__decide > .fm-note,
+.fm-ask__decide > .hl-status {
+  margin-block-end: var(--s-2);
 }
 
-.fm-shell .fm-answer {
-  flex: none;
-  display: flex;
-  justify-content: flex-start;
-  gap: var(--space-4);
-  width: 100%;
-  min-height: 96px;
-  margin-bottom: 6px;
-  padding: var(--space-3) var(--space-5);
-  border-width: 2.5px;
-  border-radius: var(--radius-l);
-  box-shadow: 0 6px 0 var(--ink);
-  text-align: left;
-}
+/* ---------- answered ---------- */
 
-.fm-shell .fm-answer:disabled {
-  box-shadow: 0 3px 0 var(--ink);
-}
-
-/* the answer that was tapped stays at full strength while it is signed and sent */
-.fm-shell .fm-answer--busy:disabled {
-  opacity: 1;
-  transform: translateY(3px);
-}
-
-.fm-shell .fm-answer__text {
+.fm-result {
   display: grid;
-  gap: 2px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--s-3);
+}
+.fm-result > .hl-tile {
+  margin-block-end: var(--s-2);
+}
+/* the result stands apart from the everyday screen under it */
+.fm-result + .fm-home {
+  margin-block-start: var(--s-2);
+}
+.fm-result__second {
+  display: block;
 }
 
-.fm-shell .fm-answer__text strong {
-  font-family: var(--font-display);
-  font-size: 32px;
-  font-size: clamp(27px, 8.4cqi, 34px);
-  font-weight: 700;
-  line-height: 1.05;
+/* ---------- normal ---------- */
+
+.fm-duty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+}
+.fm-lines {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--s-2);
+}
+.fm-phone {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+}
+/* the headline, its status and the group that says who this phone is are one section */
+.fm-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-5);
 }
 
-.fm-shell .fm-answer__text span {
-  font-size: 18px;
-  font-weight: 500;
+/* ---------- past alerts ---------- */
+
+.fm-past__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fm-past__item {
+  position: relative;
+}
+.fm-past__item + .fm-past__item::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: var(--s-4) 0;
+  block-size: 1px;
+  background: var(--hairline);
+}
+.fm-past__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  inline-size: 100%;
+  min-block-size: 60px;
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+@media (hover: hover) {
+  .fm-past__row:hover {
+    background: var(--surface-2);
+  }
+}
+.fm-past__row:active {
+  background: var(--fill);
+}
+/* the group clips its corners, so the ring sits inside the row */
+.fm-past__row:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: -2px;
+  border-radius: var(--r-tile);
+}
+.fm-past__headline,
+.fm-past__meta {
+  display: block;
+}
+.fm-past__meta {
+  margin-block-start: var(--s-1);
+}
+.fm-past__chevron {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform var(--d-fast) var(--ease-apple);
+}
+.fm-past__row[aria-expanded="true"] .fm-past__chevron {
+  transform: rotate(180deg);
 }
 
-/* the band between the two answers keeps them a thumb's length apart */
-.fm-shell .fm-ask__band {
+.fm-report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-2);
+  padding: var(--s-1) var(--s-4) var(--s-4);
+  font: var(--t-sub);
+}
+.fm-report[hidden] {
+  display: none;
+}
+.fm-report__label {
+  margin-block-start: var(--s-3);
+  font: var(--t-foot);
+  color: var(--ink-3);
+}
+.fm-report__steps {
+  display: grid;
+  gap: var(--s-1);
+  margin: 0;
+  padding-inline-start: 1.25em;
+}
+.fm-report__source {
+  margin-block-start: var(--s-3);
+}
+/* a tap selects the whole draft, ready to copy */
+.fm-report__draft {
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+/* ---------- adding this phone, connecting, a problem ---------- */
+
+.fm-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--s-3);
+}
+.fm-intro > .hl-tile {
+  margin-block-end: var(--s-2);
+}
+.fm-enroll {
   flex: 1 0 auto;
-  min-height: 92px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: var(--space-2);
-  padding: var(--space-2) 4px;
+  gap: var(--s-6);
+}
+.fm-enroll__field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fm-enroll__field > .fm-note {
+  margin-block-start: var(--s-3);
 }
 
-.fm-shell .fm-ask__codes {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-  font-family: var(--font-mono);
-  font-weight: 500;
-  text-transform: uppercase;
-}
+/* ---------- a wide screen (a tablet, a laptop): the same column, centred, with room around it ---------- */
 
-.fm-shell .fm-ask__code {
-  font-size: 20px;
-  letter-spacing: 0.14em;
-}
-
-.fm-shell .fm-ask__clock {
-  font-size: 30px;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
-}
-
-.fm-shell .fm-ask__bar {
-  height: 10px;
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.fm-shell .fm-ask__bar span {
-  display: block;
-  height: 100%;
-  background: var(--ink);
-  transition: width 250ms linear;
-}
-
-.fm-shell .fm-ask__rule {
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.3;
-}
-
-/* ---- inside the 340 px frame of the practice household ---- */
-
-@container (max-width: 350px) {
-  .fm-shell .fm-body {
-    gap: var(--space-4);
-    padding-top: var(--space-4);
-  }
-
-  .fm-shell .fm-ask {
-    gap: var(--space-3);
-  }
-
-  .fm-shell .fm-ask__head {
-    gap: var(--space-3);
-  }
-
-  .fm-shell .fm-answer {
-    min-height: 88px;
-    padding: var(--space-2) var(--space-4);
+@container (min-width: 40rem) {
+  .fm > .hl-phone__body {
+    flex: 0 1 auto;
+    min-block-size: min(46rem, 100dvh - var(--s-16));
+    margin-block: auto;
   }
 }
