@@ -54,6 +54,6 @@ Answer from these facts only. Do not round anything up.
   - Task 08 (3 minutes 28 seconds): `tests/approval-fuzz.test.ts`. It signs approvals with real ECDSA keys and breaks them in 12 ways: 690 wrong approvals, 0 accepted; the one correct approval is accepted once, and its 50 replays are refused. Proof: `bun test ./tests/approval-fuzz.test.ts`.
   - Task 09 (4 minutes 39 seconds): the fix status of every red-team finding on the Evidence page, counted by the generator from `evals/redteam/round1-fixes.json`, and a claims rule that checks sentences such as "25 fixed" against that file. The run ended with a rate-limit error during its last check, after all files were written; the lead ran the checks. Proof: `bun test tests/evidence.test.ts tests/check-claims.test.ts`.
   - Name only tasks that are in the README table under "How it was built".
-- Where Grok Build's work shows: its claims checker caught a wrong number in these answers at 15:10 (the text said 111 of 111 on the deployed app while the latest deployed run was 110 of 111).
+- Where Grok Build's work shows: its claims checker caught a wrong number in these answers at 15:10 (the text said every held-out case passed on the deployed app, after a deployed run in which one had failed).
 - What Grok Build did not write: the server, the approval scheme, the voice bridge and the phone screens. Say so if asked.
 - The lead agent was Claude Code. The organizers confirmed that building with several AI tools is permitted.
