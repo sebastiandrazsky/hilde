@@ -1,0 +1,21 @@
+grok version: grok 2.0.21 (87734434fd21, public 1.0.112) [unified]
+started: 2026-12-18 14:50:12 CET
+auth: env (project API key from .env, empty CLI profile; billed to the project's xAI API credits)
+ended: 2026-12-18 14:51:01 CET
+grok exit code: 1
+success result line present: no
+reasoning effort: medium; time limit: 480s
+model: grok-4.6; apiKeySource: env
+new or changed files during the run (git status before vs after; lines outside this task's files belong to other workers writing at the same time):
+   M tests/stage-status.test.ts
+   M web/src/live/LiveStage.tsx
+   M web/src/pages/Sandbox.tsx
+   M web/src/screens/stage/status.ts
+  ?? grok-build/07-approval-fuzz/run.jsonl
+  ?? grok-build/07-approval-fuzz/run.stderr
+
+note by the lead (14:53): this run stopped after 49 seconds with the provider's rate limit
+("resource-exhausted: Too many requests"). The lead was running the live-model held-out
+evaluation on the same API key at the same moment. Grok Build had read files and written
+nothing. run.stderr is kept with the masked key suffix and the key id removed by the lead;
+nothing else in this folder was edited. The same prompt is run again as task 08.
