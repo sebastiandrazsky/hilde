@@ -64,6 +64,14 @@ export const LINES = {
     de: "Einen Moment, bitte. Ich prüfe das kurz. Bleiben Sie bitte in der Leitung.",
     en: "One moment, please. I am checking that. Please stay on the line.",
   },
+  holdMore: {
+    de: "Bitte bleiben Sie noch einen Moment in der Leitung.",
+    en: "Please stay on the line a moment longer.",
+  },
+  holdStill: {
+    de: "Ich prüfe das noch. Bitte haben Sie etwas Geduld.",
+    en: "I am still checking. Thank you for your patience.",
+  },
   denied: {
     de: "Ich habe nachgefragt. Dieser Anruf wurde nicht bestätigt. Ich beende das Gespräch jetzt. Der Anruf wurde protokolliert und die Familie ist informiert. Auf Wiederhören.",
     en: "I have checked. This call was not confirmed. I am ending it now. The call has been logged and the family has been alerted. Goodbye.",

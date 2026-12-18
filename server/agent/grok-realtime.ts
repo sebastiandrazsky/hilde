@@ -243,7 +243,7 @@ export class GrokRealtimeBrain implements BrainSession {
           .onToolCall(name, args)
           .catch(() => ({ error: "tool failed" }))
           .then((result) => {
-            if (name === "end_call") this.ended = true;
+            if (name === "end_call" && (result as { ok?: boolean } | null)?.ok) this.ended = true;
             this.send({ type: "conversation.item.create", item: { type: "function_call_output", call_id: callId, output: JSON.stringify(result ?? {}) } });
           });
         const list = this.callsByResponse.get(e.response_id) ?? [];

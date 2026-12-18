@@ -24,6 +24,8 @@ export interface BrainHost {
   /** the policy's current advice, recorded as a visible step. Used by the scripted brain instead of a tool call. */
   policyStep(): { next: NextAction; guidance: string };
   onError(message: string): void;
+  /** true while a relative is being asked. No side effects. */
+  holding(): boolean;
 }
 
 export interface BrainSession {

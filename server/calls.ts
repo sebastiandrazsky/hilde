@@ -6,7 +6,7 @@ import type { ClaimSummary, CallOutcome, ServerMsg, Signal, SignalKind } from ".
 import type { BrainHost, BrainSession } from "./agent/brain";
 import { type LineKey, line } from "./agent/prompt";
 import type { NextAction, ReportCallerArgs, TakeMessageArgs } from "./agent/tools";
-import { SIGNAL_LABEL, findNamedMember, nextAction, tripwire } from "./policy";
+import { SIGNAL_LABEL, findNamedMember, nextAction, tripwire, isFamilyRelation } from "./policy";
 import { buildReport, grokReport, shouldAlert } from "./report";
 import type { AcceptedApproval, Call, Household, Member, Store, Verification } from "./state";
 
@@ -80,6 +80,7 @@ export class CallController {
       onToolCall: (name, args) => this.onToolCall(name, args),
       policyStep: () => this.policyStep(),
       onError: (msg) => this.onBrainError(msg),
+      holding: () => call.state === "verifying",
     };
     this.brain = this.env.makeBrain(call, host);
     try {
@@ -132,6 +133,8 @@ export class CallController {
   callerAudio(pcm: Uint8Array) {
     if (this.call.state === "screening" || this.call.state === "verifying") this.brain?.callerAudio(pcm);
   }
+
+  private holdNoted = false;
 
   /** one typed caller turn; resolves with what Hilde answered */
   async callerSays(text: string): Promise<{ reply: string; phase: string }> {
@@ -342,7 +345,8 @@ export class CallController {
       if (claim.urgency) agentSignal("urgency", "time pressure");
       if (claim.secrecy) agentSignal("secrecy", "asks to keep it secret");
       if (r.tried_to_instruct_you) agentSignal("injection_attempt", "tried to instruct the assistant");
-      if (claim.claimedRole === "family" || claim.claimedRelation) agentSignal("identity_claim", claim.claimedRelation ? `says they are the ${claim.claimedRelation}` : "says they are family");
+      // a neighbour or a courier describes themselves; only someone who claims to be FAMILY makes an identity claim
+      if (claim.claimedRole === "family" || isFamilyRelation(claim.claimedRelation)) agentSignal("identity_claim", claim.claimedRelation ? `says they are the ${claim.claimedRelation}` : "says they are family");
       if (claim.claimedRole && ["police", "court", "bank", "doctor", "lawyer"].includes(claim.claimedRole)) agentSignal("authority_claim", `says they are ${claim.claimedRole}`);
 
       if (call.state === "screening") {
@@ -377,7 +381,17 @@ export class CallController {
     }
 
     if (name === "end_call") {
-      if (call.state !== "screening" && call.state !== "verifying") return { ok: false };
+      if (call.state === "verifying") {
+        // The relative has been asked and gets their full time to answer. The model cannot cut that short:
+        // the call ends on their answer, on the timeout, or when the caller hangs up.
+        if (!this.holdNoted) {
+          this.holdNoted = true;
+          store.step(call, "rule", "policy", "Rule: the call stays on hold until the relative answers", "neutral", "The model asked to end the call while a relative was being asked. Not allowed.");
+          this.changed();
+        }
+        return { ok: false, guidance: "A relative is being asked right now. You cannot end the call. Keep the caller on hold with one short sentence until you receive the result." };
+      }
+      if (call.state !== "screening") return { ok: false };
       const outcome: CallOutcome = call.message ? "message_taken" : "ended_by_policy";
       const wait = this.brain.remainingPlaybackMs();
       const finish = () => {

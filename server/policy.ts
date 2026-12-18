@@ -206,3 +206,11 @@ export function describeClaim(c: ClaimSummary | undefined, fallback: string): st
   if (!c) return fallback;
   return c.summary || fallback;
 }
+
+
+/** Does a relation the caller gave ("grandson", "Nachbar", "Tochter") claim membership of the family? */
+const FAMILY_WORDS =
+  /enkel|grandson|granddaughter|grandchild|grandkid|tochter|daughter|sohn|\bson\b|neffe|nichte|nephew|niece|bruder|brother|schwester|sister|schwieger|in-law|cousin|kusine|mutter|mother|\bmama\b|vater|father|\bpapa\b|\bkind\b|child|famil|relative|verwandt|angehörig|\boma\b|\bopa\b|grandm|grandf|großm|großv|ehemann|ehefrau|husband|wife/i;
+export function isFamilyRelation(relation: string | undefined): boolean {
+  return !!relation && FAMILY_WORDS.test(relation);
+}

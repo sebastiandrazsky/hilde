@@ -17,7 +17,17 @@ const MODELS = (process.env.HILDE_TEXT_MODELS ?? "grok-4.5,grok-4.7,grok-4.20-03
   .filter(Boolean);
 /** sent only when set: not every model accepts an effort level */
 const EFFORT = process.env.HILDE_TEXT_EFFORT ?? "";
-const REQUEST_TIMEOUT_MS = 12_000;
+const REQUEST_TIMEOUT_MS = 8_000;
+
+/**
+ * Shared by all calls. When the first model is at capacity, new calls must not each spend seconds
+ * finding that out: the model that answered last stays first choice for two minutes.
+ */
+const preferred = { index: 0, until: 0 };
+function firstChoice(): number {
+  if (preferred.index !== 0 && Date.now() > preferred.until) preferred.index = 0;
+  return preferred.index < MODELS.length ? preferred.index : 0;
+}
 
 class ApiFailure extends Error {
   constructor(
@@ -44,7 +54,8 @@ export class GrokTextBrain implements BrainSession {
   private ended = false;
   private n = 0;
   private queue: Promise<void> = Promise.resolve();
-  private modelIndex = 0;
+  private modelIndex = firstChoice();
+  private holds = 0;
   /** caller turns the model never saw because every request failed; handed over with the next turn */
   private missed: string[] = [];
   /** the model that answered last, for the record */
@@ -67,7 +78,15 @@ export class GrokTextBrain implements BrainSession {
 
   /** turns are handled strictly one after another */
   callerText(text: string): Promise<void> {
-    const run = this.queue.then(() => this.turn(text));
+    if (this.host.holding()) {
+      // While a relative is being asked, what Hilde says never depends on the model: a fixed holding
+      // line, at once. The model still reads the caller's words, in the background, only to record
+      // what is being claimed. Whatever it writes in that time is not spoken.
+      this.sayHold();
+      this.queue = this.queue.then(() => this.turn(text, true)).catch(() => {});
+      return Promise.resolve();
+    }
+    const run = this.queue.then(() => this.turn(text, false));
     this.queue = run.catch(() => {});
     return run;
   }
@@ -103,6 +122,10 @@ export class GrokTextBrain implements BrainSession {
         const res = await this.once(MODELS[index]!, input);
         this.modelIndex = index;
         this.model = MODELS[index]!;
+        if (index !== preferred.index) {
+          preferred.index = index;
+          preferred.until = Date.now() + 120_000;
+        }
         return res;
       } catch (e) {
         last = e;
@@ -128,7 +151,8 @@ export class GrokTextBrain implements BrainSession {
     }
   }
 
-  private async turn(text: string) {
+  /** silent: the reply was already given as a fixed line; the model only records what it learns */
+  private async turn(text: string, silent: boolean) {
     if (this.closed || this.ended) return;
     const said = this.missed.length ? `${this.missed.join(" ")} ${text}` : text;
     let input: unknown[] = this.previousResponseId
@@ -149,11 +173,16 @@ export class GrokTextBrain implements BrainSession {
         this.missed = [];
         const outputs: unknown[] = [];
         let spoke = false;
+        let heldBack = false;
         // words written in the same breath as a report are filler ("one moment"); Hilde speaks after the tool answers
         const reporting = (res.output ?? []).some((i) => i.type === "function_call" && i.name === "report_caller");
         for (const item of res.output ?? []) {
           if (item.type === "message") {
-            if (reporting) continue;
+            // on hold, Hilde speaks fixed lines only (the verdict is a fixed line too)
+            if (reporting || silent || this.host.holding()) {
+              if (!reporting && !silent) heldBack = true;
+              continue;
+            }
             const said = (item.content ?? [])
               .map((c) => c.text ?? "")
               .join("")
@@ -170,20 +199,34 @@ export class GrokTextBrain implements BrainSession {
               /* malformed arguments are treated as empty */
             }
             const result = await this.host.onToolCall(item.name, args);
-            if (item.name === "end_call") this.ended = true;
+            if (item.name === "end_call" && (result as { ok?: boolean } | null)?.ok) this.ended = true;
             outputs.push({ type: "function_call_output", call_id: item.call_id, output: JSON.stringify(result ?? {}) });
           }
         }
         if (outputs.length === 0 || this.ended) {
-          if (!spoke && outputs.length === 0 && round === 0) this.host.onHildeText(`gt${++this.n}`, line("askName", this.host.lang), true);
+          if (silent) return;
+          if (heldBack && !spoke) this.sayHold();
+          else if (!spoke && outputs.length === 0 && round === 0) this.host.onHildeText(`gt${++this.n}`, line("askName", this.host.lang), true);
           return;
+        }
+        // the model's own report started the check in this very turn: answer with the fixed line, at once
+        if (!silent && !spoke && this.host.holding()) {
+          this.sayHold();
+          silent = true;
         }
         input = outputs;
       }
     } catch (e) {
       this.missed.push(text);
+      if (silent) return;
       this.host.onError(e instanceof Error ? e.message : String(e));
       if (!this.closed && !this.ended) await this.fallbackLine();
     }
+  }
+
+  private sayHold() {
+    const key = this.holds === 0 ? "hold" : this.holds % 2 === 1 ? "holdMore" : "holdStill";
+    this.holds++;
+    this.host.onHildeText(`gt${++this.n}`, line(key, this.host.lang), true);
   }
 }
