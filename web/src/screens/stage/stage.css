@@ -201,7 +201,8 @@
     opacity: 0.9;
   }
   to {
-    transform: scale(1.85);
+    /* stays clear of the name and the word above the ring */
+    transform: scale(1.3);
     opacity: 0;
   }
 }
@@ -302,9 +303,14 @@
 /* in the narrow drawing the relative's label wraps instead of leaving the picture */
 .scn--tall .scn-st--family .scn-st__label {
   /* from the right of the relative's ring to the picture's edge */
+  inline-size: max-content;
   max-inline-size: calc(50cqi - 2.4rem);
   white-space: normal;
   text-wrap: balance;
+}
+/* at this size the phone glyph is a 12px box: the words "own phone" say it */
+.scn--tall .scn-st--family .scn-st__name svg {
+  display: none;
 }
 .scn--tall .scn-st--family .scn-st__name {
   align-items: flex-start;
@@ -555,6 +561,20 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* on the full board a long title takes a second line instead of ending in the middle of a word */
+.stg--full .stg-step {
+  align-items: start;
+}
+.stg--full .stg-step__dot {
+  margin-block-start: calc(10 * var(--px));
+}
+.stg--full .stg-step__title {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
 .stg-step[data-last="true"] {
   color: var(--ink);
   font-weight: 600;
@@ -599,8 +619,12 @@
   font: 400 calc(22 * var(--px)) / 1.3 var(--font);
   color: var(--ink);
 }
-.stg-again__text span {
+.stg-address,
+.stg-address span {
   display: block;
+  white-space: nowrap;
+}
+.stg-again__text .stg-address {
   color: var(--ink-3);
 }
 
@@ -634,7 +658,7 @@
 }
 .stg-invite__url {
   margin: calc(10 * var(--px)) 0 0;
-  font: 400 calc(28 * var(--px)) / 1.3 var(--font);
+  font: 400 calc(26 * var(--px)) / 1.3 var(--font);
   color: var(--ink-3);
 }
 .stg-how {

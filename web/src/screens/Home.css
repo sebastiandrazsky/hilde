@@ -188,6 +188,13 @@
 .hom-foot p {
   margin: 0;
 }
+/* links here are as quiet as the text around them: the page has three colours and blue is not one of them */
+.hom-foot a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-faint);
+  text-underline-offset: 0.2em;
+}
 
 @media (max-width: 30rem) {
   .hom-cta .hl-btn {

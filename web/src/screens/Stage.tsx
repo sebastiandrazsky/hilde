@@ -92,6 +92,24 @@ function After({ call, oma }: { call: CallView; oma: string }) {
   );
 }
 
+/**
+ * The server writes its step titles for a log ("Asking the real Lukas on the enrolled phone"). The board shows the
+ * same step in the fewest words that still say who did what, in sentence case. Display only: the record is unchanged.
+ */
+function boardTitle(s: TimelineStep): string {
+  const t = s.title;
+  let m: RegExpExecArray | null;
+  if ((m = /^Rule: (.+) was named, so the real \1 must confirm$/.exec(t))) return `Rule: the real ${m[1]} must confirm`;
+  if ((m = /^Asking the real (.+) on the enrolled phone$/.exec(t))) return `Asked the real ${m[1]}`;
+  if ((m = /^The request reached (.+)'s phone$/.exec(t))) return `Reached ${m[1]}'s phone`;
+  if (t === "Hilde answered the call") return "Answered the call";
+  if (t === "Hilde recorded what the caller claims") return "Recorded the claim";
+  if (t === "Hilde wrote the incident report for the family") return "Wrote the incident report";
+  if (t.startsWith("Call ended. ")) return "Ended the call";
+  if (t.startsWith("Not connected. ")) return "Did not connect the call";
+  return t.replace("NOT ME", "not me").replace("THAT IS ME", "that is me");
+}
+
 function Steps({ call, max }: { call: CallView; max: number }) {
   const { steps } = visibleSteps(call, max);
   return (
@@ -103,11 +121,23 @@ function Steps({ call, max }: { call: CallView; max: number }) {
         {steps.map((s, i) => (
           <li key={s.id} className="stg-step" data-tone={stepTone(s)} data-last={i === steps.length - 1 ? "true" : undefined}>
             <span className="stg-step__dot" aria-hidden="true" />
-            <span className="stg-step__title">{s.title}</span>
+            <span className="stg-step__title">{boardTitle(s)}</span>
           </li>
         ))}
       </ol>
     </section>
+  );
+}
+
+/** The address the room types when the code does not scan: host on one line, path on the next, never broken inside a word. */
+function Address({ url }: { url: string }) {
+  const cut = url.indexOf("/");
+  if (cut < 0) return <span className="stg-address">{url}</span>;
+  return (
+    <span className="stg-address">
+      <span>{url.slice(0, cut)}</span>
+      <span>{url.slice(cut)}</span>
+    </span>
   );
 }
 
@@ -216,7 +246,7 @@ export default function Stage({ view, connection, compact = false }: StageScreen
                   {view.household.members.length <= 2 ? <Qr value={view.callUrl} label={`Call ${oma}'s line`} className="stg-again__qr" /> : null}
                   <p className="stg-again__text">
                     Your turn. Scan to call the line.
-                    <span>{callUrl}</span>
+                    <Address url={callUrl} />
                   </p>
                 </div>
               ) : (
@@ -231,7 +261,9 @@ export default function Stage({ view, connection, compact = false }: StageScreen
               <div>
                 <p className="stg-invite__head">Be the caller.</p>
                 <p className="stg-invite__body">Scan the code and try to get {oma} to hand over money.</p>
-                <p className="stg-invite__url">{callUrl}</p>
+                <p className="stg-invite__url">
+                  <Address url={callUrl} />
+                </p>
               </div>
             </section>
             <section className="stg-col stg-col--steps" aria-label="How Hilde decides">

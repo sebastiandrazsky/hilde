@@ -39,6 +39,9 @@ export function LiveFamily({ scope, invite, autoEnroll }: Props) {
   const viewRef = useRef<FamilyView | null>(null);
   viewRef.current = view;
 
+  /** refusals of this phone's key in a row, without a successful sign-in between them */
+  const refusals = useRef(0);
+  const connectRef = useRef<((d: StoredDevice) => void) | null>(null);
   const connect = useCallback((d: StoredDevice) => {
     device.current = d;
     socket.current?.close();
@@ -51,13 +54,23 @@ export function LiveFamily({ scope, invite, autoEnroll }: Props) {
         if (msg.type === "family.challenge") {
           void signWith(d, deviceAuthMessage(msg.nonce)).then((signature) => s.send({ type: "family.auth", signature }));
         } else if (msg.type === "family.ready") {
+          refusals.current = 0;
           setPhase("ready");
           setError(undefined);
         } else if (msg.type === "view" && msg.view.role === "family") {
           setView(msg.view);
         } else if (msg.type === "error" && (msg.code === "unknown_device" || msg.code === "bad_signature")) {
-          // the household no longer knows this key (it was replaced, or a practice household expired)
           s.close();
+          // One refusal can be a stray (a server that has just restarted, a challenge answered twice). The key is
+          // the phone's enrolment, so it is thrown away only when a second attempt in a row is refused as well.
+          refusals.current += 1;
+          if (refusals.current < 2) {
+            window.setTimeout(() => {
+              if (device.current === d) connectRef.current?.(d);
+            }, 1500);
+            return;
+          }
+          // the household no longer knows this key (it was replaced, or a practice household expired)
           void forgetDevice(d.scope);
           device.current = null;
           setView(null);
@@ -67,6 +80,7 @@ export function LiveFamily({ scope, invite, autoEnroll }: Props) {
       },
     });
   }, []);
+  connectRef.current = connect;
 
   const enroll = useCallback(
     async (code: string) => {

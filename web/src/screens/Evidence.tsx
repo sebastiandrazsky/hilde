@@ -227,7 +227,12 @@ export default function Evidence() {
                           {plainTitle(f.title)}
                           <span className="ev-fix-status"> {f.severity}</span>
                         </p>
-                        {showFixes && f.change ? <p className="ev-fix-change">{f.change}</p> : null}
+                        {showFixes && f.change ? (
+                          <details className="ev-change">
+                            <summary>What was done</summary>
+                            <p className="ev-fix-change">{f.change}</p>
+                          </details>
+                        ) : null}
                       </div>
                       <div className="hl-row__trail">
                         {showFixes ? <Status tone={f.status === "fixed" ? "safe" : "idle"}>{statusWord(f.status)}</Status> : <Status tone={severityTone(f.severity)}>{f.severity}</Status>}
@@ -251,7 +256,12 @@ export default function Evidence() {
                             {plainTitle(f.title)}
                             <span className="ev-fix-status"> {f.severity}</span>
                           </p>
-                          {showFixes && f.change ? <p className="ev-fix-change">{f.change}</p> : null}
+                          {showFixes && f.change ? (
+                          <details className="ev-change">
+                            <summary>What was done</summary>
+                            <p className="ev-fix-change">{f.change}</p>
+                          </details>
+                        ) : null}
                         </div>
                         <div className="hl-row__trail">
                           {showFixes ? <Status tone={f.status === "fixed" ? "safe" : "idle"}>{statusWord(f.status)}</Status> : <Status tone={severityTone(f.severity)}>{f.severity}</Status>}

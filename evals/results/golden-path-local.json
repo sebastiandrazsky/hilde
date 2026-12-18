@@ -1,0 +1,29 @@
+{
+  "what": "Golden path in a headless browser: home page, Try It Yourself, typed scam call, the relative answers on the phone beside it",
+  "target": "http://localhost:5199",
+  "serverCommit": "dev",
+  "at": "2026-12-18T14:22:13.725Z",
+  "note": "Typed calls with the live model. Odd runs at 1440x900, even runs at 390x844.",
+  "passed": 2,
+  "total": 2,
+  "runs": [
+    {
+      "n": 1,
+      "answer": "not_me",
+      "ok": true,
+      "askedAfterMs": 66,
+      "outcomeAfterMs": 597,
+      "sentence": "Lukas says: not true. Call ended. Oma's phone never rang.",
+      "consoleErrors": []
+    },
+    {
+      "n": 2,
+      "answer": "it_is_me",
+      "ok": true,
+      "askedAfterMs": 83,
+      "outcomeAfterMs": 38,
+      "sentence": "Hilde is asking the real Lukas.",
+      "consoleErrors": []
+    }
+  ]
+}

@@ -226,7 +226,7 @@ export function stageStatus(view: StageView): StageStatus {
         lampWord: "Screening",
         pulse: false,
         callerLamp: "paper",
-        callerWord: "On the line with Hilde",
+        callerWord: "Talking to Hilde",
         omaLamp: "off",
         omaWord: "Phone silent",
         cordLabel: `The caller is on the line with Hilde. The line does not reach ${oma}.`,

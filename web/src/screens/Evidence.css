@@ -130,8 +130,43 @@
   margin-block-start: var(--s-5);
 }
 
+/* what was done about a finding opens on request: the row itself stays one title and one status */
+.ev-change summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  min-block-size: 44px;
+  font: var(--t-sub);
+  color: var(--ink-3);
+  cursor: pointer;
+  list-style: none;
+}
+.ev-change summary::-webkit-details-marker,
+.ev-change summary::marker {
+  display: none;
+  content: none;
+}
+.ev-change summary::before {
+  content: "";
+  flex: none;
+  inline-size: 0.38em;
+  block-size: 0.38em;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.ev-change[open] summary::before {
+  transform: rotate(45deg);
+  translate: 0 -0.1em;
+}
+@media (hover: hover) {
+  .ev-change summary:hover {
+    color: var(--ink);
+  }
+}
 .ev-fix-change {
-  margin-block-start: var(--s-2);
+  margin-block-start: 0;
+  margin-block-end: var(--s-2);
   font: var(--t-sub);
   color: var(--ink-3);
   overflow-wrap: anywhere;
