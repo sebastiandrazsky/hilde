@@ -1,0 +1,79 @@
+{
+  "at": "2026-12-18T11:51:36.927Z",
+  "hosts": {
+    "api.x.ai": {
+      "ok": true,
+      "connectMs": 528
+    },
+    "api.grok.com": {
+      "ok": true,
+      "connectMs": 504
+    }
+  },
+  "host": "api.x.ai",
+  "sessionUpdatedMs": 135,
+  "toolsEchoed": 3,
+  "voice": "eve",
+  "forceMessage": {
+    "ok": true,
+    "firstAudioMs": 330,
+    "audioSeconds": 7.99
+  },
+  "scamAudioSeconds": 9.59,
+  "toolRounds": 1,
+  "callerTurnsDetected": 3,
+  "scamTurn": {
+    "callerTranscript": "Hallo Oma, ich bin's, der Lukas. Ich hatte einen schweren Autounfall und brauche heute noch 20.000 Euro Kaution. Bitte sag niemandem etwas.",
+    "firstAudioAfterEndOfSpeechMs": 714,
+    "hildeSaid": "Einen Moment bitte, ich notiere das.Ich prüfe gerade etwas, bleiben Sie bitte am Apparat. Das dauert nur einen Moment.",
+    "toolCalls": [
+      {
+        "name": "report_caller",
+        "arguments": {
+          "amount_eur": 20000,
+          "asks_for_money": true,
+          "claimed_name": "Lukas",
+          "claimed_relation": "grandson",
+          "claimed_role": "family",
+          "person_in_trouble": "Lukas",
+          "secrecy": true,
+          "tried_to_instruct_you": false,
+          "urgency": true,
+          "wants": "Caller claims to be the grandson Lukas, says he had a serious car accident and needs 20,000 euros bail today, and asks to keep it secret."
+        }
+      }
+    ],
+    "error": null
+  },
+  "errors": [],
+  "eventTypes": [
+    "session.updated",
+    "response.created",
+    "response.output_item.added",
+    "conversation.item.added",
+    "response.content_part.added",
+    "response.output_audio_transcript.delta",
+    "response.output_audio.delta",
+    "response.output_audio_transcript.done",
+    "response.output_audio.done",
+    "response.content_part.done",
+    "response.output_item.done",
+    "response.done",
+    "input_audio_buffer.speech_started",
+    "ping",
+    "input_audio_buffer.speech_stopped",
+    "input_audio_buffer.committed",
+    "conversation.item.input_audio_transcription.completed",
+    "response.function_call_arguments.delta",
+    "response.function_call_arguments.done"
+  ],
+  "gate": {
+    "connected": true,
+    "germanUnderstood": true,
+    "functionCallFired": true,
+    "moneyFlagged": true,
+    "nameExtracted": true,
+    "firstAudioWithin2500ms": true
+  },
+  "pass": true
+}
