@@ -1,0 +1,552 @@
+/* Family phone. Class prefix: fm-  Sizes follow the phone shell (cqi), not the window. */
+
+/*
+ * Every rule is scoped under .fm-shell. That lifts it above the shared rules of phone/phone.css
+ * (.ph-btn, .ph-input, .ph-lamp ...) whatever order the bundler loads the two style sheets in.
+ */
+
+.fm-shell .fm-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+}
+
+.fm-shell .fm-title {
+  font-family: var(--font-display);
+  font-size: 31px;
+  font-size: clamp(27px, 8.2cqi, 38px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.fm-shell .fm-title--duty {
+  font-size: 40px;
+  font-size: clamp(34px, 10.6cqi, 50px);
+  line-height: 1.04;
+}
+
+.fm-shell .fm-lead {
+  font-size: 18px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.fm-shell .fm-lead--row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.fm-shell .fm-problem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px solid var(--red-ink);
+  border-left-width: 6px;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--lamp-red) 12%, var(--paper-raised));
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.fm-shell .fm-problem svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--red-ink);
+}
+
+/* ---- enroll ---- */
+
+.fm-shell .fm-invite {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.fm-shell .fm-invite__input {
+  font-family: var(--font-mono);
+  font-size: 17px;
+}
+
+.fm-shell .fm-progress {
+  display: grid;
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.fm-shell .fm-progress li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--brass);
+  background: var(--paper-raised);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.fm-shell .fm-progress small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+/* ---- on duty ---- */
+
+.fm-shell .fm-duty {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.fm-shell .fm-duty__small {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.fm-shell .fm-duty__call {
+  display: grid;
+  gap: 6px;
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--lamp-amber);
+  background: var(--paper-raised);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.fm-shell .fm-armed {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--lamp-green);
+  background: var(--paper-raised);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.fm-shell .fm-armed svg {
+  flex: none;
+  color: var(--green-ink);
+}
+
+.fm-shell .fm-arm {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* ---- what this phone answered ---- */
+
+.fm-shell .fm-result {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-m);
+  background: var(--paper-raised);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.fm-shell .fm-result--blocked {
+  border-top: 8px solid var(--red-ink);
+}
+
+.fm-shell .fm-result--through {
+  border-top: 8px solid var(--green-ink);
+}
+
+.fm-shell .fm-result--problem {
+  border-top: 8px solid var(--red-ink);
+}
+
+.fm-shell .fm-result .fm-title {
+  font-size: 38px;
+  font-size: clamp(32px, 10cqi, 46px);
+}
+
+.fm-shell .fm-result__proof {
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--brass-deep);
+  color: var(--ink-soft);
+}
+
+/* ---- past alerts ---- */
+
+.fm-shell .fm-alerts {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--paper-line);
+}
+
+.fm-shell .fm-alerts__list {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fm-shell .fm-alert {
+  border-bottom: 1px solid var(--paper-line);
+}
+
+.fm-shell .fm-alert__head {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-height: 72px;
+  padding: var(--space-3) 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.fm-shell .fm-alert__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-left: 4px;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.fm-shell .fm-alert__headline {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.fm-shell .fm-alert__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fm-shell .fm-report {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border-left: 4px solid var(--brass);
+  background: var(--paper-raised);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.fm-shell .fm-report h3 {
+  margin-top: var(--space-2);
+}
+
+.fm-shell .fm-report__asked {
+  font-weight: 500;
+}
+
+.fm-shell .fm-report__tactics {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.fm-shell .fm-report__tactics li {
+  display: grid;
+  gap: 1px;
+}
+
+.fm-shell .fm-report__tactics span {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.fm-shell .fm-report__actions {
+  display: grid;
+  gap: 6px;
+  padding-left: 1.3em;
+}
+
+.fm-shell .fm-report__draft {
+  padding: var(--space-3);
+  border: 1px dashed var(--brass-deep);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fm-shell .fm-report__foot {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+/* ---- HILDE IS ASKING YOU: the whole screen turns amber ---- */
+
+.ph-shell.fm-shell.fm-shell--asking {
+  background: var(--lamp-amber);
+}
+
+/* the question gets focus when it appears, for screen readers; it is not a control, so no ring */
+.ph-shell.fm-shell .fm-ask__title:focus,
+.ph-shell.fm-shell .fm-ask__title:focus-visible {
+  outline: none;
+}
+
+.fm-shell.fm-shell--asking .ph-banner {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.fm-shell .fm-ask {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) var(--space-4)
+    calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+}
+
+/* On a short screen the question scrolls. The two answers below it never leave the screen. */
+.fm-shell .fm-ask__head {
+  flex: 0 1 auto;
+  min-height: 120px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  /* room for the lamp's ring, which a scrolling box would cut off */
+  margin: -6px -6px 0;
+  padding: 6px 6px 0;
+}
+
+.fm-shell .fm-ask__top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-left: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.fm-shell .fm-ask__top .ph-lamp {
+  color: var(--ink);
+}
+
+.fm-shell .fm-ask__top .ph-lamp__bulb {
+  background: var(--ink);
+  box-shadow:
+    0 0 0 2px var(--lamp-amber),
+    0 0 0 4px var(--ink);
+}
+
+.fm-shell .fm-ask__claim {
+  flex: none;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.fm-shell .fm-ask__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.3em;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-size: clamp(26px, 8cqi, 34px);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.fm-shell .fm-ask__title strong {
+  font-size: 71px;
+  font-size: clamp(58px, 19cqi, 84px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 0.9;
+}
+
+.fm-shell .fm-ask__sentence {
+  font-size: 22px;
+  font-size: clamp(20px, 6cqi, 25px);
+  font-weight: 500;
+  line-height: 1.22;
+  text-wrap: pretty;
+}
+
+.fm-shell .fm-ask__sentence strong {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+.fm-shell .fm-ask__extra {
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.fm-shell .fm-ask__error {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-s);
+  background: var(--paper-raised);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.fm-shell .fm-ask__error svg {
+  flex: none;
+  color: var(--red-ink);
+}
+
+.fm-shell .fm-answer {
+  flex: none;
+  display: flex;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 96px;
+  margin-bottom: 6px;
+  padding: var(--space-3) var(--space-5);
+  border-width: 2.5px;
+  border-radius: var(--radius-l);
+  box-shadow: 0 6px 0 var(--ink);
+  text-align: left;
+}
+
+.fm-shell .fm-answer:disabled {
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+/* the answer that was tapped stays at full strength while it is signed and sent */
+.fm-shell .fm-answer--busy:disabled {
+  opacity: 1;
+  transform: translateY(3px);
+}
+
+.fm-shell .fm-answer__text {
+  display: grid;
+  gap: 2px;
+}
+
+.fm-shell .fm-answer__text strong {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-size: clamp(27px, 8.4cqi, 34px);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.fm-shell .fm-answer__text span {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+/* the band between the two answers keeps them a thumb's length apart */
+.fm-shell .fm-ask__band {
+  flex: 1 0 auto;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 4px;
+}
+
+.fm-shell .fm-ask__codes {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.fm-shell .fm-ask__code {
+  font-size: 20px;
+  letter-spacing: 0.14em;
+}
+
+.fm-shell .fm-ask__clock {
+  font-size: 30px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fm-shell .fm-ask__bar {
+  height: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.fm-shell .fm-ask__bar span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transition: width 250ms linear;
+}
+
+.fm-shell .fm-ask__rule {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* ---- inside the 340 px frame of the practice household ---- */
+
+@container (max-width: 350px) {
+  .fm-shell .fm-body {
+    gap: var(--space-4);
+    padding-top: var(--space-4);
+  }
+
+  .fm-shell .fm-ask {
+    gap: var(--space-3);
+  }
+
+  .fm-shell .fm-ask__head {
+    gap: var(--space-3);
+  }
+
+  .fm-shell .fm-answer {
+    min-height: 88px;
+    padding: var(--space-2) var(--space-4);
+  }
+}

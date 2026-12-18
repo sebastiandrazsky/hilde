@@ -1,0 +1,37 @@
+/* QR tile: a paper label screwed to the board. */
+.qr {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--paper);
+  border-radius: var(--qr-radius, var(--radius-m));
+  padding: 4%;
+  box-shadow: var(--shadow-board);
+}
+
+.qr-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.qr-ground {
+  fill: var(--paper);
+}
+
+.qr-ink {
+  fill: var(--ink);
+}
+
+.qr--failed {
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.qr-fallback {
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  color: var(--ink);
+  padding: var(--space-3);
+}

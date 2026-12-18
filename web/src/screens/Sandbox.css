@@ -1,0 +1,335 @@
+/*
+ * Practice household. Class prefix: sbx-
+ * Phone: one part at a time, a tab bar at the bottom. Laptop: the small board on top, three phones below.
+ * Hidden parts stay mounted (display: none only), so a running call survives a tab switch.
+ */
+.sbx {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  font-family: var(--font-text);
+  color: var(--paper);
+  overflow: hidden;
+}
+
+.sbx-top {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-1) var(--space-4);
+}
+
+.sbx-wordmark {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--paper);
+  text-decoration: none;
+  border-radius: var(--radius-s);
+}
+
+.sbx-wordmark:focus-visible,
+.sbx-tab:focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: -3px;
+}
+
+.sbx-topline {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.72rem;
+}
+
+.sbx-devices-btn {
+  display: none;
+}
+
+/* the parts share one cell on a phone; only the chosen one is laid out */
+.sbx-stage,
+.sbx-phones,
+.sbx-devices {
+  grid-row: 2;
+  grid-column: 1;
+  min-width: 0;
+  min-height: 0;
+  display: none;
+}
+
+.sbx[data-pane="stage"] .sbx-stage {
+  display: block;
+}
+
+.sbx[data-pane="caller"] .sbx-phones,
+.sbx[data-pane="family"] .sbx-phones,
+.sbx[data-pane="oma"] .sbx-phones {
+  display: grid;
+}
+
+.sbx[data-pane="devices"] .sbx-devices {
+  display: block;
+}
+
+.sbx-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.sbx-phones {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.sbx-phone {
+  grid-row: 1;
+  grid-column: 1;
+  min-width: 0;
+  min-height: 0;
+  display: none;
+  flex-direction: column;
+}
+
+.sbx[data-pane="caller"] .sbx-phone--caller,
+.sbx[data-pane="family"] .sbx-phone--family,
+.sbx[data-pane="oma"] .sbx-phone--oma {
+  display: flex;
+}
+
+.sbx-phone-label {
+  flex: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.sbx-phone-aside {
+  text-transform: none;
+  color: var(--paper);
+}
+
+.sbx-phone-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.sbx-phone-screen {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* separate devices */
+.sbx-devices {
+  overflow-y: auto;
+  padding: var(--space-4);
+}
+
+.sbx-devices-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.sbx-devices-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 560;
+  font-size: 1.6rem;
+  line-height: 1.1;
+  color: var(--paper);
+}
+
+.sbx-devices-text {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--paper-dim);
+  max-width: 44em;
+}
+
+.sbx-devices-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-5) var(--space-4);
+}
+
+.sbx-device {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sbx-device-qr {
+  --qr-radius: var(--radius-s);
+  width: 100%;
+  max-width: 220px;
+}
+
+.sbx-device-title {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-display);
+  font-weight: 560;
+  font-size: 1.15rem;
+  line-height: 1.15;
+}
+
+.sbx-device-note {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--paper-dim);
+}
+
+/* tab bar */
+.sbx-tabs {
+  grid-row: 3;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  background: var(--board-raised);
+  border-top: 1px solid var(--brass-deep);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.sbx-tab {
+  appearance: none;
+  min-height: 60px;
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  border-top: 4px solid transparent;
+  background: none;
+  color: var(--paper-dim);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.sbx-tab[aria-current="page"] {
+  border-top-color: var(--brass);
+  color: var(--paper);
+  font-weight: 600;
+  background: var(--board);
+}
+
+/* laptop: everything at once */
+@media (min-width: 900px) {
+  .sbx {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    row-gap: var(--space-3);
+    padding: 0 var(--space-4) var(--space-4);
+    min-height: 620px;
+  }
+
+  .sbx-top {
+    padding: var(--space-2) 0 0;
+    gap: var(--space-4);
+  }
+
+  .sbx-wordmark {
+    font-size: 1.9rem;
+  }
+
+  .sbx-topline {
+    font-size: 0.8rem;
+  }
+
+  .sbx-devices-btn {
+    display: inline-flex;
+    min-height: 44px;
+    padding-block: var(--space-2);
+    font-size: 0.95rem;
+  }
+
+  .sbx-tabs {
+    display: none;
+  }
+
+  .sbx .sbx-devices {
+    grid-row: 2;
+    grid-column: 1;
+    display: none;
+    max-height: 46vh;
+    padding: var(--space-4);
+    border-radius: var(--radius-m);
+    background: var(--board-raised);
+    box-shadow: inset 0 0 0 1px var(--brass-deep);
+  }
+
+  .sbx[data-devices="open"] .sbx-devices {
+    display: block;
+  }
+
+  .sbx-devices-list {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 190px));
+    gap: var(--space-4) var(--space-6);
+  }
+
+  .sbx-device-qr {
+    max-width: 150px;
+  }
+
+  .sbx .sbx-stage {
+    grid-row: 3;
+    display: block;
+    height: clamp(176px, 25vh, 300px);
+    border-radius: var(--radius-m);
+    box-shadow: inset 0 0 0 1px var(--board-line);
+  }
+
+  .sbx .sbx-phones {
+    grid-row: 4;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--space-5);
+    justify-content: center;
+    max-width: 1380px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .sbx .sbx-phone {
+    grid-column: auto;
+    display: flex;
+  }
+
+  .sbx-phone-label {
+    padding: 0 var(--space-2) var(--space-2);
+    font-size: 0.82rem;
+  }
+
+  .sbx-phone-frame {
+    padding: var(--space-2);
+    border-radius: var(--radius-l);
+    background: var(--board-raised);
+    box-shadow:
+      inset 0 0 0 1px var(--brass-deep),
+      var(--shadow-board);
+  }
+
+  .sbx-phone-screen {
+    border-radius: calc(var(--radius-l) - var(--space-2));
+  }
+}

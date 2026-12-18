@@ -118,7 +118,8 @@ export function createAudioEngine(options: AudioEngineOptions): AudioEngine {
         return;
       }
       try {
-        await Promise.all([c.audioWorklet.addModule(new URL("./worklets/playback.js", import.meta.url)), c.audioWorklet.addModule(new URL("./worklets/capture.js", import.meta.url))]);
+        // Served as plain files from web/public/worklets. (Bundled, they were inlined as data: URLs, which not every browser loads as a worklet.)
+        await Promise.all([c.audioWorklet.addModule("/worklets/playback.js"), c.audioWorklet.addModule("/worklets/capture.js")]);
       } catch {
         void c.close();
         return;

@@ -1,0 +1,626 @@
+/* Caller phone. Class prefix: cl-  Sizes follow the phone shell (cqi), not the window. */
+
+/*
+ * Every rule is scoped under .cl-shell. That lifts it above the shared rules of phone/phone.css
+ * (.ph-btn, .ph-input, .ph-lamp ...) whatever order the bundler loads the two style sheets in.
+ */
+
+.cl-shell .cl-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+}
+
+.cl-shell .cl-body--center {
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding-top: var(--space-6);
+}
+
+.cl-shell .cl-intro {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cl-shell .cl-title {
+  font-family: var(--font-display);
+  font-size: 31px;
+  font-size: clamp(27px, 8.2cqi, 38px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.cl-shell .cl-title--big {
+  font-size: 41px;
+  font-size: clamp(34px, 11cqi, 52px);
+}
+
+.cl-shell .cl-lead {
+  font-size: 17px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* ---- idle: the dial ---- */
+
+.cl-shell .cl-dial {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.cl-shell .cl-dial--text {
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  text-align: left;
+}
+
+.cl-shell .cl-dial__btn {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  width: clamp(104px, 32cqi, 128px);
+  height: 120px;
+  height: clamp(104px, 32cqi, 128px);
+  margin: var(--space-2) 0 8px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--green-ink);
+  box-shadow:
+    0 7px 0 var(--ink),
+    0 0 0 9px var(--paper-raised),
+    0 0 0 10.5px var(--brass-deep),
+    0 7px 0 10.5px color-mix(in srgb, var(--ink) 16%, transparent);
+  color: var(--paper-raised);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 80ms var(--ease-out),
+    box-shadow 80ms var(--ease-out);
+}
+
+.cl-shell .cl-dial__btn:active {
+  transform: translateY(4px);
+  box-shadow:
+    0 3px 0 var(--ink),
+    0 -4px 0 9px var(--paper-raised),
+    0 -4px 0 10.5px var(--brass-deep);
+}
+
+.cl-shell .cl-dial__btn:focus-visible {
+  outline-offset: 14px;
+}
+
+.cl-shell .cl-dial__label {
+  margin-top: var(--space-4);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.cl-shell .cl-dial__tip {
+  max-width: 26ch;
+}
+
+.cl-shell .cl-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--brass);
+  background: var(--paper-raised);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.cl-shell .cl-note svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* ---- single-message scenes: mic prompt, mic blocked, connecting, ended, error ---- */
+
+.cl-shell .cl-badge {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper-raised);
+  box-shadow: 0 0 0 5px var(--paper), 0 0 0 6px var(--brass-deep);
+  color: var(--ink);
+}
+
+.cl-shell .cl-badge--amber {
+  background: color-mix(in srgb, var(--lamp-amber) 60%, var(--paper-raised));
+}
+
+.cl-shell .cl-badge--red {
+  background: color-mix(in srgb, var(--lamp-red) 30%, var(--paper-raised));
+}
+
+.cl-shell .cl-badge--ring {
+  animation: cl-ring 1.6s ease-in-out infinite;
+}
+
+@keyframes cl-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 5px var(--paper), 0 0 0 6px var(--brass-deep);
+  }
+  50% {
+    box-shadow: 0 0 0 5px var(--paper), 0 0 0 6px var(--brass-deep),
+      0 0 0 14px color-mix(in srgb, var(--lamp-amber) 45%, transparent);
+  }
+}
+
+.cl-shell .cl-help {
+  display: grid;
+  gap: 6px;
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--brass);
+  background: var(--paper-raised);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.cl-shell .cl-steps {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: 2.2em;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.cl-shell .cl-steps li::marker {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.cl-shell .cl-stack {
+  align-self: stretch;
+  display: grid;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-4);
+}
+
+.cl-shell .cl-last {
+  align-self: stretch;
+  display: grid;
+  gap: 6px;
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--brass);
+  background: var(--paper-raised);
+}
+
+.cl-shell .cl-last blockquote {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+/* ---- in call, voice ---- */
+
+.cl-shell .cl-call {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* who, meters and captions give way when the screen is short; the controls below never move off screen */
+.cl-shell .cl-call__top {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) 0;
+}
+
+.cl-shell .cl-who {
+  flex: none;
+  display: grid;
+  gap: 6px;
+}
+
+.cl-shell .cl-who__name {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-size: clamp(26px, 8cqi, 36px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+}
+
+.cl-shell .cl-phase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-3);
+  margin-top: 4px;
+  padding-left: 4px;
+}
+
+.cl-shell .cl-phase__sentence {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.cl-shell .cl-meters {
+  flex: none;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--paper-line);
+  border-bottom: 1px solid var(--paper-line);
+}
+
+.cl-shell .cl-captions {
+  flex: 1 1 0;
+  min-height: 84px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, black 30%);
+  mask-image: linear-gradient(180deg, transparent 0, black 30%);
+}
+
+.cl-shell .cl-captions__empty {
+  color: var(--ink-soft);
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.cl-shell .cl-line {
+  flex: none;
+  display: grid;
+  gap: 2px;
+}
+
+.cl-shell .cl-line__who {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cl-shell .cl-line__text {
+  font-size: 20px;
+  font-size: clamp(18px, 5.2cqi, 22px);
+  line-height: 1.25;
+}
+
+/* Hilde and Oma speak in the display face, the caller in the text face */
+.cl-shell .cl-line--hilde .cl-line__text,
+.cl-shell .cl-line--oma .cl-line__text {
+  font-family: var(--font-display);
+  font-size: 23px;
+  font-size: clamp(21px, 6.2cqi, 27px);
+  font-weight: 500;
+  line-height: 1.18;
+}
+
+.cl-shell .cl-line--caller {
+  padding-left: var(--space-4);
+  border-left: 3px solid var(--paper-line);
+}
+
+.cl-shell .cl-line--old {
+  opacity: 0.55;
+}
+
+.cl-shell .cl-line--live .cl-line__text {
+  color: var(--ink-soft);
+}
+
+.cl-shell .cl-controls {
+  flex: none;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+}
+
+.cl-shell .cl-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.cl-shell .cl-key {
+  min-height: 58px;
+  padding: 8px 10px;
+  font-size: 16px;
+}
+
+.cl-shell .cl-switch {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 14px;
+  text-align: left;
+}
+
+.cl-shell .cl-switch__text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  font-size: 16px;
+}
+
+.cl-shell .cl-switch__text small {
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.cl-shell .cl-switch__state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 78px;
+  padding: 4px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.cl-shell .cl-switch__knob {
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper-dim);
+}
+
+.cl-shell .cl-switch--on .cl-switch__state {
+  flex-direction: row-reverse;
+  background: color-mix(in srgb, var(--lamp-green) 35%, var(--paper-raised));
+}
+
+.cl-shell .cl-switch--on .cl-switch__knob {
+  background: var(--green-ink);
+}
+
+.cl-shell .cl-hangup {
+  margin-top: var(--space-2);
+}
+
+/* ---- in call, typed ---- */
+
+.cl-shell .cl-chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cl-shell .cl-chat__head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--paper-line);
+}
+
+.cl-shell .cl-chat__who {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.cl-shell .cl-chat__name {
+  font-family: var(--font-display);
+  font-size: 23px;
+  font-size: clamp(21px, 6.2cqi, 26px);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.cl-shell .cl-chat__hang {
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 76px;
+  min-height: 60px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.cl-shell .cl-chat__log {
+  flex: 1;
+  min-height: 96px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  list-style: none;
+}
+
+.cl-shell .cl-chat__log > :first-child {
+  margin-top: auto;
+}
+
+.cl-shell .cl-chat__empty,
+.cl-shell .cl-chat__note {
+  color: var(--ink-soft);
+  font-size: 16px;
+}
+
+.cl-shell .cl-chat__note {
+  align-self: center;
+  padding: 6px 14px;
+  border: 1px solid var(--brass-deep);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lamp-amber) 30%, var(--paper-raised));
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.cl-shell .cl-msg {
+  display: grid;
+  gap: 3px;
+  max-width: 92%;
+}
+
+.cl-shell .cl-msg__who {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cl-shell .cl-msg__text {
+  overflow-wrap: anywhere;
+}
+
+.cl-shell .cl-msg--hilde .cl-msg__text,
+.cl-shell .cl-msg--oma .cl-msg__text {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-size: clamp(19px, 5.6cqi, 23px);
+  font-weight: 500;
+  line-height: 1.22;
+}
+
+.cl-shell .cl-msg--caller {
+  align-self: flex-end;
+  justify-items: end;
+}
+
+.cl-shell .cl-msg--caller .cl-msg__text {
+  padding: 10px 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-m) var(--radius-m) var(--radius-s) var(--radius-m);
+  background: var(--paper-raised);
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.cl-shell .cl-msg--live .cl-msg__text {
+  border-style: dashed;
+  color: var(--ink-soft);
+}
+
+.cl-shell .cl-composer {
+  flex: none;
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px var(--space-3) calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1.5px solid var(--ink);
+  background: var(--paper-raised);
+}
+
+.cl-shell .cl-composer__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cl-shell .cl-composer__input {
+  flex: 1;
+  background: var(--paper);
+}
+
+.cl-shell .cl-composer__send {
+  flex: none;
+  width: 60px;
+  min-height: 56px;
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+/* ---- inside the 340 px frame of the practice household: the same screen, a little tighter ---- */
+
+@container (max-width: 350px) {
+  .cl-shell .cl-body {
+    gap: var(--space-4);
+    padding-top: var(--space-4);
+  }
+
+  .cl-shell .cl-body--center {
+    gap: var(--space-3);
+    padding-top: var(--space-5);
+  }
+
+  .cl-shell .cl-badge {
+    width: 68px;
+    height: 68px;
+  }
+
+  .cl-shell .cl-dial__label {
+    margin-top: var(--space-3);
+    font-size: 23px;
+  }
+
+  .cl-shell .cl-call__top {
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+  }
+
+  .cl-shell .cl-key {
+    gap: 8px;
+    padding: 8px;
+    font-size: 15px;
+  }
+
+  .cl-shell .cl-switch {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .cl-shell .cl-switch__state {
+    width: 68px;
+    gap: 6px;
+  }
+
+  .cl-shell .cl-hangup {
+    min-height: 64px;
+  }
+}
