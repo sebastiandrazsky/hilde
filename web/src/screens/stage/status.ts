@@ -12,7 +12,10 @@ import type {
   TimelineStep,
   VerificationView,
 } from "../../../../shared/protocol";
-import type { CordMode, LampColor } from "../../design/Cord";
+/** where the line is: at rest, between caller and Hilde, held, through to the protected phone, or parted */
+export type CordMode = "parked" | "loose" | "hold" | "plugged" | "dropped";
+/** the state of a station: off, on, being asked, confirmed, refused */
+export type LampColor = "off" | "paper" | "amber" | "green" | "red";
 
 export type StageTone = "quiet" | "neutral" | "warn" | "good" | "bad";
 
@@ -422,3 +425,9 @@ export const BRAIN_WORDS: Record<CallView["brain"], string> = {
   "grok-text": "Grok text",
   scripted: "Simulated: scripted Hilde",
 };
+
+/** "A. B. C." -> ["A.", "B. C."]: the first statement, and what follows it. */
+export function splitSentence(text: string): [string, string] {
+  const m = /^(.*?[.!?])\s+(.*)$/s.exec(text);
+  return m ? [m[1] ?? text, m[2] ?? ""] : [text, ""];
+}

@@ -1,130 +1,233 @@
-import { Fragment, useMemo } from "react";
-import { CordRail } from "../design/Cord";
+import { useMemo } from "react";
+import type { CallView, HouseholdPublic, MemberPublic, TimelineStep, VerificationView } from "../../../shared/protocol";
+import Qr from "../design/Qr";
+import { usePageTheme, themeFromAddress } from "../design/theme";
+import { Status, Wordmark, type Tone } from "../design/ui";
 import { cls, useNow } from "../design/useNow";
-import "../design/board.css";
 import type { StageScreenProps } from "./contracts";
-import { CallerPanel, CornerQr, FamilyPanel, IdleBody, State, Strip } from "./stage/parts";
-import { BRAIN_WORDS, currentVerification, shownCall, stageStatus } from "./stage/status";
+import { Scene } from "./stage/Scene";
+import { BRAIN_WORDS, SIGNAL_WORDS, bareUrl, currentVerification, shownCall, signalKinds, splitSentence, stageStatus, visibleSteps } from "./stage/status";
 import "./stage/stage.css";
 
-/** "A. B. C." -> ["A.", "B.", "C."], so the sentence breaks between statements and not inside one. */
-function sentences(text: string): string[] {
-  return text.split(/(?<=[.!?])\s+/).filter(Boolean);
+const STEP_TONE: Record<TimelineStep["tone"], Tone> = { neutral: "idle", good: "safe", warn: "ask", bad: "danger" };
+
+function memberState(m: MemberPublic, v: VerificationView | null): { tone: Tone; word: string; live: boolean } {
+  if (v && v.memberId === m.id) {
+    if (v.status === "pending") return { tone: "ask", word: "being asked", live: true };
+    if (v.status === "confirmed") return { tone: "safe", word: "confirmed", live: false };
+    if (v.status === "denied") return { tone: "danger", word: "said no", live: false };
+    if (v.status === "expired") return { tone: "danger", word: "no answer", live: false };
+  }
+  if (m.simulated) return { tone: "idle", word: "simulated stand-in", live: false };
+  if (!m.enrolled) return { tone: "idle", word: "no phone enrolled", live: false };
+  return m.online ? { tone: "safe", word: "phone online", live: false } : { tone: "idle", word: "phone offline", live: false };
+}
+
+function Heard({ call, oma }: { call: CallView; oma: string }) {
+  const lines = call.transcript.slice(-2);
+  const signs = signalKinds(call);
+  return (
+    <section className="stg-col stg-col--heard" aria-label="What was said">
+      <h2 className="stg-h">What was said</h2>
+      {lines.length === 0 ? (
+        <p className="stg-empty">Nothing yet.</p>
+      ) : (
+        <ol className="stg-lines">
+          {lines.map((l, i) => (
+            <li key={l.id} className="stg-line" data-who={l.who} data-last={i === lines.length - 1 ? "true" : undefined}>
+              <span className="stg-line__who">{l.who === "hilde" ? "Hilde" : l.who === "oma" ? oma : "Caller"}</span>
+              <span className="stg-line__text">{l.text}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {signs.length > 0 ? (
+        <p className="stg-signs">
+          <Status tone="danger">Warning signs: {signs.map((k) => SIGNAL_WORDS[k].toLowerCase()).join(", ")}.</Status>
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function After({ call, oma }: { call: CallView; oma: string }) {
+  if (call.message) {
+    return (
+      <section className="stg-col stg-col--heard" aria-label={`Message for ${oma}`}>
+        <h2 className="stg-h">Message for {oma}</h2>
+        <p className="stg-report__head">{call.message.text}</p>
+        <p className="stg-report__body">
+          {call.message.from ? `The caller said: ${call.message.from}.` : "The caller left no name."}
+          {call.message.callbackNumber ? ` Call back ${call.message.callbackNumber}.` : ""}
+        </p>
+      </section>
+    );
+  }
+  const r = call.report;
+  if (!r) return <Heard call={call} oma={oma} />;
+  return (
+    <section className="stg-col stg-col--heard" aria-label="Incident report">
+      <h2 className="stg-h">
+        Incident report <span className="stg-h__by">{r.generatedBy === "grok" ? "written by Grok after the call" : "from a template, no model"}</span>
+      </h2>
+      <p className="stg-report__head">{r.headline}</p>
+      <ul className="stg-tactics">
+        {r.tactics.slice(0, 3).map((t) => (
+          <li key={t.name}>
+            <span className="stg-tactics__name">{t.name}</span>
+            <span className="stg-tactics__said">{t.evidence}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Steps({ call, max }: { call: CallView; max: number }) {
+  const { steps } = visibleSteps(call, max);
+  return (
+    <section className="stg-col stg-col--steps" aria-label="What Hilde did">
+      <h2 className="stg-h">
+        What Hilde did <span className="stg-h__by">{call.timeline.length} steps</span>
+      </h2>
+      <ol className="stg-steps">
+        {steps.map((s, i) => (
+          <li key={s.id} className="stg-step" data-tone={STEP_TONE[s.tone]} data-last={i === steps.length - 1 ? "true" : undefined}>
+            <span className="stg-step__dot" aria-hidden="true" />
+            <span className="stg-step__title">{s.title}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Family({ household, v, children }: { household: HouseholdPublic; v: VerificationView | null; children?: React.ReactNode }) {
+  return (
+    <section className="stg-col stg-col--family" aria-label="Who can confirm">
+      <h2 className="stg-h">Who can confirm</h2>
+      <ul className="stg-members">
+        {household.members.map((m) => {
+          const st = memberState(m, v);
+          return (
+            <li key={m.id} className="stg-member">
+              <span className="stg-member__name">
+                {m.name} <span className="stg-member__rel">{m.relation}</span>
+              </span>
+              <Status tone={st.tone} live={st.live}>
+                {st.word}
+              </Status>
+            </li>
+          );
+        })}
+      </ul>
+      {children}
+    </section>
+  );
 }
 
 /**
- * The switchboard, as shown on the projector.
+ * The stage, as shown on the projector.
  *
- * Pure: it renders a StageView and nothing else. The only state it keeps is presentation:
- * the cord's animation and a clock for the countdown ring.
- *
- * Full mode is drawn on a 1920 x 1080 board that scales as one piece to whatever screen it gets,
- * so nothing reflows between the laptop and the projector. Compact mode (inside the practice household)
- * keeps the sentence and the cord and drops what the phones next to it already show.
+ * Pure: it renders a StageView. The only state it keeps is a clock for the countdown.
+ * Full mode is one 16:9 board that scales as a piece to the screen it gets, so the laptop and the projector show
+ * the same picture. Compact mode (inside the practice household) keeps the sentence and the line.
  */
 export default function Stage({ view, connection, compact = false }: StageScreenProps) {
   const status = useMemo(() => stageStatus(view), [view]);
   const call = shownCall(view);
   const live = view.activeCall !== null;
-  const idle = call === null;
-  const pending = call ? currentVerification(call)?.status === "pending" : false;
+  const v = call ? currentVerification(call) : null;
+  const pending = v?.status === "pending";
+
+  usePageTheme(compact ? null : "dark");
+  const theme = compact ? undefined : (themeFromAddress() ?? "dark");
 
   // The countdown runs on the server's clock: this device's clock may be minutes off.
   const offset = useMemo(() => view.serverTime - Date.now(), [view.serverTime]);
-  const now = useNow(200, pending) + offset;
+  const now = useNow(pending ? 200 : 500, live) + offset;
 
   const oma = view.household.protectedName;
-  const rail = {
-    mode: status.cord,
-    lamp: status.lamp,
-    pulse: status.pulse,
-    label: status.cordLabel,
-    word: status.lampWord,
-    left: (
-      <>
-        <span className="stg-plate-title">Caller</span>
-        <State lamp={status.callerLamp} word={status.callerWord} className="stg-plate-state" />
-      </>
-    ),
-    right: (
-      <>
-        <span className="stg-plate-title">{oma}</span>
-        <State lamp={status.omaLamp} word={status.omaWord} pulse={status.omaPulse} className="stg-plate-state" />
-      </>
-    ),
-  };
+  const [first, rest] = splitSentence(status.sentence);
+  const callUrl = bareUrl(view.callUrl);
+
+  const meta: string[] = [];
+  if (call) meta.push(`Call ${call.shortId}`);
+  if (call) meta.push(BRAIN_WORDS[call.brain]);
+  if (!view.voiceReady) meta.push("voice engine offline, typed calls only");
 
   return (
-    <div className={cls("stg-frame", compact ? "stg-frame--compact" : "stg-frame--full", "brd-ground")} data-tone={status.tone}>
-      <div className={cls("stg", compact ? "stg--compact" : "stg--full", idle && "stg--idle", connection !== "online" && "stg--lost")}>
-        <header className="stg-top">
-          <div className="stg-brand">
-            <span className="stg-wordmark">Hilde</span>
-            <span className="stg-topline">
-              Switchboard for {oma} · Line {view.household.line}
-            </span>
-          </div>
-          <div className="stg-chips">
-            {call && <span className="brd-plate">Call {call.shortId}</span>}
-            {call &&
-              (call.brain === "scripted" ? (
-                <span className="brd-plate brd-plate--sim">{BRAIN_WORDS.scripted}</span>
+    <div className={cls("stg", compact ? "stg--compact" : "stg--full")} data-theme={theme === "system" ? undefined : theme} data-tone={status.tone} data-idle={call ? undefined : "true"}>
+      <div className="stg-board">
+        {!compact ? (
+          <header className="stg-bar">
+            <Wordmark size={34} />
+            <p className="stg-meta">
+              {connection !== "online" ? (
+                <Status tone="danger" live={connection === "reconnecting"}>
+                  {connection === "reconnecting" ? "Reconnecting, showing the last known state" : "Offline, showing the last known state"}
+                </Status>
               ) : (
-                <span className="brd-plate">{BRAIN_WORDS[call.brain]}</span>
-              ))}
-            {!view.voiceReady && (
-              <span className="brd-plate stg-chip-voice">
-                <i className="brd-lamp brd-lamp--amber" aria-hidden="true" />
-                voice engine offline: text calls only
-              </span>
-            )}
-          </div>
-        </header>
+                meta.join(" · ") || `Line ${view.household.line}`
+              )}
+            </p>
+          </header>
+        ) : null}
 
-        <div className="stg-status">
-          <div className="stg-status-live" aria-live="polite" aria-atomic="true">
-            <h1 className="stg-sentence" key={status.sentence}>
-              {sentences(status.sentence).map((part, i) => (
-                <Fragment key={i}>
-                  <span className="stg-sentence-part">{part}</span>{" "}
-                </Fragment>
-              ))}
-            </h1>
-            {idle && !compact && <p className="stg-subsentence">Hilde answers when someone calls {oma}.</p>}
-          </div>
-          {!live && !idle && !compact && <CornerQr view={view} />}
+        <div className="stg-say" aria-live="polite" aria-atomic="true">
+          <h1 className="stg-sentence" key={status.sentence}>
+            <span className="stg-sentence__first">{first}</span>
+            {rest ? <span className="stg-sentence__rest"> {rest}</span> : null}
+            {!call ? <span className="stg-sentence__rest"> Hilde answers when someone calls {oma}.</span> : null}
+          </h1>
         </div>
 
+        <Scene status={status} call={call} household={view.household} verification={v} now={now} className="stg-scene" />
+
         {compact ? (
-          <div className="stg-rail-slot">
-            <CordRail key="compact" size="compact" className="stg-rail stg-rail--wide" {...rail} />
-            <CordRail key="narrow" size="narrow" className="stg-rail stg-rail--narrow" holdLabel={false} {...rail} />
+          call ? (
+            <p className="stg-latest">
+              {compact && call.brain === "scripted" ? "Simulated conversation. " : ""}
+              {call.timeline.length > 0 ? `Step ${call.timeline.length}: ${call.timeline[call.timeline.length - 1]?.title}` : ""}
+            </p>
+          ) : null
+        ) : call ? (
+          <div className="stg-foot">
+            {live ? <Heard call={call} oma={oma} /> : <After call={call} oma={oma} />}
+            <Steps call={call} max={5} />
+            <Family household={view.household} v={v}>
+              {!live ? (
+                <div className="stg-again">
+                  {view.household.members.length <= 2 ? <Qr value={view.callUrl} label={`Call ${oma}'s line`} className="stg-again__qr" /> : null}
+                  <p className="stg-again__text">
+                    Your turn. Scan to call the line.
+                    <span>{callUrl}</span>
+                  </p>
+                </div>
+              ) : (
+                <p className="stg-rule">Only an enrolled phone can confirm, and only for the call it was asked about.</p>
+              )}
+            </Family>
           </div>
         ) : (
-          <CordRail size="full" className="stg-rail" {...rail} />
-        )}
-
-        {idle && !compact ? (
-          <IdleBody view={view} now={now} />
-        ) : (
-          <>
-            <div className="stg-body">
-              <CallerPanel call={call} household={view.household} compact={compact} />
-              <FamilyPanel household={view.household} call={call} now={now}>
-                <p className="stg-family-rule">A caller who names one of them is checked on that phone, and only that phone.</p>
-              </FamilyPanel>
-            </div>
-            <Strip call={call} maxSteps={compact ? 3 : 7} />
-          </>
-        )}
-
-        {connection !== "online" && (
-          <div className="stg-banner" role="status">
-            <i className={cls("brd-lamp", "brd-lamp--amber", connection === "reconnecting" && "brd-lamp--pulse")} aria-hidden="true" />
-            <span className="stg-banner-text">
-              {connection === "reconnecting" ? "Reconnecting to the switchboard" : "Switchboard offline"}
-            </span>
-            <span className="stg-banner-note">showing the last known state</span>
+          <div className="stg-foot stg-foot--idle">
+            <section className="stg-invite" aria-label="Call the line">
+              <Qr value={view.callUrl} label={`Call ${oma}'s line`} className="stg-invite__qr" />
+              <div>
+                <p className="stg-invite__head">Be the caller.</p>
+                <p className="stg-invite__body">Scan the code and try to get {oma} to hand over money.</p>
+                <p className="stg-invite__url">{callUrl}</p>
+              </div>
+            </section>
+            <section className="stg-col stg-col--steps" aria-label="How Hilde decides">
+              <h2 className="stg-h">How Hilde decides</h2>
+              <ol className="stg-how">
+                <li>She answers and says she is an AI.</li>
+                <li>A caller who names a relative waits while that relative is asked on their own phone.</li>
+                <li>No signed yes, no connection. Silence is never a yes.</li>
+              </ol>
+            </section>
+            <Family household={view.household} v={null} />
           </div>
         )}
       </div>
