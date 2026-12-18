@@ -251,7 +251,7 @@ async function api(req: Request, url: URL, ip: string): Promise<Response> {
   }
 
   if (path === "/api/sandbox" && method === "POST") {
-    if (limited(ip, "sandbox", 30 * LIMIT_SCALE)) return err("rate_limited", "Too many practice households from this address. Try again in a minute.");
+    if (limited(ip, "sandbox", 90 * LIMIT_SCALE)) return err("rate_limited", "Too many practice households from this address. Try again in a minute.");
     const body = await readBody(req);
     try {
       const h = store.createSandbox({ verificationTtlMs: typeof body.verificationTtlMs === "number" ? body.verificationTtlMs : undefined });
@@ -303,7 +303,7 @@ async function api(req: Request, url: URL, ip: string): Promise<Response> {
   }
 
   if (path === "/api/enroll" && method === "POST") {
-    if (limited(ip, "enroll", 30 * LIMIT_SCALE)) return err("rate_limited", "Too many attempts. Wait a minute.");
+    if (limited(ip, "enroll", 120 * LIMIT_SCALE)) return err("rate_limited", "Too many attempts. Wait a minute.");
     const body = await readBody(req);
     const r = await approvals.enroll(body);
     if (!r.ok) return err(r.error, r.message);
@@ -320,7 +320,7 @@ async function api(req: Request, url: URL, ip: string): Promise<Response> {
   }
 
   if (path === "/api/calls" && method === "POST") {
-    if (limited(ip, "calls", 40 * LIMIT_SCALE)) return err("rate_limited", "Too many calls from this address. Wait a minute.");
+    if (limited(ip, "calls", 240 * LIMIT_SCALE)) return err("rate_limited", "Too many calls from this address. Wait a minute.");
     const body = await readBody(req);
     const h = store.householdByLine(body.line);
     if (!h) return err("not_found", "This line does not exist.");
@@ -366,7 +366,7 @@ async function api(req: Request, url: URL, ip: string): Promise<Response> {
 
   const decisionMatch = /^\/api\/verify\/([^/]{1,200})\/decision$/.exec(path);
   if (decisionMatch && method === "POST") {
-    if (limited(ip, "decide", 120 * LIMIT_SCALE)) return err("rate_limited", "Too many attempts. Wait a minute.");
+    if (limited(ip, "decide", 600 * LIMIT_SCALE)) return err("rate_limited", "Too many attempts. Wait a minute.");
     const body = await readBody(req);
     let requestId = decisionMatch[1]!;
     try {
@@ -423,7 +423,7 @@ const server = Bun.serve<SocketData, never>({
 
   async fetch(req, srv) {
     const url = new URL(req.url);
-    const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim() || srv.requestIP(req)?.address || "unknown";
+    const ip = req.headers.get("x-real-ip")?.trim() || (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim() || srv.requestIP(req)?.address || "unknown";
 
     if (url.pathname === "/health") return new Response("ok");
 

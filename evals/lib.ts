@@ -117,11 +117,21 @@ export class HildeClient {
   constructor(readonly base: string) {}
 
   async http(method: string, path: string, body?: unknown, bearer?: string): Promise<{ status: number; json: any }> {
-    const res = await fetch(`${this.base}${path}`, {
-      method,
-      headers: { ...(body !== undefined ? { "content-type": "application/json" } : {}), ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
+    const send = () =>
+      fetch(`${this.base}${path}`, {
+        method,
+        headers: { ...(body !== undefined ? { "content-type": "application/json" } : {}), ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
+    let res = await send();
+    // A deployed server limits requests per address. Setting up a household or a call is not what a case tests,
+    // so the client waits and tries again. (Decisions and other requests are never retried.)
+    if (res.status === 429 && (path === "/api/sandbox" || path === "/api/calls" || path === "/api/enroll")) {
+      for (let i = 0; i < 40 && res.status === 429; i++) {
+        await sleep(2000);
+        res = await send();
+      }
+    }
     let json: any = null;
     try {
       json = await res.json();
