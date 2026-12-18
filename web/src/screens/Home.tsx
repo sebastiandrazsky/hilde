@@ -86,7 +86,7 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
 
       <section className="hom-facts" aria-label="Why, how, and the evidence">
         <div className="hom-fact">
-          <h2>Austria, 2025: about 10 million euros lost.</h2>
+          <h2>Austria, 2025: about&nbsp;10&nbsp;million euros lost.</h2>
           <p>
             That is the registered damage from about 700 shock calls. A stranger plays a grandchild in trouble, or a police
             officer speaking about one, and wants money the same day. Sebastian, who built Hilde, knows this from home: his

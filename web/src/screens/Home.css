@@ -206,6 +206,13 @@
 .hom-foot p {
   margin: 0;
 }
+/* no one-word last lines in the small print */
+.hom-note,
+.hom-replay__label,
+.hom-fact p,
+.hom-foot p {
+  text-wrap: pretty;
+}
 /* links here are as quiet as the text around them: the page has three colours and blue is not one of them */
 .hom-foot a {
   color: inherit;

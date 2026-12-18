@@ -188,6 +188,25 @@
   text-decoration-color: var(--ink-faint);
   text-underline-offset: 0.2em;
 }
+/* no orphans: headings balance, sentences wrap with care */
+.ev h1,
+.ev h2 {
+  text-wrap: balance;
+}
+.ev p,
+.ev summary,
+.ev li {
+  text-wrap: pretty;
+}
+
+/* the total is the section's one focal point */
+.ev-row .hl-row__trail.hl-title-2 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
 .ev-files a {
   display: inline-flex;
   align-items: center;
