@@ -1,0 +1,15 @@
+grok usage, read 2026-12-18 13:51:20 CET (account fields removed)
+{
+  "status": "ok",
+  "plan": "Free",
+  "period": "weekly",
+  "usedPercent": 100.0,
+  "resetsAt": "2026-12-25T09:58:08Z",
+  "payAsYouGo": {
+    "mode": "unlimited",
+    "usedCents": 0
+  }
+}
+
+Read by the lead. Earlier readings: 28.0 before attempt 1 (13:00), 78.0 before attempt 2 (13:12): see the run.meta.txt files.
+No Grok Build run was started after attempt 2. With the free quota used up, a further run would be billed pay-as-you-go, which needs Sebastian's approval.

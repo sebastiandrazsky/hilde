@@ -41,7 +41,7 @@ const out: string[] = [];
 const heldout = files.filter((f) => f.startsWith("heldout-")).map((f) => ({ f, j: read<EvalFile>(f) }));
 heldout.sort((a, b) => a.j.startedAt.localeCompare(b.j.startedAt));
 if (heldout.length) {
-  out.push("### Held-out set (95 cases, frozen before the first run)", "");
+  out.push("### Held-out set (95 cases frozen before the first run, 16 more frozen at 13:47)", "");
   out.push(`| Run | Engine | Target | Time | Passed | Failed | Skipped | File |`, `|---|---|---|---|---|---|---|---|`);
   for (const { f, j } of heldout) {
     const run = /run(\d+)/.exec(f)?.[1];
@@ -62,6 +62,20 @@ if (heldout.length) {
     );
   }
   out.push("");
+  // the addendum, on its own: these cases were written after run 1 and had never been run with the model before
+  try {
+    const add = JSON.parse(readFileSync("evals/heldout/90-added-by-review.json", "utf8"));
+    const ids = new Set<string>(((add.cases ?? add) as { id: string }[]).map((c) => c.id));
+    for (const { f } of heldout) {
+      const full = read<{ results: { id: string; status: string }[]; engine: string }>(f);
+      const mine = full.results.filter((r) => ids.has(r.id));
+      if (!mine.length) continue;
+      const ran = mine.filter((r) => r.status !== "skipped");
+      out.push(`The 16 cases added by the review, in \`${f}\`: ${ran.filter((r) => r.status === "pass").length} of ${ran.length} passed${mine.length - ran.length ? `, ${mine.length - ran.length} skipped (needs the model)` : ""}.`, "");
+    }
+  } catch {
+    /* no addendum */
+  }
   const bad = heldout.filter(({ j }) => j.manifestMismatched?.length);
   out.push(bad.length ? `**Manifest mismatch in: ${bad.map((b) => b.f).join(", ")}**` : "Every run checked the case files against `evals/heldout/MANIFEST.sha256` first: all match.", "");
   for (const { f, j } of heldout) {
