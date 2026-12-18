@@ -1,0 +1,19 @@
+grok version: grok 2.0.21 (87734434fd21, public 1.0.112) [unified]
+started: 2026-12-18 14:54:33 CET
+auth: env (project API key from .env, empty CLI profile; billed to the project's xAI API credits)
+ended: 2026-12-18 14:58:01 CET
+grok exit code: 0
+success result line present: yes
+reasoning effort: medium; time limit: 480s
+model: grok-4.6; apiKeySource: env
+new or changed files during the run (git status before vs after; lines outside this task's files belong to other workers writing at the same time):
+   M README.md
+   M evals/results/dev-scripted-deployed.json
+   M evals/results/heldout-scripted-deployed.json
+   M web/src/screens/caller/parts.tsx
+  ?? evals/redteam/round1-fixes.json
+  ?? grok-build/08-approval-fuzz/run.before.txt
+  ?? grok-build/08-approval-fuzz/run.jsonl
+  ?? grok-build/08-approval-fuzz/run.meta.txt
+  ?? grok-build/08-approval-fuzz/run.stderr
+  ?? tests/approval-fuzz.test.ts
