@@ -338,7 +338,7 @@ export class GrokRealtimeBrain implements BrainSession {
     if (this.closed) return;
     this.closed = true;
     // phone line: end the telephone call itself, not only our session with it
-    if (this.sipCallId) void sipHangup(this.apiKey, this.sipCallId);
+    if (this.sipCallId) void sipHangup(this.apiKey, this.sipCallId).then((ok) => console.log(`[phone] hang-up at the provider: ${ok ? "accepted" : "NOT accepted"}`));
     try {
       this.ws?.close();
     } catch {

@@ -69,8 +69,8 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
           </a>
         </div>
         <p className="hom-note">
-          Opens a practice household in this browser, no sign-up. You play the caller, the grandson and Oma. Calls arrive through
-          the browser, not the phone network.
+          Opens a practice household in this browser, no sign-up. You play the caller, the grandson and Oma. Practice calls
+          arrive through the browser. Hilde also answers a real telephone number.
         </p>
         <p className="hom-health" role={error ? "alert" : "status"}>
           <Status tone={state.tone} live={state.live}>

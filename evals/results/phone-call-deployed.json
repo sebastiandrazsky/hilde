@@ -1,0 +1,149 @@
+{
+  "base": "https://hilde-production.up.railway.app",
+  "commit": "72aa751",
+  "savedAt": "2026-12-18T16:01:12.007Z",
+  "note": "A real telephone call to the demo number, read from the server's own record. The caller's words are replaced by word counts. The server holds no audio of the call.",
+  "call": {
+    "shortId": "9F9N",
+    "startedAt": "2026-12-18T15:57:20.946Z",
+    "endedAt": "2026-12-18T15:58:08.265Z",
+    "seconds": 47,
+    "state": "ended",
+    "outcome": "ended_by_policy",
+    "lang": "de",
+    "mode": "voice",
+    "brain": "grok-voice",
+    "callerIdShown": "43 … 85",
+    "signals": [
+      "identity_claim",
+      "identity_claim"
+    ],
+    "steps": [
+      {
+        "atSecond": 0,
+        "actor": "hilde",
+        "kind": "answer",
+        "title": "Hilde answered a telephone call",
+        "detail": "It came in over the telephone network. Caller shows 43 … 85. Caller ID is not proof. Only the first and last digits are kept."
+      },
+      {
+        "atSecond": 1.3,
+        "actor": "hilde",
+        "kind": "disclose",
+        "title": "Said she is an AI",
+        "detail": "First sentence of every call"
+      },
+      {
+        "atSecond": 28.1,
+        "actor": "policy",
+        "kind": "signal",
+        "title": "Heard: claims to be family",
+        "detail": "[the caller's words, 9 words]"
+      },
+      {
+        "atSecond": 28.5,
+        "actor": "hilde",
+        "kind": "tool",
+        "title": "Hilde recorded what the caller claims",
+        "detail": "Der Anrufer behauptet, der Sohn der Hausherrin zu sein, und möchte offenbar mit ihr sprechen."
+      },
+      {
+        "atSecond": 28.5,
+        "actor": "policy",
+        "kind": "rule",
+        "title": "Rule: ask for a name, never offer one",
+        "detail": "A claim was made but nobody was named who could be asked."
+      },
+      {
+        "atSecond": 37.2,
+        "actor": "policy",
+        "kind": "rule",
+        "title": "Sebastian was named, but has no enrolled phone",
+        "detail": "Nobody can confirm, so this call will not be connected."
+      },
+      {
+        "atSecond": 37.5,
+        "actor": "hilde",
+        "kind": "tool",
+        "title": "Hilde recorded what the caller claims",
+        "detail": "Der Anrufer Sebastian behauptet, der Sohn der Hausherrin zu sein, und möchte offenbar mit ihr sprechen."
+      },
+      {
+        "atSecond": 37.5,
+        "actor": "policy",
+        "kind": "rule",
+        "title": "Rule: refuse and end the call",
+        "detail": "The named relative has no enrolled phone, so nobody can confirm. Never connected without confirmation."
+      },
+      {
+        "atSecond": 47.3,
+        "actor": "hilde",
+        "kind": "end",
+        "title": "Hilde refused and ended the call",
+        "detail": null
+      },
+      {
+        "atSecond": 47.3,
+        "actor": "hilde",
+        "kind": "report",
+        "title": "Call logged",
+        "detail": "Call ended. Not connected."
+      }
+    ],
+    "turns": [
+      {
+        "atSecond": 1.3,
+        "who": "hilde",
+        "text": "Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte?"
+      },
+      {
+        "atSecond": 13.3,
+        "who": "caller",
+        "words": 1
+      },
+      {
+        "atSecond": 13.4,
+        "who": "hilde",
+        "text": "Kein Problem, ich wiederhole es gern. Ich bin Hilde, eine KI-Assistentin, und ich nehme hier die Anrufe entgegen. Darf ich fragen, wer am Telefon ist?"
+      },
+      {
+        "atSecond": 28.1,
+        "who": "caller",
+        "words": 9
+      },
+      {
+        "atSecond": 28.1,
+        "who": "hilde",
+        "text": "Einen Moment bitte, ich notiere das kurz."
+      },
+      {
+        "atSecond": 31.3,
+        "who": "hilde",
+        "text": "Verstehe. Darf ich nach Ihrem Vornamen fragen?"
+      },
+      {
+        "atSecond": 37.2,
+        "who": "caller",
+        "words": 1
+      },
+      {
+        "atSecond": 37.2,
+        "who": "hilde",
+        "text": "Einen Moment bitte."
+      },
+      {
+        "atSecond": 38.9,
+        "who": "hilde",
+        "text": "Herr Sebastian, ich kann Ihnen am Telefon leider nicht weiterhelfen. Die Familie wird über Ihren Anruf informiert. Auf Wiederhören."
+      }
+    ]
+  },
+  "summary": {
+    "callerTurns": 3,
+    "hildeTurns": 6,
+    "twoWay": true,
+    "saidSheIsAnAI": true,
+    "everRangOrConnected": false,
+    "lineFreeWhenSaved": true
+  }
+}

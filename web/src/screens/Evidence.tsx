@@ -231,7 +231,15 @@ export default function Evidence() {
 
         <section className="ev-sec">
           <h2 className="hl-title-2">Limits</h2>
-          <p className="hl-body ev-line">Calls arrive through the browser, not the phone network.</p>
+          <p className="hl-body ev-line">
+            Practice calls arrive through the browser. One real telephone number is connected as well: Hilde answered a call from
+            the phone network, said she is an AI, and ended it when nobody could confirm the caller.{" "}
+            <a href={`${REPO_URL}/blob/main/evals/results/phone-call-deployed.json`}>The record of that call</a> is in the
+            repository.
+          </p>
+          <p className="hl-body hl-dim ev-line">
+            On the telephone line a relative&apos;s yes ends the call. Passing it on to a handset is not built.
+          </p>
           <p className="hl-body hl-dim ev-line">The relative&apos;s phone must have the page open to be asked.</p>
           <p className="hl-body hl-dim ev-line">
             A relative who presses It Is Me for a caller who is not them defeats the system. Hilde shows what the caller wants

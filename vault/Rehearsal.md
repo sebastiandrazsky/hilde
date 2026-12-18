@@ -67,5 +67,25 @@ Do the first three rows of the video script five times without reloading the pag
 - "What if the scammer clones the grandson's voice?" It does not matter how he sounds. Hilde never judges the voice. She asks the grandson's phone.
 - "What if the grandson's phone is stolen?" Then the thief can confirm, as with any second factor. The owner can replace the phone; the old key stops working.
 - "Is it legal?" Hilde says she is an AI in her first sentence, a fixed text. No audio is stored. No real number is dialled.
-- "What is simulated?" The telephone network: calls arrive through the browser. The home page replay. If the language model does not answer, Hilde says fixed sentences and the step list says so.
+- "What is simulated?" The home page replay. Practice calls arrive through the browser, not the phone network. If the language model does not answer, Hilde says fixed sentences and the step list says so. One real telephone number is connected: Hilde answers and screens a call to it, but cannot pass an approved call on to a handset yet.
+- "Does it work on a real phone line?" Yes, for one number since 16:57 today. The carrier forwards it to Grok's SIP entry, Grok sends our server a signed webhook, and the same rules run. The record of the first call is in the repo: `evals/results/phone-call-deployed.json`.
 - "How do you know it works five times in a row?" `bun scripts/golden-path.ts https://hilde-production.up.railway.app 5 --confirm` walks the visitor's path in a browser at desktop and phone width and writes `evals/results/golden-path-deployed.json`.
+
+## Optional: the real telephone call (30 seconds)
+
+Use it only if the browser demo has gone well and there is time. It is one call at a time and it uses the stage household.
+
+Before:
+- After every deploy, open the family page on the enrolled phone once, so the server knows the phone again. Without an enrolled phone online Hilde refuses the caller after he gives a name, which is correct but is not the story.
+- The stage screen is open. Nobody else is on the line.
+
+Do:
+1. Dial the demo number from your own mobile, speaker on. Hilde answers within a few seconds, in German for an Austrian number, and says she is an AI.
+2. Say you are the grandson and need money today. The board shows the call with your number masked.
+3. On the grandson's phone press Not Me. Hilde tells the caller the call was not confirmed and hangs up. Oma's phone never rang.
+
+Say: "That was the phone network, not a browser. Same rules, same signed answer."
+
+Do not press It Is Me on a telephone call in front of the audience unless you want to show the limit: Hilde then says this number cannot pass calls on yet and ends the call.
+
+If the call does not connect (Callcentric announcement, or endless ringing): say "the phone line is one hour old" and go back to the browser. Do not debug on stage.

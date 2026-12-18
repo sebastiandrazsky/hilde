@@ -184,7 +184,7 @@ function controllerEnv(h: Household) {
       // a telephone caller has no socket: the call is ended at the provider, after the last sentence
       const sip = store.calls.get(callId)?.phone?.sipCallId;
       if (sip) {
-        setTimeout(() => void sipHangup(XAI_KEY, sip), 1500);
+        setTimeout(() => void sipHangup(XAI_KEY, sip).then((ok) => console.log(`[phone] hang-up at the provider: ${ok ? "accepted" : "NOT accepted"}`)), 1500);
         return;
       }
       const ws = callerSockets.get(callId);

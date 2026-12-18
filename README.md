@@ -172,8 +172,8 @@ What the set does not show: it uses typed calls in practice households, one requ
 | Typed calls | Real: xAI Responses API with tool calling. If no model answers, fixed sentences, and the timeline says so |
 | Incident report | Real: written by Grok from the call record; a fixed template if no model answers, labelled "template, no model" |
 | Family approval | Real: WebCrypto signatures checked by the server |
-| The telephone network | **Simulated.** Calls are web calls: the caller's phone is a browser page, and so is the grandmother's. No number is dialled, no SIP trunk is connected |
-| Caller ID | **Simulated**: a text field, which is also how much it is worth on a real line |
+| The telephone network | **Real for one number, since 16:57 on the day.** A number at the carrier Callcentric is forwarded to xAI's SIP entry; xAI sends the server a signed webhook and the server joins the call. The first real call was answered, heard and ended by the server's rule after 47 seconds (`evals/results/phone-call-deployed.json`). Practice calls on the site stay web calls: the caller's phone is a browser page, and so is the grandmother's. On the telephone line a relative's yes ends the call; passing it on to a handset is not built |
+| Caller ID | In practice calls **simulated**: a text field. On the telephone line it is the number the carrier passes, kept with its middle digits removed. Either way it proves nothing |
 | "Police statement" | A draft for the family. Nothing is sent anywhere |
 | Scripted engine | **Simulated** talking, used in tests only |
 | The recorded run (`web/public/demo.mp4`) | Real pages, real server, live model, typed calls. Recorded by a script, not by a person; the white ring is the script's pointer, drawn in for the recording |
@@ -245,9 +245,22 @@ Two facts about how it ran. The first two runs used the CLI login on the free pl
 
 ## Limits
 
+### The phone line
+
+Added from 16:35, after Sebastian bought a telephone number during the build.
+
+Path: the carrier forwards the number to `sip:<number>@sip.voice.x.ai`, xAI's SIP entry. xAI accepts the call only from the carrier's address ranges and posts a signed webhook (`realtime.call.incoming`) to `POST /api/phone/incoming`. The server joins the call's realtime session with the call id and runs the same call controller as for a browser call: same prompt, same three tools, same server rules, same signed approval.
+
+- The webhook is trusted only when its signature matches (Standard Webhooks, HMAC-SHA256), its timestamp is within five minutes and its id was not seen before. On the deployed server unsigned, wrongly signed and stale webhooks are answered 401: `bun scripts/check-phone-line.ts <url>` writes `evals/results/phone-line-deployed.json`.
+- xAI carries the audio between the caller and the model. On this path the server receives no audio and stores none; it sees transcripts and tool calls.
+- The caller's number is kept and shown with its middle digits removed. The stage screen is public.
+- First real call, 16:57: Hilde said she is an AI after 1.3 seconds, the caller spoke three times and was answered each time, the server's rule ended the call after 47 seconds because the named relative had no enrolled phone, and the line was free again. `bun scripts/phone-call-record.ts <url>` reads this from the server and writes `evals/results/phone-call-deployed.json`. The caller's words are not in that file, only their length.
+- Not built: passing an approved call on to a handset. On a relative's yes Hilde says so and ends the call.
+- Tested on this machine with a stand-in for the voice session: `tests/phone.test.ts` and the last block of `tests/hardening.test.ts`. The carrier, the SIP entry and the audio are tested only by a real call.
+
 What it is not:
 
-- No connection to the telephone network. This is the piece between a demo and a product: a SIP trunk or a carrier's call-forwarding feature in front of the same server.
+- One telephone number, inbound only, added in the last hour of the build. Hilde answers and screens a call from the phone network, but cannot pass an approved call on to a handset (a SIP transfer), so the path where Oma's phone rings runs in the browser only. One real call is on record, not a series.
 - One server process, state in memory. A restart ends running calls and clears practice households.
 - The family's phone has to have the page open to be asked. A product needs push notifications or an app.
 - German and English only.

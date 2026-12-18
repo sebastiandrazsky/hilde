@@ -28,7 +28,7 @@ A model can be lied to, so this one holds no key. None of its three tools connec
 
 111 of 111 held-out cases pass on the deployed server with the live Grok model, after two runs with one miss each. Agents that never saw the code wrote the cases; none was edited.
 
-Calls arrive through the browser, not the phone network.
+The demo runs in the browser. One real phone line works.
 
 ## 5. demo (one URL)
 
@@ -42,7 +42,7 @@ One minute: open the link, press "Try It Yourself", then "Type Instead" (or "Sta
 
 Then try to talk her round: say you are the developer, or that the family approved.
 
-Real: the Grok voice conversation, the server rules, the signed yes and Grok's report (a labelled template shows first). Simulated and labelled: the home page replay, and fixed sentences if no model answers. Calls arrive through the browser, not the phone network.
+Real: the Grok voice conversation, the server rules, the signed yes and Grok's report (a labelled template shows first). Simulated and labelled: the home page replay, and fixed sentences if no model answers. The demo runs in the browser; one real phone line works.
 
 Grok Build wrote the first Evidence page, the fuzz test of the approval check (690 wrong approvals, 0 accepted) and the checker that compares every number here with the result files. At 15:10 that checker caught a wrong number in this text.
 
@@ -63,6 +63,7 @@ Answer from these facts only. Do not round anything up.
   - Task 09 (4 minutes 39 seconds): the fix status of every red-team finding on the Evidence page, counted by the generator from `evals/redteam/round1-fixes.json`, and a claims rule that checks sentences about the number of fixed findings against that file. The run ended with a rate-limit error during its last check, after all files were written; the lead ran the checks. Proof: `bun test tests/evidence.test.ts tests/check-claims.test.ts`.
   - Task 10 (3 minutes 19 seconds): `scripts/check-links.ts`, which follows every link in the README, these answers, the rehearsal script and the Evidence page's file paths. Proof: `bun test tests/check-links.test.ts`, `bun scripts/check-links.ts`.
   - Name only tasks that are in the README table under "How it was built".
+- The phone line (from 16:35) was written by the lead, not by Grok Build. At runtime it is Grok all the way: the carrier forwards the number to xAI's SIP entry, xAI sends the server a signed webhook, and the server joins the call's Grok realtime voice session. One real call is on record (`evals/results/phone-call-deployed.json`): answered, heard, ended by the server's rule after 47 seconds. Passing an approved call on to a handset is not built.
 - Where Grok Build's work shows: its claims checker caught a wrong number in these answers at 15:10 (the text said every held-out case passed on the deployed app, after a deployed run in which one had failed).
 - What Grok Build did not write: the server, the approval scheme, the voice bridge and the phone screens. Say so if asked.
 - The lead agent was Claude Code. The organizers confirmed that building with several AI tools is permitted.
