@@ -6,11 +6,11 @@ import { useEffect, useRef, useState } from "react";
 import type { OmaView } from "../../../shared/protocol";
 import { type AudioEngine, createAudioEngine } from "../audio/engine";
 import { useLiveView } from "../lib/socket";
-import { type KeepAwake, keepAwake } from "../lib/wake";
+import { type KeepAwake, keepAwake, useFirstTouch } from "../lib/wake";
 import OmaScreen from "../screens/Oma";
 import { createRinger } from "../screens/phone/ring";
 
-export function LiveOma({ token, audio = true }: { token: string; audio?: boolean }) {
+export function LiveOma({ token, audio = true, armOnFirstTouch = false }: { token: string; audio?: boolean; armOnFirstTouch?: boolean }) {
   const engine = useRef<AudioEngine | null>(null);
   const { view, connection, socket } = useLiveView<OmaView>(token, "oma", (d) => engine.current?.play(d));
   const [armed, setArmed] = useState(false);
@@ -38,18 +38,22 @@ export function LiveOma({ token, audio = true }: { token: string; audio?: boolea
     [],
   );
 
+  const arm = () => {
+    void ringer.current.arm();
+    if (awake.current) awake.current.request();
+    else awake.current = keepAwake();
+    setArmed(true);
+  };
+  // practice household only: the page's first tap turns the ringing on, so this phone shows no button for it
+  useFirstTouch(armOnFirstTouch && !armed, arm);
+
   return (
     <OmaScreen
       view={view}
-      armed={armed}
+      armed={armed || armOnFirstTouch}
       connection={connection}
       actions={{
-        arm: () => {
-          void ringer.current.arm();
-          if (awake.current) awake.current.request();
-          else awake.current = keepAwake();
-          setArmed(true);
-        },
+        arm,
         answer: (callId) => {
           ringer.current.stop();
           if (audio && !engine.current) {

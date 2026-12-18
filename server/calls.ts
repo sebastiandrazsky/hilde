@@ -6,7 +6,7 @@ import type { ClaimSummary, CallOutcome, ServerMsg, Signal, SignalKind } from ".
 import type { BrainHost, BrainSession } from "./agent/brain";
 import { type LineKey, line } from "./agent/prompt";
 import type { NextAction, ReportCallerArgs, TakeMessageArgs } from "./agent/tools";
-import { SIGNAL_LABEL, findNamedMember, selfIntroduction, nextAction, tripwire, isFamilyRelation } from "./policy";
+import { SIGNAL_LABEL, amountInText, findNamedMember, selfIntroduction, nextAction, tripwire, isFamilyRelation } from "./policy";
 import { buildReport, grokReport, shouldAlert } from "./report";
 import type { AcceptedApproval, Call, Household, Member, Store, Verification } from "./state";
 
@@ -270,10 +270,21 @@ export class CallController {
     return {
       ...c,
       asksForMoney: !!c?.asksForMoney || kinds.includes("money"),
+      // the server's word rule hears "20.000 Euro" before the model has reported it: the relative should see the sum
+      amountEur: c?.amountEur ?? this.heardAmount(),
       urgency: !!c?.urgency || kinds.includes("urgency"),
       secrecy: !!c?.secrecy || kinds.includes("secrecy"),
       summary: c?.summary || "",
     };
+  }
+
+  private heardAmount(): number | undefined {
+    for (const s of this.call.signals) {
+      if (s.kind !== "money" || s.source !== "tripwire") continue;
+      const n = amountInText(s.evidence);
+      if (n) return n;
+    }
+    return undefined;
   }
 
   private refreshPendingClaim() {
@@ -352,7 +363,7 @@ export class CallController {
       household.lastNotice = {
         at: store.now(),
         tone: "good",
-        text: `Hilde hat einen Anruf gestoppt. ${name} hat bestätigt: Das war jemand anderer. · Hilde stopped a call. ${name} confirmed it was someone else.`,
+        text: `Hilde hat einen Anruf gestoppt. ${name} hat gesagt: Das stimmt nicht. · Hilde stopped a call. ${name} said it was not true.`,
       };
       this.finalize();
       this.changed();

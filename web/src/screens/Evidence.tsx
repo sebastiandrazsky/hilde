@@ -122,6 +122,8 @@ export default function Evidence() {
         </p>
         <p className="hl-body hl-dim ev-line">
           Every number on this page is read from a result file in the repository by a script. Nothing is typed in by hand.
+          This page, the script that fills it and the check that the site&apos;s numbers match the files were first written by
+          Grok Build. Its <a href={`${REPO_URL}#grok-build`}>prompts and full logs</a> are in the repository.
         </p>
 
         <section className="ev-sec">

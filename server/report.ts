@@ -23,7 +23,7 @@ export function buildReport(h: Household, call: Call, now: number): IncidentRepo
     case "blocked_by_family":
       verdict = "scam_blocked";
       // with no warning sign on record (a shop that happens to carry the relative's name) the record supports "stopped", not "scam"
-      headline = kinds.length ? `Scam call stopped. ${first} confirmed it was not them.` : `Call stopped. ${first} said it was not them.`;
+      headline = kinds.length ? `Scam call stopped. ${first} said no.` : `Call stopped. ${first} said no.`;
       break;
     case "completed":
     case "not_answered":

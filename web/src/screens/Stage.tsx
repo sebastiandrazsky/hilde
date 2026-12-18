@@ -6,7 +6,7 @@ import { Status, Wordmark, type Tone } from "../design/ui";
 import { cls, useNow } from "../design/useNow";
 import type { StageScreenProps } from "./contracts";
 import { Scene } from "./stage/Scene";
-import { BRAIN_WORDS, SIGNAL_WORDS, bareUrl, currentVerification, proofLine, shownCall, signalKinds, splitSentence, stageStatus, visibleSteps } from "./stage/status";
+import { BRAIN_WORDS, SIGNAL_WORDS, bareUrl, claimSentence, currentVerification, proofLine, shownCall, signalKinds, splitSentence, stageStatus } from "./stage/status";
 import "./stage/stage.css";
 
 /**
@@ -112,18 +112,43 @@ function boardTitle(s: TimelineStep): string {
   return t;
 }
 
-function Steps({ call, max }: { call: CallView; max: number }) {
-  const { steps } = visibleSteps(call, max);
+const RECORDED = "Hilde recorded what the caller claims";
+
+/**
+ * The rows of the step list. The model reports the claim again each time it grows, and the server logs every
+ * report under one title, so the list used to say "recorded what the caller claims" two or three times and never
+ * what. The board keeps the latest report and writes the claim into it, from the fields the sentence above uses.
+ */
+function boardSteps(call: CallView, household: HouseholdPublic): { step: TimelineStep; title: string }[] {
+  const reports = call.timeline.filter((s) => s.kind === "tool" && s.title === RECORDED);
+  const latest = reports[reports.length - 1];
+  const rows: { step: TimelineStep; title: string }[] = [];
+  for (const step of call.timeline) {
+    if (step !== latest && reports.includes(step)) continue;
+    let title = boardTitle(step);
+    if (step === latest && call.claim) {
+      const said = claimSentence(call.claim, household).replace(/\.$/, "");
+      title = `Recorded: ${said.charAt(0).toLowerCase()}${said.slice(1)}`;
+    }
+    if (rows[rows.length - 1]?.title === title) continue;
+    rows.push({ step, title });
+  }
+  return rows;
+}
+
+function Steps({ call, household, max }: { call: CallView; household: HouseholdPublic; max: number }) {
+  const all = boardSteps(call, household);
+  const steps = all.slice(Math.max(0, all.length - max));
   return (
     <section className="stg-col stg-col--steps" aria-label="What Hilde did">
       <h2 className="stg-h">
         What Hilde did <span className="stg-h__by">{call.timeline.length} steps</span>
       </h2>
       <ol className="stg-steps">
-        {steps.map((s, i) => (
+        {steps.map(({ step: s, title }, i) => (
           <li key={s.id} className="stg-step" data-tone={stepTone(s)} data-last={i === steps.length - 1 ? "true" : undefined}>
             <span className="stg-step__dot" aria-hidden="true" />
-            <span className="stg-step__title">{boardTitle(s)}</span>
+            <span className="stg-step__title">{title}</span>
           </li>
         ))}
       </ol>
@@ -235,7 +260,7 @@ export default function Stage({ view, connection, compact = false }: StageScreen
               ) : call.callerId && call.callerId !== "Unknown" ? (
                 <p className="stg-latest stg-latest--proof">Number shown: {call.callerId}. A number proves nothing.</p>
               ) : null}
-              <Steps call={call} max={5} />
+              <Steps call={call} household={view.household} max={7} />
             </div>
           ) : (
             <ol className="stg-how stg-trace">
@@ -247,7 +272,7 @@ export default function Stage({ view, connection, compact = false }: StageScreen
         ) : call ? (
           <div className="stg-foot">
             {live ? <Heard call={call} oma={oma} /> : <After call={call} oma={oma} />}
-            <Steps call={call} max={5} />
+            <Steps call={call} household={view.household} max={5} />
             <Family household={view.household} v={v}>
               {!live ? (
                 <div className="stg-again">

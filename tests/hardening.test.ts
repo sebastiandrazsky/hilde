@@ -52,7 +52,7 @@ const { CallController, MAX_CALLER_TURNS } = await import("../server/calls");
 const { Store } = await import("../server/state");
 const { buildReport, grokReport } = await import("../server/report");
 const { GrokTextBrain, ApiFailure, namesInternals } = await import("../server/agent/grok-text");
-const { tripwire, selfIntroduction } = await import("../server/policy");
+const { tripwire, selfIntroduction, amountInText } = await import("../server/policy");
 // the modules have read the address; other test files get the environment as it was
 if (addressBefore === undefined) delete process.env.XAI_BASE_URL;
 else process.env.XAI_BASE_URL = addressBefore;
@@ -741,14 +741,15 @@ describe("the report states only what the call record supports", () => {
 
     // a shop that carries a relative's name: stopped, but the record does not support "scam"
     const shop = await denied("maria", "Guten Tag, hier ist die Maria-Apotheke, das Medikament für Frau Gruber ist abholbereit.");
-    expect(shop.headline).toBe("Call stopped. Maria said it was not them.");
+    expect(shop.headline).toBe("Call stopped. Maria said no.");
     expect(shop.policeDraft).toBeUndefined();
     expect(shop.familyActions.join(" ")).toContain("Maria said this call was not from them");
     expect(shop.familyActions.join(" ")).not.toContain("not real");
 
     // a caller who says he IS Lukas: an impersonation, with no money word needed
     const impersonation = await denied("lukas", "Hallo, hier ist Lukas. Ich möchte bitte die Oma sprechen.");
-    expect(impersonation.headline).toBe("Scam call stopped. Lukas confirmed it was not them.");
+    // lead: "confirmed" is the product's word for a yes, so a refusal is no longer worded with it
+    expect(impersonation.headline).toBe("Scam call stopped. Lukas said no.");
     expect(impersonation.tactics.map((t) => t.name)).toContain("claims to be family");
 
     // a money demand in a relative's name
@@ -878,5 +879,17 @@ describe("small things", () => {
     ] as const) {
       expect({ said, claim: selfIntroduction(said, name) !== null }).toEqual({ said, claim: false });
     }
+  });
+});
+
+describe("a sum the caller names in figures", () => {
+  test("is read for the relative's screen, and nothing else is", () => {
+    expect(amountInText("Oma, ich brauche 20.000 Euro, heute noch")).toBe(20000);
+    expect(amountInText("I need 15,000 euros today")).toBe(15000);
+    expect(amountInText("it is only € 500")).toBe(500);
+    expect(amountInText("8000 EUR in cash")).toBe(8000);
+    expect(amountInText("zwanzigtausend Euro")).toBeUndefined();
+    expect(amountInText("call me back on 0660 1234567")).toBeUndefined();
+    expect(amountInText("I need money")).toBeUndefined();
   });
 });

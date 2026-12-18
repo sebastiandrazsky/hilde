@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 /**
  * Keeps the screen on while a phone waits for a request or for a ring.
  * A locked phone suspends the page: no socket, no ringer, and the request runs out unanswered.
@@ -52,4 +53,23 @@ export function keepAwake(): KeepAwake {
       lock = null;
     },
   };
+}
+
+/**
+ * The practice household draws three phones on one page. A browser allows sound after one tap in the page, so the
+ * visitor's first tap or key press anywhere turns the ringing on for all of them. A real phone still asks on its own.
+ */
+export function useFirstTouch(enabled: boolean, run: () => void): void {
+  const latest = useRef(run);
+  latest.current = run;
+  useEffect(() => {
+    if (!enabled) return;
+    const go = () => latest.current();
+    window.addEventListener("pointerdown", go, { capture: true, once: true });
+    window.addEventListener("keydown", go, { capture: true, once: true });
+    return () => {
+      window.removeEventListener("pointerdown", go, { capture: true });
+      window.removeEventListener("keydown", go, { capture: true });
+    };
+  }, [enabled]);
 }

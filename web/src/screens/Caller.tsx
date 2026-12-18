@@ -360,7 +360,8 @@ export default function Caller(props: CallerScreenProps) {
     const lineTone: VoiceLineTone = now === "on_hold" ? "ask" : through ? "safe" : "ink";
     // the loudest voice on the line right now: what the caller hears, or the caller
     const level = Math.max(hildeLevel, mic.muted || mic.state !== "granted" ? 0 : mic.level);
-    const words = callStatus({ phase: now, connection, typing: scene === "text", muted: mic.muted, hildeSpeaking });
+    const awaitingHilde = transcript.length > 0 && transcript[transcript.length - 1]?.who === "caller";
+    const words = callStatus({ phase: now, connection, typing: scene === "text", muted: mic.muted, hildeSpeaking, awaitingHilde });
 
     if (scene === "text") {
       const empty = draft.trim() === "";

@@ -1,6 +1,7 @@
 import { ArrowRight, Play } from "lucide-react";
 import { usePageTheme } from "../design/theme";
 import { Status, Wordmark, type Tone } from "../design/ui";
+import evidence from "../generated/evidence.json";
 import proof from "../generated/proof.json";
 import { MINISTRY_SOURCE_URL, REPO_URL, VIDEO_URL } from "../lib/links";
 import type { HomeScreenProps } from "./contracts";
@@ -14,6 +15,8 @@ import "./Home.css";
  * Pure: it shows the health it is given and calls createSandbox.
  */
 export default function Home({ health, creating, error, actions }: HomeScreenProps) {
+  // read from the file the Evidence page reads: never typed
+  const asked = evidence.voice?.relativeAskedAfterMs ?? null;
   usePageTheme("dark");
 
   const state: { tone: Tone; live: boolean; word: string } = error
@@ -44,8 +47,9 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
           <span className="hom-h1__answer">Hilde asks the real one.</span>
         </h1>
         <p className="hom-lead">
-          Hilde is an AI that answers unknown calls on an older person's phone. A caller who claims to be family and wants
-          money waits on hold while Hilde asks the real relative on their own phone. Without their yes, Oma's phone never rings.
+          Hilde is an AI agent that answers unknown calls on an older person's phone. When a caller claims to be family and
+          wants money, she puts the call on hold and asks the real relative on their own phone. Without their yes, Oma's
+          phone never rings.
         </p>
         <div className="hom-cta">
           <button type="button" className="btn hl-btn hl-btn--primary hl-btn--xl" onClick={actions.createSandbox} disabled={creating} aria-busy={creating}>
@@ -78,18 +82,18 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
 
       <section className="hom-facts" aria-label="Why, how, and the evidence">
         <div className="hom-fact">
-          <h2>About 700 shock calls in Austria in 2025.</h2>
+          <h2>Austria, 2025: about 10 million euros lost.</h2>
           <p>
-            A stranger plays a grandchild in trouble, or a police officer speaking about one, and wants money the same day.
-            Registered damage that year: about 10 million euros.
+            That is the registered damage from about 700 shock calls. A stranger plays a grandchild in trouble, or a police
+            officer speaking about one, and wants money the same day.
           </p>
           <a href={MINISTRY_SOURCE_URL}>Interior Ministry magazine Öffentliche Sicherheit, 7‑8/2026</a>
         </div>
         <div className="hom-fact">
-          <h2>Only a relative's phone opens the line.</h2>
+          <h2>The AI can be lied to. It holds no key.</h2>
           <p>
-            The yes is a signature from a phone the family enrolled, and it counts for that one call. A caller can show
-            any number and say anything. The model that talks to him has no tool that connects anyone.
+            The model that talks to the caller has no tool that connects anyone. Only a yes signed on the real relative's
+            enrolled phone, for that one call, opens the line. A phone number proves nothing.
           </p>
           <a href={`${REPO_URL}#why-a-caller-cannot-talk-her-round`}>How the server enforces it</a>
         </div>
@@ -104,14 +108,17 @@ export default function Home({ health, creating, error, actions }: HomeScreenPro
           <p>
             Attacks and ordinary calls, written from the specification by agents that never saw the code, and never edited. When a
             case failed, the server was changed, not the case. Run against the deployed server with the live Grok model.
-            {proof.voice ? ` One full voice call with a synthetic caller voice passes ${proof.voice.pass} of ${proof.voice.run} checks.` : ""}
+            {asked ? ` In a voice call with a synthetic caller, the relative's phone was asked ${asked} ms after the caller stopped speaking.` : ""}
           </p>
           <a href="/evidence">See the evidence</a>
         </div>
       </section>
 
       <footer className="hom-foot">
-        <p>Built on 18 Dec 2026 at the Grok Build Hackathon Vienna. Hilde says she is an AI at the start of every call. No audio is stored.</p>
+        <p>
+          Built on 18 Dec 2026 at the Grok Build Hackathon Vienna. Hilde says she is an AI at the start of every call. No audio is
+          stored. <a href={`${REPO_URL}#grok-build`}>How Grok Build was used</a>
+        </p>
         {health ? (
           <p className="hl-num">
             Version {health.version} · {health.commit}

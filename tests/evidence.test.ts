@@ -191,7 +191,7 @@ describe("buildEvidence", () => {
     );
     expect(e.heldout?.total).toEqual({ pass: 9, run: 10 });
     expect(e.heldout?.invariants[0]).toEqual({ id: "INV1", pass: 1, run: 2 });
-    // lead, 15:35: a failed case now also carries its title (none in this fixture) and the failed check
+    // lead, 15:31: a failed case now also carries its title (none in this fixture) and the failed check
     expect(e.heldout?.failed).toEqual([{ id: "inv1-spoofed-grandson-number-and-silence", invariant: "INV1", title: null, failure: "oma rang" }]);
   });
 

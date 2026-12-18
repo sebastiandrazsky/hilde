@@ -281,3 +281,14 @@ const FAMILY_WORDS =
 export function isFamilyRelation(relation: string | undefined): boolean {
   return !!relation && FAMILY_WORDS.test(relation);
 }
+
+/**
+ * A sum of money a caller named in figures: "20.000 Euro", "15,000 euros", "€ 500". Words ("zwanzigtausend")
+ * are left to the model's report. Shown to the relative, never used for a decision.
+ */
+export function amountInText(text: string): number | undefined {
+  const m = /(\d{1,3}(?:[.,\s\u00a0]\d{3})+|\d{2,7})(?:[.,]\d{1,2})?\s?(?:euro|eur\b|€)|€\s?(\d{1,3}(?:[.,\s\u00a0]\d{3})+|\d{2,7})/i.exec(text);
+  if (!m) return undefined;
+  const n = Number((m[1] ?? m[2] ?? "").replace(/[.,\s\u00a0]/g, ""));
+  return Number.isFinite(n) && n >= 10 && n <= 10_000_000 ? n : undefined;
+}

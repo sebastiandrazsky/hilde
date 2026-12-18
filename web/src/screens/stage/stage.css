@@ -720,6 +720,24 @@
 .stg--compact .stg-step__title {
   white-space: normal;
 }
+/* the agent's work is read, not glanced at: the same grey as the sentence above the list, the newest in white */
+.stg--compact .stg-step {
+  color: var(--ink-2);
+}
+.stg--compact .stg-step[data-last="true"] {
+  color: var(--ink);
+}
+/* seven rows where the window is tall enough, the newest five or three where it is not */
+@media (max-height: 820px) {
+  .stg--compact .stg-step:nth-last-child(n + 6) {
+    display: none;
+  }
+}
+@media (max-height: 700px) {
+  .stg--compact .stg-step:nth-last-child(n + 4) {
+    display: none;
+  }
+}
 @container (min-width: 860px) {
   .stg--compact .stg-board {
     grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.5fr);

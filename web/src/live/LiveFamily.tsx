@@ -7,7 +7,7 @@ import { type DecisionResponse, type FamilyView, type InviteResponse, approvalMe
 import { ApiError, api } from "../lib/api";
 import { type StoredDevice, cryptoAvailable, enrollDevice, forgetDevice, loadDevice, signWith } from "../lib/device";
 import { type LiveSocket, openSocket } from "../lib/socket";
-import { type KeepAwake, keepAwake } from "../lib/wake";
+import { type KeepAwake, keepAwake, useFirstTouch } from "../lib/wake";
 import FamilyScreen from "../screens/Family";
 import type { Connection, FamilyScreenProps } from "../screens/contracts";
 import { createRinger } from "../screens/phone/ring";
@@ -19,9 +19,11 @@ interface Props {
   invite?: string | null;
   /** practice household only: the page owns the household, so it can invite this phone by itself */
   autoEnroll?: { ownerToken: string; memberId: string };
+  /** practice household only: the page's first tap turns the ringing on, so this phone shows no button for it */
+  armOnFirstTouch?: boolean;
 }
 
-export function LiveFamily({ scope, invite, autoEnroll }: Props) {
+export function LiveFamily({ scope, invite, autoEnroll, armOnFirstTouch = false }: Props) {
   const [phase, setPhase] = useState<FamilyScreenProps["phase"]>("connecting");
   const [error, setError] = useState<string | undefined>();
   const [view, setView] = useState<FamilyView | null>(null);
@@ -163,24 +165,27 @@ export function LiveFamily({ scope, invite, autoEnroll }: Props) {
     }
   }, []);
 
+  const arm = () => {
+    void ringer.current.arm();
+    if (awake.current) awake.current.request();
+    else awake.current = keepAwake();
+    setArmed(true);
+  };
+  useFirstTouch(armOnFirstTouch && !armed, arm);
+
   return (
     <FamilyScreen
       phase={phase}
       error={error}
       view={view}
-      armed={armed}
+      armed={armed || armOnFirstTouch}
       deciding={deciding}
       lastDecision={lastDecision}
       decisionError={decisionError}
       connection={connection}
       actions={{
         enroll: (code) => void enroll(code),
-        arm: () => {
-          void ringer.current.arm();
-          if (awake.current) awake.current.request();
-          else awake.current = keepAwake();
-          setArmed(true);
-        },
+        arm,
         decide: (requestId, decision) => void decide(requestId, decision),
       }}
     />

@@ -74,6 +74,10 @@
 .sbx-board {
   min-inline-size: 0;
 }
+/* once a call is on the board, the board explains itself and its steps need the room */
+.sbx-side:has(.stg-steps) .sbx-intro__text {
+  display: none;
+}
 
 .sbx-caption__name {
   color: var(--ink-2);

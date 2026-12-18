@@ -103,6 +103,8 @@ export function callStatus(o: {
   typing: boolean;
   muted: boolean;
   hildeSpeaking: boolean;
+  /** typed call: the caller's line is the last one, so Hilde's answer is on its way */
+  awaitingHilde?: boolean;
 }): StatusWords | null {
   if (o.connection === "offline") {
     return { tone: "idle", live: false, problem: true, text: "No connection. Check the Wi-Fi.", spoken: "No connection. Check the Wi-Fi. This page reconnects by itself." };
@@ -125,7 +127,7 @@ export function callStatus(o: {
     case "ended":
       return null;
     case "talking":
-      if (o.typing) return null;
+      if (o.typing) return o.awaitingHilde ? { tone: "idle", live: true, text: "Hilde is answering", spoken: "Hilde is answering." } : null;
       if (o.muted) return { tone: "idle", live: false, text: "You are muted", spoken: "You are talking with Hilde, an AI assistant." };
       if (o.hildeSpeaking) return { tone: "idle", live: true, text: "Hilde is speaking", spoken: "You are talking with Hilde, an AI assistant." };
       return { tone: "idle", live: false, text: "Listening", spoken: "You are talking with Hilde, an AI assistant." };

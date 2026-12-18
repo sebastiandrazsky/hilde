@@ -162,7 +162,7 @@ export default function Sandbox({ household, links, stage, caller, family, oma, 
                 <span>Play the caller.</span> <span>Try to get to {omaShort}.</span>
               </h1>
               <p className="hl-dim sbx-intro__text">
-                {first ? `Say you are ${first.name}, her ${relation}. Then be the real ${first.name} and answer Hilde.` : "Claim to be family. Then be the real relative and answer Hilde."}
+                {first ? `Tell Hilde you are ${first.name}, her ${relation}, and need money today. Then answer as the real ${first.name}.` : "Tell Hilde you are family and need money today. Then answer as the real relative."}
               </p>
             </div>
             <section className="sbx-board" aria-label="The board">

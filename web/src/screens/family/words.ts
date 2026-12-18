@@ -85,8 +85,10 @@ export function question(pending: VerificationView, protectedName: string): Ques
     };
   }
 
-  // Not enough structure in the claim: the sentence the server wrote.
-  return { headline: shared.lead, detail: detail(did), yes: "It Is Me", no: "Not Me" };
+  // Not enough structure in the claim: the sentence the server wrote. The server's word rules may already have
+  // heard the money, so it is named here, first.
+  const wanted = c.asksForMoney ? [c.amountEur && c.amountEur > 0 ? `wanted ${euros(c.amountEur)}\u00a0euros` : "wanted money"] : [];
+  return { headline: shared.lead, detail: detail([...wanted, ...did]), yes: "It Is Me", no: "Not Me" };
 }
 
 export interface StatusWords {

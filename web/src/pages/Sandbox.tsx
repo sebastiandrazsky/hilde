@@ -102,8 +102,8 @@ export default function SandboxPage() {
       links={links}
       stage={<LiveStage token={box.stageToken} compact />}
       caller={<LiveCaller line={box.household.line} householdName={box.household.protectedName} />}
-      family={<LiveFamily scope={`hh:${box.household.id}`} autoEnroll={{ ownerToken: box.ownerToken, memberId: firstMember.id }} />}
-      oma={<LiveOma token={box.omaToken} audio={false} />}
+      family={<LiveFamily scope={`hh:${box.household.id}`} autoEnroll={{ ownerToken: box.ownerToken, memberId: firstMember.id }} armOnFirstTouch />}
+      oma={<LiveOma token={box.omaToken} audio={false} armOnFirstTouch />}
       attention={attention}
     />
   );
