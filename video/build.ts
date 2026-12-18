@@ -103,7 +103,7 @@ const scenes: Scene[] = [
   {
     id: "s2",
     visual: { clip: [0.4, 10.6] },
-    tag: "Live site · home page animation",
+    tag: "Live site · simulated replay on the home page",
     sfx: "thump",
     lead: 0.3,
     tail: 0.2,
@@ -169,8 +169,8 @@ const scenes: Scene[] = [
       { who: "narrator", text: "This afternoon, a real call came in over the phone network, straight into Grok voice." },
       {
         who: "hilde",
-        text: "Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Mit wem spreche ich, bitte?",
-        caption: "“Hello. This is Hilde, an AI assistant. Who am I speaking with, please?”",
+        text: "Guten Tag. Hier spricht Hilde, eine KI-Assistentin. Ich nehme die Anrufe für diesen Anschluss entgegen. Mit wem spreche ich, bitte?",
+        caption: "“Hello. This is Hilde, an AI assistant. I take the calls for this line. Who am I speaking with, please?”",
         sub: "Hilde's first words, from the server record, re-spoken by her Grok voice. Calls are not recorded.",
         pre: 0.3,
         post: 0.3,

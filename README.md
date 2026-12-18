@@ -4,13 +4,13 @@ Hilde is a Grok voice agent that answers unknown calls on an older person's phon
 
 Live: **https://hilde-production.up.railway.app**
 
-The submission video, 1 minute 46 seconds: [video.mp4](https://hilde-production.up.railway.app/video.mp4). It is built by [`video/build.ts`](video/build.ts) from the screen recording below, a labelled illustrated opening call, and the server record of the real phone call. The narration is a Grok text-to-speech voice, not Sebastian.
+The submission video, 1 minute 49 seconds: [video.mp4](https://hilde-production.up.railway.app/video.mp4). It is built by [`video/build.ts`](video/build.ts) from the screen recording below, a labelled illustrated opening call, and the server record of the real phone call. The narration is a Grok text-to-speech voice, not Sebastian.
 
 A 99-second screen recording of one run on that address: [demo.mp4](https://hilde-production.up.railway.app/demo.mp4). A script drives the real pages against the real server and the live model ([`scripts/record-demo.ts`](scripts/record-demo.ts)); calls are typed, so it has no sound.
 
 Last full check of that address (16:04, server commit `ac8f235`): 111 of 111 held-out cases with the live Grok model, and a full voice call with 14 of 14 checks. Every run, including the two before it that missed one case each, is under [Results](#results); the same numbers are on the site at [/evidence](https://hilde-production.up.railway.app/evidence).
 
-Since then a telephone line was added, and the commit that is live now is `0df9b7b`. Checked on it at 17:04: a full voice call, 14 of 14 checks. The phone-line entry and the visitor's path in a browser also passed every check; their counts are in `evals/results/phone-line-deployed.json` and `evals/results/golden-path-deployed.json`, which the claims checker does not read yet. The 111-case run with the live model was not repeated on this commit. One real telephone call is on record: see [The phone line](#the-phone-line).
+Since then a telephone line was added. The live build is `9393df8`; its server code is unchanged from `0df9b7b`, which was checked at 17:04: a full voice call, 14 of 14 checks. The phone-line entry and the visitor's path in a browser also passed every check; their counts are in `evals/results/phone-line-deployed.json` and `evals/results/golden-path-deployed.json`, which the claims checker does not read yet. The 111-case run with the live model was not repeated on this commit. One real telephone call is on record: see [The phone line](#the-phone-line).
 
 Built from an empty repository at the Grok Build Hackathon Vienna on 18 December 2026. The first commit is from 12:37 CET.
 

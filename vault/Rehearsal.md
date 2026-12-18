@@ -11,7 +11,7 @@ The labels below are the ones on the screens. If one differs, the screen wins: t
 
 ## The video (done, 17:28)
 
-https://hilde-production.up.railway.app/video.mp4, 1 minute 46 seconds, 1920x1080, built by `bun video/build.ts` (file: `web/public/video.mp4`). Nobody needs to record anything.
+https://hilde-production.up.railway.app/video.mp4, 1 minute 49 seconds, 1920x1080, built by `bun video/build.ts` (file: `web/public/video.mp4`). Nobody needs to record anything.
 
 What is in it, in order: an illustrated scam call (labelled, synthetic voice); the home page animation; one line about Sebastian's grandmother; the unedited screen recording of the live site (Not Me, the developer claim, It Is Me and Oma's phone ringing; the phones are browser pages and are labelled so); the real phone call from 16:57 as a server record, with Hilde's first words re-spoken by her Grok voice and labelled; what Grok and Grok Build did; the end card. Narration is a Grok text-to-speech voice, and the end card says it is not Sebastian.
 
